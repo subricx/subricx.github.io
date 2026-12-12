@@ -144,7 +144,7 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
   .page-desc { font-size: 16px; line-height: 24px; }
 }
 .section { margin-top: 48px; }
-.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .section-title { font-size: 20px; line-height: 28px; font-weight: 600; }
 @media (max-width: 639.98px) { .section { margin-top: 40px; } .section-title { font-size: 22px; font-weight: 700; } }
 
@@ -278,7 +278,7 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .footer { border-top: 1px solid var(--border); padding: 32px var(--pad-x) 32px; color: var(--text-muted); font-size: 13px; }
 .footer-inner { max-width: var(--content-max); margin: 0; }
 .footer-cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; }
-.footer h2 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+.footer .footer-h { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
 .footer ul { list-style: none; margin: 0; padding: 0; }
 .footer li a { display: inline-block; color: var(--text-muted); padding: 4px 0; }
 .footer-note { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
@@ -297,3 +297,7 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .notfound { text-align: center; padding: 64px 0; }
 .notfound .ill { margin: 0 auto 24px; width: 120px; height: 120px; display: grid; place-items: center; border-radius: 50%; background: var(--fill); }
 .notfound .btn-row { justify-content: center; margin-top: 20px; }
+
+/* Explanatory copy below each tool */
+.tool-about p + p { margin-top: 12px; }
+.tool-about a { text-decoration: underline; text-underline-offset: 2px; }

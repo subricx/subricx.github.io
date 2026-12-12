@@ -23,6 +23,9 @@ No sign-up, no upload, no backend. Live site (once DNS is pointed): https://subr
 | `npm run preview` | Serve `dist/` |
 | `npm run test:e2e` | Playwright smoke test on every tool page, EN + ZH, 390×844 and 1440×900 (needs `npx playwright install chromium` and a build). Screenshots go to `./screens` or `$SCREENS` |
 | `node tests/e2e/layout-check.mjs` | Overflow/clipping check on every page at 360–1920 px |
+| `npm run test:seo` | Static SEO checks on `dist/`: one H1 and no skipped heading levels, meta/OG/Twitter tags, icons, JSON-LD parses and FAQ answers are visible, internal links, sitemap coverage + alternates, robots, 404 noindex, IndexNow key |
+| `npm run images` | Regenerate the social share images (`public/og/{en,zh}/*.png`) and icons. Needs Roboto + Noto Sans CJK SC installed; output is committed, so the build and CI never run it |
+| `npm run indexnow` | Print the IndexNow payload from `dist/sitemap.xml` (`-- --send` posts it) |
 
 ## Structure
 
@@ -40,11 +43,13 @@ src/
     pipeline.ts           processFile(input, operation): the one entry point used by UI and worker
     worker.ts             Web Worker wrapper around pipeline
   lib/tools.ts            tool registry (ids, categories, icons, related tools)
-  lib/seo.ts              JSON-LD builders (WebSite, WebApplication, BreadcrumbList, FAQPage)
+  lib/seo.ts              JSON-LD builders (Organization, WebSite, WebApplication, ItemList, BreadcrumbList, FAQPage)
+  lib/richtext.ts         escapes copy and turns [[tool-id|text]] / [[tools|text]] into internal links
   lib/icons.ts            outlined SVG icons + logo mark
   layouts/BaseLayout.astro  head/SEO/hreflang, app bar, nav rail/drawer, bottom tab bar, footer
   layouts/ToolLayout.astro  shared tool template: breadcrumb, H1, privacy line, workspace, ads slot,
                             related tools, how it works, FAQ
+  components/ToolAbout.astro  "What this tool does" copy below each tool (with in-text links)
   components/             AppBar, NavRail, TabBar, Footer, Workspace (dropzone/empty state), Field,
                           Check, ChipRadio, InfoTip, SettingsModal, AdSlot, ToolCard, Faq, …
   components/tools/*.astro  per-tool options markup + script import
@@ -52,20 +57,43 @@ src/
                           results.ts, preview.ts (tabs, code view, timing table, diff, line view),
                           modal.ts, ui.ts, shell.ts (menu), tools/*.ts (one per tool)
   pages/                  / , /tools/, /[tool]/, /privacy/, /about/, /404, /sitemap.xml and the same under /zh/
+scripts/                  generate-images.mjs (OG images + icons), indexnow.mjs
+public/                   favicon.svg/.ico, icon-48/192/512, apple-touch-icon, site.webmanifest, og/, robots.txt,
+                          IndexNow key file, CNAME
 tests/
   fixtures/               real-world and malformed subtitle files
   unit/                   Vitest suites
-  e2e/                    Playwright smoke + layout checks, tiny static server
+  e2e/                    Playwright smoke + layout checks, seo-check.mjs (static), tiny static server
 ```
 
 ## How to add a tool
 
 1. Add the transform to `src/lib/subtitle/` (pure functions) and a case to `Operation` + `processFile` in `pipeline.ts`. Add unit tests with fixtures.
 2. Register it in `src/lib/tools.ts` (id = URL slug, category, icon, chip, related tools).
-3. Add its copy to **both** `src/i18n/en.ts` and `src/i18n/zh.ts` under `tools[id]` (title, meta, h1, desc, empty state, 3 how-it-works steps, 4–6 FAQs) and any UI strings under `ui`.
+3. Add its copy to **both** `src/i18n/en.ts` and `src/i18n/zh.ts` under `tools[id]` (title, meta, h1, desc, empty state, `about` (what it does, 2–3 paragraphs with `[[tool-id|descriptive text]]` links to related tools), `howTitle` + 3 how-to steps, 4–6 FAQs) and any UI strings under `ui`. Keep the explanatory block (about + steps + FAQ) at roughly 300–500 English words; the unit tests enforce it. Write the Chinese title/description for Chinese search phrasing (e.g. "SRT 转 VTT 在线转换"), not a literal translation.
 4. Create `src/components/tools/YourTool.astro` (Workspace + options markup + `<script>import '../../scripts/tools/your-tool'</script>`) and the client script in `src/scripts/tools/`.
 5. Add a branch in `src/components/ToolPage.astro`. Pages, nav rail, footer, sitemap and JSON-LD pick it up automatically.
-6. `npm test && npm run build && npm run test:e2e` (add a case to `tests/e2e/smoke.mjs`).
+6. `npm run images` to create its share images, then `npm test && npm run build && npm run test:seo && npm run test:e2e` (add a case to `tests/e2e/smoke.mjs` and the id to `TOOLS` in `tests/e2e/seo-check.mjs`).
+
+## SEO and search engines
+
+- Every page: unique title/description, canonical, hreflang `en` / `zh-Hans` / `x-default`, Open Graph + Twitter `summary_large_image` with a 1200×630 PNG (`/og/<lang>/<tool>.png`; other pages use `/og/<lang>/home.png`), favicon set and `site.webmanifest`. 404 is `noindex` and not in the sitemap.
+- JSON-LD: Organization + WebSite + ItemList + FAQPage on home, ItemList + BreadcrumbList on /tools/, WebApplication + BreadcrumbList + FAQPage on tool pages. FAQ answers in JSON-LD are the exact visible text.
+- `/sitemap.xml` (generated by `src/pages/sitemap.xml.ts` from `PAGE_PATHS`): every indexable URL in both languages, `lastmod` = build date, `xhtml:link` alternates. `robots.txt` points to it.
+- No analytics and no external scripts.
+
+**Google Search Console / Bing Webmaster Tools:** add the domain property `subrick.com` (DNS TXT verification in Cloudflare is simplest), then submit `https://subrick.com/sitemap.xml`. Bing can import the property from Search Console.
+
+**IndexNow (Bing, Yandex, Seznam…):** key `2828990152c49100e3385d9725a49453`, key file `public/2828990152c49100e3385d9725a49453.txt` → live at `https://subrick.com/2828990152c49100e3385d9725a49453.txt`. After each deploy (once that URL returns the key):
+
+```sh
+npm run build && npm run indexnow -- --send
+# or by hand:
+curl -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json; charset=utf-8' \
+  -d '{"host":"subrick.com","key":"2828990152c49100e3385d9725a49453","keyLocation":"https://subrick.com/2828990152c49100e3385d9725a49453.txt","urlList":["https://subrick.com/","https://subrick.com/zh/"]}'
+```
+
+A 200 or 202 response means accepted. Keep the key file in `public/`; changing the key means replacing that file.
 
 ## Ads (off)
 

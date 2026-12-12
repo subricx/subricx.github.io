@@ -13,6 +13,10 @@ export interface ToolCopy {
   desc: string;
   emptyTitle: string;
   emptyBody: string;
+  /** Explanatory copy shown below the tool. Paragraphs may contain [[tool-id|link text]] or [[tools|link text]]. */
+  about: Section;
+  /** Heading for the 3-step how-to, e.g. "How to convert SRT to VTT in 3 steps". */
+  howTitle: string;
   how: Step[];
   faq: QA[];
 }
@@ -42,6 +46,7 @@ export interface Dict {
   common: {
     tools: string; related: string; howItWorks: string; faq: string; breadcrumb: string; footerNote: string;
     footerTools: string; footerSite: string; ad: string; noscript: string; info: string;
+    allToolsLink: string; ogTagline: string; ogImageAlt: string;
   };
   ui: Record<string, string>;
 }

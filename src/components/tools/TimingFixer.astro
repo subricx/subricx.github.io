@@ -19,7 +19,7 @@ const u = t.ui;
       { id: 'duration', label: u['tf.sec.duration'] },
     ]}>
       <div class="modal-panel" data-panel="shift">
-        <h3 class="opt-head">{u['tf.sec.shift']} <InfoTip text={u['tf.shiftTip']} label={t.common.info} /></h3>
+        <div class="opt-head"><h3 class="head-text">{u['tf.sec.shift']}</h3><InfoTip text={u['tf.shiftTip']} label={t.common.info} /></div>
         <Check id="tf-shift-on" label={u['tf.shift']} />
         <ChipRadio name="tf-dir" legend={u['tf.shift']} hideLegend value="1" options={[{ value: '1', label: u['tf.later'] }, { value: '-1', label: u['tf.earlier'] }]} />
         <Field id="tf-amount" label={u['tf.amount']} value="1.5" help={u['tf.amountHelp']} inputmode="text" />
@@ -38,7 +38,7 @@ const u = t.ui;
         </details>
       </div>
       <div class="modal-panel" data-panel="duration" hidden>
-        <h3 class="opt-head">{u['tf.sec.duration']} <InfoTip text={u['tf.durationTip']} label={t.common.info} /></h3>
+        <div class="opt-head"><h3 class="head-text">{u['tf.sec.duration']}</h3><InfoTip text={u['tf.durationTip']} label={t.common.info} /></div>
         <Check id="tf-duration-on" label={u['tf.duration']} />
         <div class="field-pair">
           <Field id="tf-min" label={u['tf.min']} value="833" help={u['tf.minHelp']} inputmode="numeric" />

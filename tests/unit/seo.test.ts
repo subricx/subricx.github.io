@@ -1,0 +1,74 @@
+import { describe, it, expect } from 'vitest';
+import en from '../../src/i18n/en';
+import zh from '../../src/i18n/zh';
+import { TOOLS } from '../../src/lib/tools';
+import { richText, plainText, escapeHtml } from '../../src/lib/richtext';
+import { faqLd, organizationLd, websiteLd, toolListLd, LOGO_URL } from '../../src/lib/seo';
+
+const dicts = { en, zh } as const;
+const words = (s: string) => s.trim().split(/\s+/).length;
+
+describe('richText', () => {
+  it('escapes HTML and turns tokens into language-prefixed links', () => {
+    expect(richText('Use <font> and [[vtt-to-srt|VTT to SRT]].', 'en')).toBe('Use &lt;font&gt; and <a href="/vtt-to-srt/">VTT to SRT</a>.');
+    expect(richText('[[tools|全部工具]]', 'zh')).toBe('<a href="/zh/tools/">全部工具</a>');
+  });
+  it('rejects unknown link targets', () => {
+    expect(() => richText('[[nope|x]]', 'en')).toThrow();
+  });
+  it('plainText keeps only the visible link text', () => {
+    expect(plainText('a [[srt-to-vtt|b]] c')).toBe('a b c');
+    expect(escapeHtml(`"'&`)).toBe('&quot;&#39;&amp;');
+  });
+});
+
+describe('tool page copy (SEO)', () => {
+  for (const [lang, t] of Object.entries(dicts)) {
+    for (const tool of TOOLS) {
+      const c = t.tools[tool.id];
+      it(`${lang} ${tool.id}: explanatory content, 3 steps, FAQ, links to related tools`, () => {
+        expect(c.about.h.length).toBeGreaterThan(4);
+        expect(c.about.p.length).toBeGreaterThanOrEqual(2);
+        expect(c.how).toHaveLength(3);
+        expect(c.faq.length).toBeGreaterThanOrEqual(4);
+        // every paragraph renders (valid link targets) and the tool never links to itself
+        const html = c.about.p.map((p) => richText(p, lang as 'en' | 'zh')).join('');
+        expect(html).not.toContain(`href="${lang === 'zh' ? '/zh' : ''}/${tool.id}/"`);
+        expect((html.match(/<a href=/g) ?? []).length).toBeGreaterThanOrEqual(2);
+        if (lang === 'en') {
+          const total = words(c.about.p.map(plainText).join(' ')) + words([c.howTitle, ...c.how.flatMap((s) => [s.t, s.d])].join(' ')) + words(c.faq.flatMap((f) => [f.q, f.a]).join(' '));
+          expect(total).toBeGreaterThanOrEqual(300);
+          expect(total).toBeLessThanOrEqual(500);
+        }
+      });
+    }
+    it(`${lang}: titles and descriptions are unique and within length`, () => {
+      const titles = [t.home.title, t.toolsPage.title, t.privacy.title, t.about.title, ...TOOLS.map((x) => t.tools[x.id].title)];
+      const metas = [t.home.meta, t.toolsPage.meta, t.privacy.meta, t.about.meta, ...TOOLS.map((x) => t.tools[x.id].meta)];
+      expect(new Set(titles).size).toBe(titles.length);
+      expect(new Set(metas).size).toBe(metas.length);
+      for (const m of metas) expect(m.length).toBeLessThanOrEqual(lang === 'en' ? 180 : 100);
+    });
+  }
+  it('Chinese titles use Chinese search phrasing', () => {
+    expect(zh.tools['srt-to-vtt'].title).toContain('SRT 转 VTT 在线转换');
+    expect(zh.tools['vtt-to-srt'].title).toContain('VTT 转 SRT 在线转换');
+    expect(zh.tools['subtitle-timing-fixer'].title).toContain('字幕时间轴调整');
+  });
+});
+
+describe('JSON-LD builders', () => {
+  it('FAQ answers match the visible (escaped) text exactly', () => {
+    const qa = en.tools['vtt-to-srt'].faq;
+    const ld = faqLd(qa);
+    expect(ld.mainEntity.map((m) => m.acceptedAnswer.text)).toEqual(qa.map((f) => f.a));
+    expect(JSON.parse(JSON.stringify(ld)).mainEntity[1].acceptedAnswer.text).toContain('<i>');
+  });
+  it('Organization has a logo and WebSite links to it', () => {
+    const org = organizationLd();
+    expect(org.logo.url).toBe(LOGO_URL);
+    expect(websiteLd('zh', 'x').publisher['@id']).toBe(org['@id']);
+    expect(websiteLd('zh', 'x').url).toBe('https://subrick.com/zh/');
+    expect(toolListLd([{ name: 'A', path: '/a/' }]).itemListElement[0].url).toBe('https://subrick.com/a/');
+  });
+});

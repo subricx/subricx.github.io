@@ -6,16 +6,13 @@ import Icon from '../Icon.astro';
 import AdSlot from '../AdSlot.astro';
 import { getDict, localPath, format, type Lang } from '../../i18n';
 import { CATEGORIES, toolsIn, TOOLS } from '../../lib/tools';
-import { breadcrumbLd } from '../../lib/seo';
+import { breadcrumbLd, toolListLd } from '../../lib/seo';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = getDict(lang);
 const p = t.toolsPage;
 const crumbs = [{ name: t.nav.home, path: localPath('/', lang) }, { name: t.nav.allTools, path: localPath('/tools/', lang) }];
-const itemList = {
-  '@context': 'https://schema.org', '@type': 'ItemList',
-  itemListElement: TOOLS.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: t.tools[x.id].name, url: `https://subrick.com${localPath(`/${x.id}/`, lang)}` })),
-};
+const itemList = toolListLd(TOOLS.map((x) => ({ name: t.tools[x.id].name, path: localPath(`/${x.id}/`, lang) })));
 ---
 <BaseLayout lang={lang} path="/tools/" title={p.title} description={p.meta} jsonld={[breadcrumbLd(crumbs), itemList]} active="tools" tab="tools">
   <Breadcrumb label={t.common.breadcrumb} items={crumbs.map((c) => ({ name: c.name, href: c.path }))} />

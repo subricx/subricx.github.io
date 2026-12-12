@@ -10,7 +10,10 @@
     "build:fast": "astro build",
     "preview": "astro preview",
     "test": "vitest run",
-    "test:e2e": "node tests/e2e/smoke.mjs"
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "test:seo": "node tests/e2e/seo-check.mjs",
+    "images": "node --experimental-strip-types scripts/generate-images.mjs",
+    "indexnow": "node scripts/indexnow.mjs"
   },
   "dependencies": {
     "astro": "^5.18.2",

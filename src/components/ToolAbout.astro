@@ -1,0 +1,13 @@
+---
+import type { Section } from '../i18n/types';
+import { richText } from '../lib/richtext';
+import type { Lang } from '../i18n';
+interface Props { about: Section; lang: Lang }
+const { about, lang } = Astro.props;
+---
+<section class="section" aria-labelledby="about-tool-title">
+  <div class="section-head"><h2 class="section-title" id="about-tool-title">{about.h}</h2></div>
+  <div class="card prose tool-about">
+    {about.p.map((p) => <p set:html={richText(p, lang)} />)}
+  </div>
+</section>

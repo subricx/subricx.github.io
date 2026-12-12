@@ -6,13 +6,18 @@ import Icon from '../Icon.astro';
 import AdSlot from '../AdSlot.astro';
 import { getDict, localPath, type Lang } from '../../i18n';
 import { TOOLS } from '../../lib/tools';
-import { faqLd, websiteLd, webAppLd } from '../../lib/seo';
+import { faqLd, organizationLd, toolListLd, websiteLd } from '../../lib/seo';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = getDict(lang);
 const h = t.home;
 const trustIcons = ['shield', 'noAccount', 'free'];
-const jsonld = [websiteLd(lang, h.meta), faqLd(h.faq), ...TOOLS.map((x) => webAppLd(lang, `/${x.id}/`, t.tools[x.id].h1, t.tools[x.id].meta))];
+const jsonld = [
+  organizationLd(),
+  websiteLd(lang, h.meta),
+  toolListLd(TOOLS.map((x) => ({ name: t.tools[x.id].name, path: localPath(`/${x.id}/`, lang) }))),
+  faqLd(h.faq),
+];
 ---
 <BaseLayout lang={lang} path="/" title={h.title} description={h.meta} jsonld={jsonld} active="home" tab="home" bodyClass="home">
   <div class="home-wash">

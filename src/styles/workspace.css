@@ -362,3 +362,6 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
 .chip-nav { display: flex; gap: 8px; flex-wrap: wrap; }
 .inline-ic { display: inline-block; vertical-align: -4px; }
 .notfound-zh { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--border); }
+
+/* Heading text sits next to its info tip, outside the heading, so the tip text stays out of the outline. */
+.block-title > .head-text, .opt-head > .head-text { font: inherit; margin: 0; }

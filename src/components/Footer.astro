@@ -10,12 +10,12 @@ const { t, lang } = Astro.props;
     <div class="footer-cols">
       {CATEGORIES.map((c) => (
         <div>
-          <h2>{t.categories[c.id].long}</h2>
+          <p class="footer-h">{t.categories[c.id].long}</p>
           <ul>{toolsIn(c.id).map((tool) => <li><a href={localPath(`/${tool.id}/`, lang)}>{t.tools[tool.id].name}</a></li>)}</ul>
         </div>
       ))}
       <div>
-        <h2>{t.common.footerSite}</h2>
+        <p class="footer-h">{t.common.footerSite}</p>
         <ul>
           <li><a href={localPath('/tools/', lang)}>{t.nav.allTools}</a></li>
           <li><a href={localPath('/privacy/', lang)}>{t.nav.privacy}</a></li>

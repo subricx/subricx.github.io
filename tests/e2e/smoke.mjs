@@ -34,6 +34,25 @@ async function expectDownload(page, selector, check) {
   check(dl.suggestedFilename(), buf);
 }
 
+// Rendered-page SEO/layout basics: one H1, share/meta tags, and the upload control above the fold.
+async function checkSeo(page, size) {
+  const r = await page.evaluate(() => {
+    const m = (k) => document.querySelector(`meta[property="${k}"], meta[name="${k}"]`)?.getAttribute('content') ?? '';
+    const cta = document.querySelector('[data-dropzone] .dz-cta');
+    return {
+      h1: document.querySelectorAll('h1').length,
+      ogImage: m('og:image'), card: m('twitter:card'), desc: m('description'),
+      canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? '',
+      ctaBottom: cta ? cta.getBoundingClientRect().bottom : Infinity,
+    };
+  });
+  if (r.h1 !== 1) throw new Error(`${r.h1} <h1> elements`);
+  if (!/^https:\/\/subrick\.com\/og\/(en|zh)\/[a-z-]+\.png$/.test(r.ogImage)) throw new Error(`og:image ${r.ogImage}`);
+  if (r.card !== 'summary_large_image') throw new Error(`twitter:card ${r.card}`);
+  if (!r.desc || !r.canonical.startsWith('https://subrick.com/')) throw new Error('missing description/canonical');
+  if (r.ctaBottom > size.viewport.height) throw new Error(`upload button below the fold (${Math.round(r.ctaBottom)}px)`);
+}
+
 const tests = {
   'srt-to-vtt': async (page) => {
     await page.setInputFiles('[data-input]', FX + 'basic.srt');
@@ -112,6 +131,7 @@ for (const size of sizes) {
       const label = `${size.tag} ${lang || '/en'} /${tool}/`;
       try {
         await page.goto(`${BASE}${lang}/${tool}/`);
+        await checkSeo(page, size);
         await run(page);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         if (overflow > 0) throw new Error(`horizontal overflow ${overflow}px`);

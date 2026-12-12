@@ -43,6 +43,12 @@ const en: Dict = {
       desc: 'Turn SubRip (.srt) subtitles into WebVTT (.vtt) for HTML5 video, web players and course platforms.',
       emptyTitle: 'Drop .srt files here',
       emptyBody: 'Add one file or a whole set. Each one converts as soon as it is added.',
+      about: { h: "What this SRT to VTT converter does", p: [
+        "SRT (SubRip) is the subtitle format most video editors export, but web players built on the HTML5 <track> element expect WebVTT. This converter rewrites each .srt file as a valid .vtt file: it adds the WEBVTT header, changes the comma before the milliseconds to a dot (00:00:01,000 becomes 00:00:01.000) and drops the cue numbers, which WebVTT does not need. The text and every start and end time stay exactly as they were.",
+        "Use it when a course platform, a website video player or a JavaScript player asks for a .vtt caption file. It also copes with messy files: byte order marks, Windows or old Mac line endings, missing blank lines and older encodings such as Windows-1252 are handled, and the output is always clean UTF-8.",
+        "Going the other way? Use [[vtt-to-srt|VTT to SRT]]. Before you publish, the [[subtitle-line-checker|subtitle line length checker]] flags lines that are too long to read, and the [[batch-subtitle-processor|batch subtitle processor]] converts a whole folder in one go.",
+      ] },
+      howTitle: "How to convert SRT to VTT in 3 steps",
       how: [
         { t: 'Add your SRT files', d: 'Drop one or more .srt files on the page, or choose them from your device.' },
         { t: 'We convert them locally', d: 'Timestamps switch from commas to dots, a WEBVTT header is added and cue numbers are dropped. Nothing is sent anywhere.' },
@@ -65,6 +71,12 @@ const en: Dict = {
       desc: 'Turn WebVTT (.vtt) captions into SubRip (.srt) for video editors, media players and upload forms that only accept SRT.',
       emptyTitle: 'Drop .vtt files here',
       emptyBody: 'Add one file or a whole set. Each one converts as soon as it is added.',
+      about: { h: "What this VTT to SRT converter does", p: [
+        "WebVTT (.vtt) is the caption format used by web players and by many sites that let you download subtitles, while video editors, desktop media players and many upload forms still expect SubRip (.srt). This converter numbers every cue, writes timestamps with a comma before the milliseconds, adds the hours a VTT file may leave out (00:01.000 becomes 00:00:01,000) and removes the parts SRT cannot hold.",
+        "Cue settings such as position and alignment, and STYLE, REGION and NOTE blocks, are dropped, and the result lists exactly what was removed. Basic italic, bold and underline tags are kept because most SRT players show them; voice and class tags are removed but their text stays.",
+        "Need the reverse? Use [[srt-to-vtt|SRT to VTT]]. If a downloaded file is full of leftover tags or stray spaces, run it through the [[subtitle-cleaner|subtitle cleaner]] afterwards, or convert many files at once with the [[batch-subtitle-processor|batch subtitle processor]].",
+      ] },
+      howTitle: "How to convert VTT to SRT in 3 steps",
       how: [
         { t: 'Add your VTT files', d: 'Drop one or more .vtt files, or choose them from your device.' },
         { t: 'We rewrite them as SRT', d: 'Cues are numbered, hours are padded and VTT-only features that SRT cannot hold are removed, with a note on what went.' },
@@ -87,6 +99,12 @@ const en: Dict = {
       desc: 'Shift all subtitles to match your video and repair overlaps, broken timestamps and cues that flash by or linger.',
       emptyTitle: 'Drop a subtitle file to check its timing',
       emptyBody: 'We look for overlaps, broken timestamps and odd durations first, then you choose what to fix.',
+      about: { h: "What the subtitle timing fixer does", p: [
+        "Subtitles that appear too early or too late usually need one fixed shift: everything moves by the same amount until the text matches the speech. Enter the offset in seconds, milliseconds or as a timestamp, choose later or earlier, and every cue in the .srt or .vtt file moves together.",
+        "The fixer also repairs the problems that make players skip or stack subtitles: cues that overlap the next one, end times that are not after the start time, and cues out of order. Optional duration limits extend cues that flash by too quickly to read and shorten ones that stay on screen long after the line is spoken, without ever pushing a cue into the next. Every changed time is highlighted before you download.",
+        "After retiming, check readability with the [[subtitle-line-checker|subtitle line length checker]] or tidy the text with the [[subtitle-cleaner|subtitle cleaner]]. To shift a whole set of episodes by the same amount, use the [[batch-subtitle-processor|batch subtitle processor]].",
+      ] },
+      howTitle: "How to fix subtitle timing in 3 steps",
       how: [
         { t: 'Add a subtitle file', d: 'Drop an .srt or .vtt file. Subrick scans it and shows every timing problem it finds.' },
         { t: 'Choose the fixes', d: 'Shift everything by a set amount, repair invalid timestamps, trim overlaps and keep durations in a sensible range.' },
@@ -109,6 +127,12 @@ const en: Dict = {
       desc: 'Strip leftover formatting, extra spaces, empty cues and repeated lines, then renumber, and see every change before you download.',
       emptyTitle: 'Drop a subtitle file to clean',
       emptyBody: 'Pick what to clean, then review each change side by side before you download.',
+      about: { h: "What the subtitle cleaner does", p: [
+        "Subtitles exported from editors and translation tools, or downloaded from the web, often carry leftovers: <font> and other HTML-style tags, ASS positioning codes such as {\\an8}, double spaces, blank lines inside cues and cues with no text at all. The cleaner removes them from .srt and .vtt files and renumbers the cues so the file stays valid.",
+        "Each option can be switched on or off, and merging repeated consecutive cues is off by default because repetition is sometimes intended. Before you download, every edited cue is shown before and after, so nothing changes without you seeing it. Timing stays the same unless duplicate cues are merged.",
+        "If you want to keep italics, convert with [[vtt-to-srt|VTT to SRT]] instead, which keeps basic formatting. After cleaning, the [[subtitle-line-checker|subtitle line length checker]] finds lines that are still too long, and the [[subtitle-timing-fixer|subtitle timing fixer]] repairs overlaps and sync.",
+      ] },
+      howTitle: "How to clean subtitles in 3 steps",
       how: [
         { t: 'Add a subtitle file', d: 'Drop an .srt or .vtt file, or choose one from your device.' },
         { t: 'Pick what to clean', d: 'Remove tags, tidy spaces, drop empty cues, merge repeated lines and renumber. Defaults suit most files.' },
@@ -131,6 +155,12 @@ const en: Dict = {
       desc: 'Find lines that run too long and cues with too many lines, so your subtitles stay readable on every screen.',
       emptyTitle: 'Drop a subtitle file to check',
       emptyBody: 'It checks against 42 characters and 2 lines by default. Change the limits at any time.',
+      about: { h: "What the subtitle line checker does", p: [
+        "Long subtitle lines are hard to read and can be cut off on phones and TV screens. The line checker reads an .srt or .vtt file and marks every line longer than 42 characters and every cue with more than two lines, the limits many streaming services and broadcasters use for Latin-script languages.",
+        "Characters are counted the way viewers see them: formatting tags are ignored, and each Chinese, Japanese or Korean character counts as one. You can set your own limits, for example about 16 characters per line for Chinese subtitles, and the results update straight away. The check never edits your file; it highlights where each line runs over and gives you a plain-text report to copy into your editor or send to your team.",
+        "To remove stray tags and spaces first, use the [[subtitle-cleaner|subtitle cleaner]]. If the lines are fine but appear at the wrong moment, the [[subtitle-timing-fixer|subtitle timing fixer]] shifts and repairs timing. Publishing to the web? [[srt-to-vtt|Convert SRT to VTT]].",
+      ] },
+      howTitle: "How to check subtitle line length in 3 steps",
       how: [
         { t: 'Add a subtitle file', d: 'Drop an .srt or .vtt file. The check runs straight away with common limits.' },
         { t: 'Adjust the limits', d: 'Set your own maximum characters per line and lines per cue. Results update instantly.' },
@@ -153,6 +183,12 @@ const en: Dict = {
       desc: 'Run the same steps on many subtitle files at once (convert, shift, clean, renumber) and download them all as one ZIP.',
       emptyTitle: 'Drop your subtitle files here',
       emptyBody: 'Add up to 50 .srt or .vtt files, choose the steps, and process them together.',
+      about: { h: "What the batch subtitle processor does", p: [
+        "When you have a season of episodes or a course with dozens of lessons, fixing subtitle files one by one is slow. The batch processor applies the same steps to up to 50 .srt or .vtt files at once: shift timing by a fixed amount, clean tags and extra spaces, renumber cues and save everything as SRT or VTT.",
+        "Steps always run in the same order (shift, clean, renumber, save), and the page reads the plan back before you start. Files are processed in a background thread so the page stays responsive. A file that fails is listed with the reason while the rest continue, and the finished set downloads as one ZIP built in your browser.",
+        "For a single file with more options, use the [[srt-to-vtt|SRT to VTT converter]], the [[subtitle-timing-fixer|subtitle timing fixer]] or the [[subtitle-cleaner|subtitle cleaner]].",
+      ] },
+      howTitle: "How to batch process subtitle files in 3 steps",
       how: [
         { t: 'Add your files', d: 'Drop up to 50 .srt or .vtt files. You can add more or remove any before you start.' },
         { t: 'Set the steps', d: 'Choose an output format, a timing shift and cleaning options. They always run in the same order.' },
@@ -248,6 +284,9 @@ const en: Dict = {
     ad: 'Advertisement',
     noscript: 'Subrick’s tools need JavaScript to process files in your browser. Please enable it and reload the page.',
     info: 'More information',
+    allToolsLink: "Browse all subtitle tools",
+    ogTagline: "Free · No sign-up · Nothing uploaded",
+    ogImageAlt: "Subrick: {title}",
   },
   ui: {
     // Dropzone
