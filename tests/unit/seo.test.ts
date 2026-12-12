@@ -54,6 +54,18 @@ describe('tool page copy (SEO)', () => {
     expect(zh.tools['srt-to-vtt'].title).toContain('SRT 转 VTT 在线转换');
     expect(zh.tools['vtt-to-srt'].title).toContain('VTT 转 SRT 在线转换');
     expect(zh.tools['subtitle-timing-fixer'].title).toContain('字幕时间轴调整');
+    expect(zh.tools['sbv-to-srt'].title).toContain('SBV 转 SRT');
+    expect(zh.tools['ass-to-srt'].title).toContain('ASS 转 SRT 在线');
+    expect(zh.tools['ass-to-srt'].meta).toContain('ASS 转 SRT 在线');
+  });
+  it('never claims the tools work offline', () => {
+    for (const t of Object.values(dicts)) expect(JSON.stringify(t)).not.toMatch(/offline|离线|断网/i);
+  });
+  it('ASS → SRT / VTT copy says what styling is lost', () => {
+    for (const id of ['ass-to-srt', 'ass-to-vtt'] as const) {
+      expect(en.tools[id].about.p.join(' ')).toMatch(/fonts, sizes, colours/);
+      expect(zh.tools[id].about.p.join(' ')).toMatch(/字体、字号、颜色/);
+    }
   });
 });
 
