@@ -122,6 +122,8 @@ const browser = await chromium.launch();
 for (const size of sizes) {
   for (const lang of langs) {
     const ctx = await browser.newContext({ viewport: size.viewport, isMobile: size.isMobile, hasTouch: size.hasTouch, acceptDownloads: true });
+    // Third-party Google tag is stubbed in tests so runs are offline and deterministic.
+    await ctx.route('https://www.googletagmanager.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
     await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
     for (const [tool, run] of Object.entries(tests)) {
       const page = await ctx.newPage();

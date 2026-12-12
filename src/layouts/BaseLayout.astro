@@ -41,6 +41,13 @@ const ogAlt = format({ s: t.common.ogImageAlt }, 's', { title: ogImageAlt ?? t.h
 <!doctype html>
 <html lang={t.htmlLang} dir="ltr">
   <head>
+    <!-- Google tag (GTM-PXG99FHS) -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PXG99FHS" is:inline></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>

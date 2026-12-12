@@ -245,12 +245,12 @@ const zh: Dict = {
   },
   privacy: {
     title: '隐私政策 – Subrick',
-    meta: 'Subrick 如何对待你的数据：字幕文件不会离开你的设备，不需要账号，也没有统计分析。以及关于将来投放广告和 Cookie 的说明。',
+    meta: 'Subrick 如何对待你的数据：字幕文件不会离开你的设备，不需要账号，只通过 Google Analytics 做匿名访问统计。以及关于 Cookie 和将来投放广告的说明。',
     h1: '隐私政策',
     updated: '最后更新：2026 年 12 月 12 日',
     sections: [
       { h: '你的文件不会离开你的设备', p: ['Subrick 的每个工具都是在你浏览器里运行的代码。添加字幕文件后，文件从你的设备读取、在内存中处理，结果也在你的设备上生成。文件绝不会上传到服务器，Subrick 不会保存、记录或查看其中的内容。', '两次访问之间不保存任何东西。刷新或关闭页面，所有文件和结果都会清空。'] },
-      { h: '无需账号，没有统计', p: ['不需要注册或登录。Subrick 目前没有使用任何统计分析、跟踪像素或广告，也不设置自己的 Cookie。', '和所有网站一样，托管服务商（GitHub Pages）可能会出于安全和运维需要保留 IP 地址等标准服务器日志，详见 <a href="https://docs.github.com/zh/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub 隐私声明</a>。'] },
+      { h: '无需账号，使用 Google Analytics 统计访问', p: ['不需要注册或登录。Subrick 通过 Google 代码使用 Google Analytics 统计访问量，了解哪些页面和工具被使用。Google Analytics 会设置 Cookie，并收集浏览的页面、大致位置、设备和浏览器类型、来源等信息。它不会收到你的字幕文件或其中的内容，这些始终留在你的设备上。详情见 <a href="https://policies.google.com/technologies/partner-sites?hl=zh-CN" rel="noopener">Google 如何使用来自使用其服务的网站的信息</a>，也可以安装 <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google Analytics 停用浏览器插件</a> 退出统计。本站目前没有广告。', '和所有网站一样，托管服务商（GitHub Pages）可能会出于安全和运维需要保留 IP 地址等标准服务器日志，详见 <a href="https://docs.github.com/zh/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub 隐私声明</a>。'] },
       { h: '将来可能投放广告', p: ['为了让工具继续免费，Subrick 将来可能会展示由 Google AdSense 提供的广告。届时，Google 及其合作伙伴可能会使用 Cookie，根据你以往访问本站和其他网站的情况投放广告。广告只会出现在内容区域，绝不会放在工具操作区里，你的字幕文件也依然不会离开你的设备。', '你可以在 <a href="https://policies.google.com/technologies/partner-sites?hl=zh-CN" rel="noopener">Google 如何使用来自使用其服务的网站的信息</a> 了解 Google 如何使用数据，阅读 <a href="https://policies.google.com/technologies/ads?hl=zh-CN" rel="noopener">Google 广告政策</a>，并可在 <a href="https://adssettings.google.com" rel="noopener">Google 广告设置</a> 或 <a href="https://www.aboutads.info/choices/" rel="noopener">www.aboutads.info</a> 关闭个性化广告。在启用任何广告之前，我们会先更新本页，包括你所在地区要求的同意选项。'] },
     ],
   },

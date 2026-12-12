@@ -46,7 +46,7 @@ for (const f of files) {
   check(`${L} heading levels do not skip`, skip === -1, `h${levels[skip - 1]} → h${levels[skip]}`);
   check(`${L} <title>`, /<title>[^<]{10,}<\/title>/.test(html));
   check(`${L} meta description`, (meta(html, 'description') || '').length >= 50);
-  check(`${L} no external scripts`, !/<script[^>]+src="https?:/.test(html));
+  check(`${L} no external scripts except Google tag`, ![...html.matchAll(/<script[^>]+src="(https?:[^"]+)"/g)].some(m => !m[1].startsWith('https://www.googletagmanager.com/')));
   for (const k of ['og:title', 'og:description', 'og:url', 'og:image', 'og:image:width', 'og:image:height', 'og:image:alt', 'twitter:image', 'twitter:title']) {
     check(`${L} ${k}`, !!meta(html, k));
   }
