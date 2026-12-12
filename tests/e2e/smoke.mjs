@@ -72,6 +72,63 @@ const tests = {
       if (!buf.toString('utf8').startsWith('1\n00:00:01,000 --> 00:00:03,000\nHello there')) throw new Error('bad srt');
     });
   },
+  'srt-to-sbv': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'basic.srt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'basic.sbv') throw new Error(`name ${name}`);
+      if (!buf.toString('utf8').startsWith('0:00:01.000,0:00:03.000\nHello')) throw new Error('bad sbv');
+    });
+  },
+  'sbv-to-srt': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'youtube.sbv');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'youtube.srt') throw new Error(`name ${name}`);
+      if (!buf.toString('utf8').startsWith('1\n00:00:01,000 --> 00:00:03,000\nHello there\n\n2\n')) throw new Error('bad srt');
+    });
+  },
+  'sbv-to-vtt': async (page) => {
+    // A file in the wrong format gets an error with a link to the right converter.
+    await page.setInputFiles('[data-input]', FX + 'basic.srt');
+    await page.waitForSelector('[data-result] .panel-error');
+    const href = await page.locator('[data-result] .panel-error a').getAttribute('href');
+    if (!/\/srt-to-vtt\/$/.test(href ?? '')) throw new Error(`mismatch link ${href}`);
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'youtube.sbv');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'youtube.vtt') throw new Error(`name ${name}`);
+      if (!buf.toString('utf8').startsWith('WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nHello there')) throw new Error('bad vtt');
+    });
+  },
+  'srt-to-ass': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'basic.srt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'basic.ass') throw new Error(`name ${name}`);
+      const s = buf.toString('utf8');
+      if (!s.startsWith('[Script Info]') || !s.includes('Style: Default,Arial,48,') || !s.includes('Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,')) throw new Error('bad ass');
+    });
+  },
+  'ass-to-srt': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'styled.ass');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    if (!(await page.locator('.panel-info').count())) throw new Error('missing "Not supported in SRT" panel');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'styled.srt') throw new Error(`name ${name}`);
+      const s = buf.toString('utf8');
+      if (!s.startsWith('1\n00:00:01,000 --> 00:00:03,000\nHello there') || !s.includes('{\\an8}Top of the screen')) throw new Error('bad srt');
+    });
+  },
+  'ass-to-vtt': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'legacy.ssa');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'legacy.vtt') throw new Error(`name ${name}`);
+      if (!buf.toString('utf8').includes('00:00:04.000 --> 00:00:06.000 line:0\nShown at the top')) throw new Error('bad vtt');
+    });
+  },
   'subtitle-timing-fixer': async (page) => {
     await page.setInputFiles('[data-input]', FX + 'overlaps.srt');
     await page.waitForSelector('.diag .metric-value');
