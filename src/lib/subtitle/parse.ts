@@ -1,5 +1,7 @@
 import type { Cue, Eol, Format, ParseIssue, SubtitleDoc, VttBlock } from './types';
 import { matchTiming } from './time';
+import { looksLikeSbv, parseSbvLines } from './sbv';
+import { looksLikeAss, parseAssLines } from './ass';
 
 export interface ParseOptions {
   /** Force a format; otherwise detected from the content (and the file name as a hint). */
@@ -22,16 +24,22 @@ export function looksLikeVtt(text: string): boolean {
   return /^\uFEFF?WEBVTT(?:[ \t].*)?(?:\r?\n|\r|$)/.test(text);
 }
 
+/** Detect the format from the content; the file extension is only a hint for content that could be either. */
 export function detectFormat(text: string, fileName?: string): Format {
   if (looksLikeVtt(text)) return 'vtt';
-  if (fileName && /\.vtt$/i.test(fileName)) return 'vtt';
+  if (looksLikeAss(text)) return 'ass';
+  if (looksLikeSbv(text)) return 'sbv';
+  const ext = fileName ? /\.([^.]+)$/.exec(fileName)?.[1]?.toLowerCase() : undefined;
+  if (ext === 'vtt') return 'vtt';
+  if (ext === 'sbv' && !text.includes('-->')) return 'sbv';
+  if ((ext === 'ass' || ext === 'ssa') && !text.includes('-->')) return 'ass';
   return 'srt';
 }
 
 const BLOCK_RE = /^(STYLE|NOTE|REGION)(?:[ \t]|$)/;
 
 /**
- * Tolerant SRT/WebVTT parser.
+ * Tolerant subtitle parser (SRT and WebVTT here; SBV and ASS/SSA in sbv.ts / ass.ts).
  * - Strips a BOM, accepts CRLF / LF / CR, comma or dot decimals, VTT without hours.
  * - Recovers cues separated by a missing blank line (next timing line or "number + timing").
  * - Keeps VTT STYLE / NOTE / REGION blocks and cue settings.
@@ -42,6 +50,14 @@ export function parseSubtitle(input: string, opts: ParseOptions = {}): ParseResu
   const text = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const format = opts.format ?? detectFormat(text, opts.fileName);
   const lines = text.split('\n');
+  if (format === 'sbv' || format === 'ass') {
+    const r = format === 'sbv' ? parseSbvLines(lines, eol) : parseAssLines(lines, eol);
+    if (r.doc.cues.length === 0) {
+      const bad = r.firstBad ?? { line: 1, text: lines.find((l) => l.trim()) ?? '' };
+      return { doc: r.doc, fatal: { code: 'no_cues', line: bad.line, snippet: bad.text.slice(0, 120) } };
+    }
+    return { doc: r.doc };
+  }
   const cues: Cue[] = [];
   const blocks: VttBlock[] = [];
   const skipped: ParseIssue[] = [];

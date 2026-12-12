@@ -1,14 +1,14 @@
 import type { Format, Msg, ParseIssue, SubtitleDoc } from './types';
 import { decodeBytes } from './encoding';
-import { looksLikeVtt, parseSubtitle } from './parse';
-import { serialize, toSrt, type SrtStats } from './serialize';
+import { detectFormat, looksLikeVtt, parseSubtitle } from './parse';
+import { convertDoc, outExt, serialize, type SrtStats } from './serialize';
 import { applyTiming, type TimingChanges, type TimingOptions } from './timing';
 import { cleanSubtitles, type CleanCounts, type CleanOptions } from './clean';
 import { convertedName, extOf, suffixedName } from './files';
 
 export type Operation =
   | { kind: 'inspect' }
-  | { kind: 'convert'; to: Format }
+  | { kind: 'convert'; to: Format; /** Expected input format; other formats are refused with err.mismatch. */ from?: Format }
   | { kind: 'timing'; options: TimingOptions }
   | { kind: 'clean'; options: CleanOptions }
   | {
@@ -71,18 +71,15 @@ export function processFile(input: FileInput, op: Operation): FileResult {
   const ext = extOf(input.name);
 
   if (op.kind === 'convert') {
-    if (op.to === 'vtt' && isVtt) {
-      res.error = { code: 'err.mismatch', params: { detected: 'vtt' } };
-      res.inFormat = 'vtt';
-      return res;
-    }
-    if (op.to === 'srt' && !isVtt && ext !== 'vtt') {
-      res.error = { code: 'err.mismatch', params: { detected: 'srt' } };
-      res.inFormat = 'srt';
+    const detected = detectFormat(dec.text, input.name);
+    // Without an explicit source, SRT↔VTT pages expect the other of the pair.
+    const from = op.from ?? (op.to === 'vtt' ? 'srt' : op.to === 'srt' ? 'vtt' : undefined);
+    if ((from && detected !== from) || detected === op.to) {
+      res.error = { code: 'err.mismatch', params: { detected, expected: from ?? '' } };
+      res.inFormat = detected;
       return res;
     }
   }
-  if (!isVtt && ext === 'vtt') res.warnings.push({ code: 'warn.noheader' });
 
   const parsed = parseSubtitle(dec.text, { fileName: input.name });
   if (parsed.fatal) {
@@ -93,6 +90,7 @@ export function processFile(input: FileInput, op: Operation): FileResult {
   const doc = parsed.doc;
   res.doc = doc;
   res.inFormat = doc.format;
+  if (!isVtt && ext === 'vtt' && doc.format === 'vtt') res.warnings.push({ code: 'warn.noheader' });
   const sw = skippedWarning(doc.skipped);
   if (sw) res.warnings.push(sw);
 
@@ -102,21 +100,12 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       break;
     case 'convert': {
       res.outFormat = op.to;
-      if (op.to === 'srt') {
-        const r = toSrt(doc, { renumber: true });
-        res.output = r.text;
-        res.srtStats = r.stats;
-        const s = r.stats;
-        if (s.settingsRemoved) res.notes.push({ code: 'note.settings', params: { count: s.settingsRemoved } });
-        if (s.styleBlocks) res.notes.push({ code: 'note.style', params: { count: s.styleBlocks } });
-        if (s.noteBlocks) res.notes.push({ code: 'note.note', params: { count: s.noteBlocks } });
-        if (s.regionBlocks) res.notes.push({ code: 'note.region', params: { count: s.regionBlocks } });
-        if (s.tagsRemoved) res.notes.push({ code: 'note.tags', params: { count: s.tagsRemoved } });
-      } else {
-        res.output = serialize(doc, 'vtt');
-      }
+      const r = convertDoc(doc, op.to);
+      res.output = r.text;
+      res.srtStats = r.srtStats;
+      res.notes.push(...r.notes);
       res.outDoc = doc;
-      res.outName = convertedName(input.name, op.to);
+      res.outName = convertedName(input.name, outExt(doc, op.to));
       res.cueCount = doc.cues.length;
       break;
     }
@@ -125,7 +114,7 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       res.outDoc = r.doc;
       res.outFormat = doc.format;
       res.output = serialize(r.doc, doc.format, { renumber: true });
-      res.outName = suffixedName(input.name, 'retimed', doc.format);
+      res.outName = suffixedName(input.name, 'retimed', outExt(doc, doc.format));
       res.cueCount = r.doc.cues.length;
       res.timing = { changes: r.changes, changed: r.changed, sourceIndex: r.sourceIndex };
       break;
@@ -135,7 +124,7 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       res.outDoc = r.doc;
       res.outFormat = doc.format;
       res.output = serialize(r.doc, doc.format, { renumber: op.options.renumber });
-      res.outName = suffixedName(input.name, 'cleaned', doc.format);
+      res.outName = suffixedName(input.name, 'cleaned', outExt(doc, doc.format));
       res.cueCount = r.doc.cues.length;
       res.clean = { counts: r.counts, changes: r.changes };
       break;
@@ -153,16 +142,17 @@ export function processFile(input: FileInput, op: Operation): FileResult {
         res.clean = { counts: r.counts, changes: [] };
       }
       const outFormat: Format = op.format === 'keep' ? doc.format : op.format;
-      if (outFormat === 'srt' && doc.format === 'vtt') {
-        const r = toSrt(cur, { renumber: true });
-        res.output = r.text;
-        res.srtStats = r.stats;
-      } else {
+      if (outFormat === doc.format) {
         res.output = serialize(cur, outFormat, { renumber: op.renumber });
+      } else {
+        const r = convertDoc(cur, outFormat, { renumber: op.renumber });
+        res.output = r.text;
+        res.srtStats = r.srtStats;
+        res.notes.push(...r.notes);
       }
       res.outDoc = cur;
       res.outFormat = outFormat;
-      res.outName = convertedName(input.name, outFormat);
+      res.outName = convertedName(input.name, outExt(cur, outFormat));
       res.cueCount = cur.cues.length;
       break;
     }

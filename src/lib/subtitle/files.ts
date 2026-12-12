@@ -5,6 +5,16 @@ export const MAX_FILES = 50;
 /** Files larger than this are processed in a Web Worker. */
 export const WORKER_THRESHOLD = 1024 * 1024;
 
+/** File extensions every tool accepts. */
+export const SUBTITLE_EXTS = ['srt', 'vtt', 'sbv', 'ass', 'ssa'];
+/** Extensions per format, for the file picker. */
+export const FORMAT_ACCEPT: Record<Format, string> = {
+  srt: '.srt,application/x-subrip',
+  vtt: '.vtt,text/vtt',
+  sbv: '.sbv',
+  ass: '.ass,.ssa',
+};
+
 export function extOf(name: string): string {
   const m = /\.([^./\\]+)$/.exec(name);
   return m ? m[1].toLowerCase() : '';
@@ -15,12 +25,12 @@ export function baseName(name: string): string {
 }
 
 /** lesson.srt -> lesson.vtt */
-export function convertedName(name: string, to: Format): string {
+export function convertedName(name: string, to: Format | 'ssa'): string {
   return `${baseName(name)}.${to}`;
 }
 
 /** lesson.srt + "cleaned" -> lesson.cleaned.srt */
-export function suffixedName(name: string, suffix: string, format?: Format): string {
+export function suffixedName(name: string, suffix: string, format?: Format | 'ssa'): string {
   const ext = format ?? (extOf(name) || 'srt');
   return `${baseName(name)}.${suffix}.${ext}`;
 }
@@ -45,7 +55,7 @@ export function uniqueNames(names: string[]): string[] {
 /** Checks done before reading a file. Returns an error message or null. */
 export function validateFile(file: { name: string; size: number }): Msg | null {
   const ext = extOf(file.name);
-  if (ext !== 'srt' && ext !== 'vtt') return { code: 'err.type', params: { name: file.name } };
+  if (!SUBTITLE_EXTS.includes(ext)) return { code: 'err.type', params: { name: file.name } };
   if (file.size === 0) return { code: 'err.empty', params: { name: file.name } };
   if (file.size > MAX_FILE_BYTES) return { code: 'err.size', params: { name: file.name, size: formatMb(file.size) } };
   return null;

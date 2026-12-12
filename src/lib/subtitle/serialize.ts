@@ -1,5 +1,7 @@
-import type { Cue, SubtitleDoc } from './types';
+import type { Cue, Format, Msg, SubtitleDoc } from './types';
 import { formatTime } from './time';
+import { formatSbvTime } from './sbv';
+import { toAssText } from './ass';
 
 export interface SrtStats {
   settingsRemoved: number;
@@ -48,6 +50,7 @@ export function toSrt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): { te
       text = r.text;
       stats.tagsRemoved += r.removed;
     }
+    if (c.top && !/^\{\\an\d\}/.test(text)) text = `{\\an8}${text}`;
     return `${srtNumber(c, i, renumber)}\n${formatTime(c.start, ',')} --> ${formatTime(c.end, ',')}\n${text}`;
   });
   const body = parts.join('\n\n') + '\n';
@@ -70,16 +73,100 @@ export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): stri
       if (c.id && !(opts.renumber && /^\d+$/.test(c.id))) lines.push(c.id);
       else if (c.id && opts.renumber) lines.push(String(i + 1));
     }
-    lines.push(`${formatTime(c.start, '.')} --> ${formatTime(c.end, '.')}${c.settings ? ' ' + c.settings : ''}`);
-    lines.push(doc.format === 'srt' ? srtTextToVtt(c.text) : c.text);
+    const settings = c.settings ?? (c.top ? 'line:0' : '');
+    lines.push(`${formatTime(c.start, '.')} --> ${formatTime(c.end, '.')}${settings ? ' ' + settings : ''}`);
+    lines.push(doc.format === 'vtt' ? c.text : srtTextToVtt(c.text));
     out.push(lines.join('\n'));
   });
   for (const b of blocksAt(doc.cues.length)) out.push(b.content);
   return withEol(out.join('\n\n') + '\n', doc.eol);
 }
 
+/** Remove every markup tag (<i>, <font …>, {\\an8} …); SBV is plain text. */
+export function plainCueText(text: string): { text: string; removed: number } {
+  let removed = 0;
+  const out = text.replace(/<\/?[a-zA-Z][^<>]*>|\{\\[^}]*\}/g, () => {
+    removed++;
+    return '';
+  });
+  return { text: out, removed };
+}
+
+/** Cue text with VTT-only markup turned into SRT-style markup (no-op for other sources). */
+function portableText(doc: SubtitleDoc, c: Cue): string {
+  return doc.format === 'vtt' ? vttTextToSrt(c.text).text : c.text;
+}
+
+/** YouTube SubViewer: "H:MM:SS.mmm,H:MM:SS.mmm", plain text, blank line between cues. */
+export function toSbv(doc: SubtitleDoc): { text: string; tagsRemoved: number } {
+  let tagsRemoved = 0;
+  const parts = doc.cues.map((c) => {
+    const r = plainCueText(portableText(doc, c));
+    tagsRemoved += r.removed;
+    // A blank line inside a cue would end it early in SBV.
+    const text = r.text.split('\n').filter((l) => l.trim() !== '').join('\n');
+    return `${formatSbvTime(c.start)},${formatSbvTime(c.end)}\n${text}`;
+  });
+  return { text: withEol(parts.join('\n\n') + '\n', doc.eol), tagsRemoved };
+}
+
+export function toAss(doc: SubtitleDoc): string {
+  return withEol(toAssText(doc, (c) => portableText(doc, c)), doc.eol);
+}
+
 export function serialize(doc: SubtitleDoc, format = doc.format, opts: { renumber?: boolean } = {}): string {
-  return format === 'srt' ? toSrt(doc, opts).text : toVtt(doc, opts);
+  if (format === 'srt') return toSrt(doc, opts).text;
+  if (format === 'sbv') return toSbv(doc).text;
+  if (format === 'ass') return toAss(doc);
+  return toVtt(doc, opts);
+}
+
+/** File extension for a written document: SSA v4 input written back as ASS keeps its .ssa header, so keep .ssa. */
+export function outExt(doc: SubtitleDoc, format: Format): Format | 'ssa' {
+  return format === 'ass' && doc.format === 'ass' && doc.ass?.ssa && doc.ass.head.trim() ? 'ssa' : format;
+}
+
+export interface ConvertResult {
+  text: string;
+  /** What the target format could not hold, as localisable notes. */
+  notes: Msg[];
+  srtStats?: SrtStats;
+}
+
+/** Convert a parsed document to any format and list what was lost on the way. */
+export function convertDoc(doc: SubtitleDoc, to: Format, opts: { renumber?: boolean } = {}): ConvertResult {
+  const notes: Msg[] = [];
+  const add = (code: string, count: number) => {
+    if (count) notes.push({ code, params: { count } });
+  };
+  let text: string;
+  let srtStats: SrtStats | undefined;
+  if (to === 'srt') {
+    const r = toSrt(doc, { renumber: opts.renumber ?? true });
+    text = r.text;
+    srtStats = r.stats;
+  } else if (to === 'vtt') text = toVtt(doc, opts);
+  else if (to === 'sbv') {
+    const r = toSbv(doc);
+    text = r.text;
+    add('note.formatting', r.tagsRemoved);
+  } else text = toAss(doc);
+
+  if (doc.format === 'vtt' && to !== 'vtt') {
+    const s = srtStats ?? toSrt(doc).stats;
+    add('note.settings', s.settingsRemoved);
+    add('note.style', s.styleBlocks);
+    add('note.note', s.noteBlocks);
+    add('note.region', s.regionBlocks);
+    add('note.tags', s.tagsRemoved);
+  }
+  if (doc.format === 'ass' && doc.ass && to !== 'ass') {
+    add('note.assStyles', doc.ass.styleCount);
+    add('note.assTags', doc.ass.tagsRemoved);
+    add('note.assDrawings', doc.ass.drawings);
+    add('note.assComments', doc.ass.comments.length);
+  }
+  return { text, notes, srtStats };
 }
 
 function withEol(text: string, eol: '\n' | '\r\n'): string {
