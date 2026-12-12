@@ -41,9 +41,14 @@ export interface CleanResult {
 
 const TAG_RE = /<\/?[a-zA-Z][^<>]*>|<\d{1,3}:\d{2}(?::\d{2})?[.,]\d{3}>|\{\\[^{}]*\}/g;
 
-export function stripTags(text: string): { text: string; count: number } {
+/** Basic formatting that SRT and VTT players both render; kept by the cleaner. */
+const BASIC_RE = /^<\/?[ibu]>$/i;
+
+/** Remove tags. With keepBasic, plain <i>, <b>, <u> (and closers) stay. */
+export function stripTags(text: string, keepBasic = false): { text: string; count: number } {
   let count = 0;
-  const out = text.replace(TAG_RE, () => {
+  const out = text.replace(TAG_RE, (m) => {
+    if (keepBasic && BASIC_RE.test(m)) return m;
     count++;
     return '';
   });
@@ -79,7 +84,7 @@ export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResul
   doc.cues.forEach((c, i) => {
     let text = c.text;
     if (opts.removeTags) {
-      const r = stripTags(text);
+      const r = stripTags(text, true);
       text = r.text;
       counts.tags += r.count;
     }

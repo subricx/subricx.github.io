@@ -81,6 +81,10 @@ describe('cleaner', () => {
     expect(stripTags('<font color="#f00">Red</font> {\\an8}x').text).toBe('Red x');
     expect(stripTags('<i>a</i>').count).toBe(2);
   });
+  it('keeps basic formatting when asked', () => {
+    expect(stripTags('<i>a</i> <font color="red">b</font> <B>c</B>', true).text).toBe('<i>a</i> b <B>c</B>');
+    expect(stripTags('<i>a</i>', true).count).toBe(0);
+  });
   it('does not treat a lone less-than as a tag', () => expect(stripTags('a < b and c > d').text).toBe('a < b and c > d'));
   it('normalizes spaces', () => {
     const r = normalizeSpaces('  a   b \n\n c');
@@ -89,7 +93,7 @@ describe('cleaner', () => {
   it('cleans with defaults and counts each operation', () => {
     const r = cleanSubtitles(doc('dirty.srt'), DEFAULT_CLEAN);
     expect(r.doc.cues.map((c) => c.text)).toEqual(['Red text here', 'Same text', 'Same text', 'Top line']);
-    expect(r.counts.tags).toBe(5);
+    expect(r.counts.tags).toBe(3);
     expect(r.counts.empty).toBe(1);
     expect(r.counts.duplicates).toBe(0);
     expect(r.doc.cues.map((c) => c.id)).toEqual(['1', '2', '3', '4']);

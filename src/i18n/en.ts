@@ -38,7 +38,7 @@ const en: Dict = {
       name: 'SRT to VTT',
       card: 'Turn SubRip .srt files into WebVTT for HTML5 video players.',
       title: 'SRT to VTT Converter – Free, Private, in Your Browser | Subrick',
-      meta: 'Convert SRT subtitles to WebVTT (.vtt) instantly. Free, no sign-up, works offline in your browser, batch files and ZIP download. Your files never leave your device.',
+      meta: 'Convert SRT subtitles to WebVTT (.vtt) instantly. Free, no sign-up, runs in your browser, batch files and ZIP download. Your files never leave your device.',
       h1: 'Convert SRT to VTT',
       desc: 'Turn SubRip (.srt) subtitles into WebVTT (.vtt) for HTML5 video, web players and course platforms.',
       emptyTitle: 'Drop .srt files here',
@@ -122,15 +122,15 @@ const en: Dict = {
       name: 'Subtitle Cleaner',
       card: 'Remove tags, extra spaces, empty and duplicate cues.',
       title: 'Subtitle Cleaner – Remove Tags, Spaces & Empty Cues from SRT/VTT | Subrick',
-      meta: 'Clean up SRT and VTT subtitles: strip HTML and font tags, extra spaces, empty and duplicate cues, then renumber. See every change before you download. Free and private.',
+      meta: 'Clean up SRT and VTT subtitles: strip font tags (italics kept), extra spaces, empty and duplicate cues, then renumber. See every change before you download. Free and private.',
       h1: 'Subtitle Cleaner',
       desc: 'Strip leftover formatting, extra spaces, empty cues and repeated lines, then renumber, and see every change before you download.',
       emptyTitle: 'Drop a subtitle file to clean',
       emptyBody: 'Pick what to clean, then review each change side by side before you download.',
       about: { h: "What the subtitle cleaner does", p: [
-        "Subtitles exported from editors and translation tools, or downloaded from the web, often carry leftovers: <font> and other HTML-style tags, ASS positioning codes such as {\\an8}, double spaces, blank lines inside cues and cues with no text at all. The cleaner removes them from .srt and .vtt files and renumbers the cues so the file stays valid.",
+        "Subtitles exported from editors and translation tools, or downloaded from the web, often carry leftovers: <font> and other HTML-style tags, ASS positioning codes such as {\\an8}, double spaces, blank lines inside cues and cues with no text at all. The cleaner removes them from .srt and .vtt files, keeps basic italic, bold and underline, and renumbers the cues so the file stays valid.",
         "Each option can be switched on or off, and merging repeated consecutive cues is off by default because repetition is sometimes intended. Before you download, every edited cue is shown before and after, so nothing changes without you seeing it. Timing stays the same unless duplicate cues are merged.",
-        "If you want to keep italics, convert with [[vtt-to-srt|VTT to SRT]] instead, which keeps basic formatting. After cleaning, the [[subtitle-line-checker|subtitle line length checker]] finds lines that are still too long, and the [[subtitle-timing-fixer|subtitle timing fixer]] repairs overlaps and sync.",
+        "After cleaning, the [[subtitle-line-checker|subtitle line length checker]] finds lines that are still too long, and the [[subtitle-timing-fixer|subtitle timing fixer]] repairs overlaps and sync.",
       ] },
       howTitle: "How to clean subtitles in 3 steps",
       how: [
@@ -139,7 +139,7 @@ const en: Dict = {
         { t: 'Review the changes', d: 'Every edited cue is shown before and after. Download the result as lesson.cleaned.srt or .vtt.' },
       ],
       faq: [
-        { q: 'Which tags are removed?', a: 'HTML-style tags such as <i>, <b>, <font color="…">, VTT voice and class tags, and ASS-style codes such as {\\an8}. Use VTT to SRT instead if you want to keep italics.' },
+        { q: 'Which tags are removed?', a: 'Tags such as <font color="…">, VTT voice and class tags, and ASS-style codes such as {\\an8}. Basic <i>, <b> and <u> are kept, because YouTube and most players show them.' },
         { q: 'What does "Remove duplicate cues" do?', a: 'When two cues in a row have the same text, it merges them into one cue that spans both. It is off by default because repeated lines are sometimes intentional.' },
         { q: 'What counts as extra spaces?', a: 'Spaces at the start or end of a line, runs of several spaces or tabs, and blank lines inside a cue (which break the cue in most players).' },
         { q: 'Will my timing change?', a: 'No, except when duplicates are merged: the merged cue then ends when the second one ended.' },
@@ -219,7 +219,7 @@ const en: Dict = {
     viewAll: 'View all',
     howHeading: 'How it works',
     how: [
-      { t: 'Upload', d: 'Drop a file. It stays on your device.' },
+      { t: 'Open', d: 'Drop or choose a file. It stays on your device.' },
       { t: 'Process', d: 'The tool runs in your browser.' },
       { t: 'Preview', d: 'See exactly what changed.' },
       { t: 'Download', d: 'Save the result in UTF-8.' },
@@ -260,7 +260,7 @@ const en: Dict = {
     h1: 'About Subrick',
     sections: [
       { h: 'What Subrick is', p: ['Subrick is a small set of focused tools for people who work with subtitles: video creators, editors, translators and teachers. Each tool does one job (convert, retime, clean or check) and does it on one page.'] },
-      { h: 'How it works', p: ['Every tool runs in your browser. Your files are read on your device, processed there and saved back to your device. There is no upload, no account and no waiting in a queue, which also makes the tools fast and usable offline once a page has loaded.'] },
+      { h: 'How it works', p: ['Every tool runs in your browser. Your files are read on your device, processed there and saved back to your device. There is no upload, no account and no waiting in a queue, which also makes the tools fast.'] },
       { h: 'Built to handle messy files', p: ['Real subtitle files are rarely perfect. Subrick reads files with byte order marks, Windows or Unix line endings, comma or dot decimals, missing blank lines and older encodings, and tells you plainly when something could not be read instead of failing silently.'] },
       { h: 'Formats', p: ['SubRip (.srt) and WebVTT (.vtt). Output is always UTF-8 without a byte order mark, keeping the line endings of the original file.'] },
     ],
@@ -494,7 +494,7 @@ const en: Dict = {
     'tf.c.trimmed_one': 'Trimmed 1 long cue',
     // Cleaner
     'cl.options': 'What to clean',
-    'cl.removeTags': 'Remove HTML tags',
+    'cl.removeTags': 'Remove tags (keep italic & bold)',
     'cl.extraSpaces': 'Remove extra spaces',
     'cl.removeEmpty': 'Remove empty cues',
     'cl.removeDuplicates': 'Remove duplicate cues',
