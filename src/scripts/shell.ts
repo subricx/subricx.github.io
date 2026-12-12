@@ -1,0 +1,55 @@
+/** App shell: rail expand/collapse (desktop) and drawer (tablet/mobile). */
+const DESKTOP = window.matchMedia('(min-width: 1024px)');
+const body = document.body;
+const rail = document.getElementById('rail');
+const toggles = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-menu-toggle]'));
+let lastFocus: HTMLElement | null = null;
+
+function setExpanded(v: boolean) {
+  toggles.forEach((b) => b.setAttribute('aria-expanded', String(v)));
+}
+
+function openDrawer() {
+  lastFocus = document.activeElement as HTMLElement;
+  body.classList.add('drawer-open');
+  setExpanded(true);
+  const first = rail?.querySelector<HTMLElement>('[data-menu-close]');
+  first?.focus();
+}
+function closeDrawer(restore = true) {
+  if (!body.classList.contains('drawer-open')) return;
+  body.classList.remove('drawer-open');
+  setExpanded(false);
+  if (restore) lastFocus?.focus();
+}
+
+toggles.forEach((b) =>
+  b.addEventListener('click', () => {
+    if (DESKTOP.matches) {
+      const open = body.classList.toggle('rail-open');
+      setExpanded(open);
+      b.setAttribute('aria-label', open ? b.dataset.labelClose ?? '' : b.dataset.labelOpen ?? '');
+    } else if (body.classList.contains('drawer-open')) closeDrawer();
+    else openDrawer();
+  }),
+);
+document.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', () => closeDrawer()));
+rail?.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('a')) closeDrawer(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeDrawer();
+  if (e.key === 'Tab' && body.classList.contains('drawer-open') && rail) {
+    const f = Array.from(rail.querySelectorAll<HTMLElement>('a, button'));
+    const first = f[0];
+    const last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+DESKTOP.addEventListener('change', () => {
+  closeDrawer(false);
+  const b = toggles[0];
+  if (b) b.setAttribute('aria-label', DESKTOP.matches ? (body.classList.contains('rail-open') ? b.dataset.labelClose! : b.dataset.labelOpen!) : b.dataset.labelDrawer!);
+});
+if (DESKTOP.matches && toggles[0]) toggles[0].setAttribute('aria-label', toggles[0].dataset.labelOpen ?? '');

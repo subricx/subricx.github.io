@@ -1,0 +1,13 @@
+---
+import type { Step } from '../i18n/types';
+interface Props { steps: Step[]; title: string }
+const { steps, title } = Astro.props;
+---
+<section class="section" aria-labelledby="how-title">
+  <div class="section-head"><h2 class="section-title" id="how-title">{title}</h2></div>
+  <div class="card">
+    <ol class={`steps ${steps.length === 3 ? 'steps-3' : ''}`}>
+      {steps.map((s) => <li><strong>{s.t}</strong><p>{s.d}</p></li>)}
+    </ol>
+  </div>
+</section>

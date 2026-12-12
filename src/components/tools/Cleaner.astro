@@ -1,0 +1,30 @@
+---
+import Workspace from '../Workspace.astro';
+import Check from '../Check.astro';
+import InfoTip from '../InfoTip.astro';
+import Icon from '../Icon.astro';
+import type { Dict } from '../../i18n';
+interface Props { t: Dict }
+const { t } = Astro.props;
+const u = t.ui;
+const opts = [
+  { k: 'removeTags', on: true },
+  { k: 'extraSpaces', on: true },
+  { k: 'removeEmpty', on: true },
+  { k: 'removeDuplicates', on: false },
+  { k: 'renumber', on: true },
+];
+---
+<Workspace t={t} tool="subtitle-cleaner" multiple={false}>
+  <section class="settings-card" aria-labelledby="cl-title">
+    <h2 class="block-title" id="cl-title">{u['cl.options']} <InfoTip text={u['cl.dupTip']} label={u['cl.removeDuplicates']} /></h2>
+    <div class="chip-row chip-checks" role="group" aria-labelledby="cl-title">
+      {opts.map((o) => <Check chip name={`cl-${o.k}`} label={u[`cl.${o.k}`]} checked={o.on} />)}
+    </div>
+    <p class="field-err" data-none hidden>{u['cl.none']}</p>
+  </section>
+  <div class="btn-row options-actions">
+    <button type="button" class="btn btn-primary btn-lg" data-run><Icon name="clean" size={20} /><span class="btn-label">{u['act.clean']}</span></button>
+  </div>
+</Workspace>
+<script>import '../../scripts/tools/clean';</script>

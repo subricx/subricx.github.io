@@ -1,0 +1,51 @@
+---
+import Workspace from '../Workspace.astro';
+import SettingsModal from '../SettingsModal.astro';
+import Field from '../Field.astro';
+import Check from '../Check.astro';
+import ChipRadio from '../ChipRadio.astro';
+import InfoTip from '../InfoTip.astro';
+import type { Dict } from '../../i18n';
+interface Props { t: Dict }
+const { t } = Astro.props;
+const u = t.ui;
+---
+<Workspace t={t} tool="subtitle-timing-fixer" multiple={false}>
+  <Fragment slot="after">
+    <SettingsModal t={t} id="timing" title={u['tf.settingsTitle']} sections={[
+      { id: 'shift', label: u['tf.sec.shift'] },
+      { id: 'invalid', label: u['tf.sec.invalid'] },
+      { id: 'overlaps', label: u['tf.sec.overlaps'] },
+      { id: 'duration', label: u['tf.sec.duration'] },
+    ]}>
+      <div class="modal-panel" data-panel="shift">
+        <h3 class="opt-head">{u['tf.sec.shift']} <InfoTip text={u['tf.shiftTip']} label={t.common.info} /></h3>
+        <Check id="tf-shift-on" label={u['tf.shift']} />
+        <ChipRadio name="tf-dir" legend={u['tf.shift']} hideLegend value="1" options={[{ value: '1', label: u['tf.later'] }, { value: '-1', label: u['tf.earlier'] }]} />
+        <Field id="tf-amount" label={u['tf.amount']} value="1.5" help={u['tf.amountHelp']} inputmode="text" />
+        <p class="shift-preview mono" id="tf-shift-preview" hidden></p>
+      </div>
+      <div class="modal-panel" data-panel="invalid" hidden>
+        <h3 class="opt-head">{u['tf.sec.invalid']}</h3>
+        <Check id="tf-invalid-on" label={u['tf.fixInvalid']} help={u['tf.fixInvalidHelp']} />
+      </div>
+      <div class="modal-panel" data-panel="overlaps" hidden>
+        <h3 class="opt-head">{u['tf.sec.overlaps']}</h3>
+        <Check id="tf-overlaps-on" label={u['tf.fixOverlaps']} help={u['tf.fixOverlapsHelp']} />
+        <details class="advanced">
+          <summary>{u['tf.advanced']}</summary>
+          <Field id="tf-gap" label={u['tf.gap']} value="1" help={u['tf.gapHelp']} inputmode="numeric" />
+        </details>
+      </div>
+      <div class="modal-panel" data-panel="duration" hidden>
+        <h3 class="opt-head">{u['tf.sec.duration']} <InfoTip text={u['tf.durationTip']} label={t.common.info} /></h3>
+        <Check id="tf-duration-on" label={u['tf.duration']} />
+        <div class="field-pair">
+          <Field id="tf-min" label={u['tf.min']} value="833" help={u['tf.minHelp']} inputmode="numeric" />
+          <Field id="tf-max" label={u['tf.max']} value="7000" help={u['tf.maxHelp']} inputmode="numeric" />
+        </div>
+      </div>
+    </SettingsModal>
+  </Fragment>
+</Workspace>
+<script>import '../../scripts/tools/timing';</script>

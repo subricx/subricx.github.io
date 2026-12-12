@@ -1,0 +1,47 @@
+import type { CategoryId, ToolId } from '../lib/tools';
+
+export interface QA { q: string; a: string }
+export interface Step { t: string; d: string }
+export interface Section { h: string; p: string[] }
+
+export interface ToolCopy {
+  name: string;
+  card: string;
+  title: string;
+  meta: string;
+  h1: string;
+  desc: string;
+  emptyTitle: string;
+  emptyBody: string;
+  how: Step[];
+  faq: QA[];
+}
+
+export interface Dict {
+  lang: 'en' | 'zh';
+  htmlLang: string;
+  hreflang: string;
+  ogLocale: string;
+  prefix: '' | '/zh';
+  site: { name: string; privacyLine: string };
+  nav: {
+    skip: string; home: string; allTools: string; openMenu: string; closeMenu: string; expandMenu: string; collapseMenu: string;
+    mainNav: string; tabBar: string; switchLabel: string; switchAria: string; privacy: string; about: string;
+    tabs: { home: string; convert: string; timing: string; clean: string; tools: string };
+  };
+  categories: Record<CategoryId, { name: string; long: string; intro: string }>;
+  tools: Record<ToolId, ToolCopy>;
+  home: {
+    title: string; meta: string; h1: string; sub: string; ctaPrimary: string; ctaSecondary: string;
+    trust: Step[]; toolsHeading: string; viewAll: string; howHeading: string; how: Step[]; faqHeading: string; faq: QA[];
+  };
+  toolsPage: { title: string; meta: string; h1: string; count: string; filterLabel: string; filterPlaceholder: string; empty: string; clear: string; jump: string };
+  privacy: { title: string; meta: string; h1: string; updated: string; sections: Section[] };
+  about: { title: string; meta: string; h1: string; sections: Section[] };
+  notFound: { title: string; h1: string; body: string; home: string; tools: string };
+  common: {
+    tools: string; related: string; howItWorks: string; faq: string; breadcrumb: string; footerNote: string;
+    footerTools: string; footerSite: string; ad: string; noscript: string; info: string;
+  };
+  ui: Record<string, string>;
+}

@@ -1,0 +1,48 @@
+---
+import Workspace from '../Workspace.astro';
+import SettingsModal from '../SettingsModal.astro';
+import Field from '../Field.astro';
+import Check from '../Check.astro';
+import ChipRadio from '../ChipRadio.astro';
+import type { Dict } from '../../i18n';
+interface Props { t: Dict }
+const { t } = Astro.props;
+const u = t.ui;
+---
+<Workspace t={t} tool="batch-subtitle-processor" multiple={true}>
+  <Fragment slot="after">
+    <SettingsModal t={t} id="batch" title={u['bp.settingsTitle']} sections={[
+      { id: 'format', label: `1  ${u['bp.sec.format']}` },
+      { id: 'shift', label: `2  ${u['bp.sec.shift']}` },
+      { id: 'clean', label: `3  ${u['bp.sec.clean']}` },
+      { id: 'renumber', label: `4  ${u['bp.sec.renumber']}` },
+    ]}>
+      <div class="modal-panel" data-panel="format">
+        <h3 class="opt-head">{u['bp.sec.format']}</h3>
+        <ChipRadio name="bp-format" legend={u['bp.sec.format']} hideLegend value="keep" options={[{ value: 'keep', label: u['bp.formatKeep'] }, { value: 'srt', label: u['bp.formatSrt'] }, { value: 'vtt', label: u['bp.formatVtt'] }]} />
+        <p class="field-help">{u['bp.formatHelp']}</p>
+      </div>
+      <div class="modal-panel" data-panel="shift" hidden>
+        <h3 class="opt-head">{u['bp.sec.shift']}</h3>
+        <Check id="bp-shift-on" label={u['bp.shift']} />
+        <ChipRadio name="bp-dir" legend={u['bp.shift']} hideLegend value="1" options={[{ value: '1', label: u['tf.later'] }, { value: '-1', label: u['tf.earlier'] }]} />
+        <Field id="bp-amount" label={u['tf.amount']} value="1.5" help={u['tf.amountHelp']} />
+      </div>
+      <div class="modal-panel" data-panel="clean" hidden>
+        <h3 class="opt-head">{u['bp.sec.clean']}</h3>
+        <Check id="bp-clean-on" label={u['bp.clean']} checked />
+        <div class="check-list">
+          <Check id="bp-removeTags" label={u['cl.removeTags']} checked />
+          <Check id="bp-extraSpaces" label={u['cl.extraSpaces']} checked />
+          <Check id="bp-removeEmpty" label={u['cl.removeEmpty']} checked />
+          <Check id="bp-removeDuplicates" label={u['cl.removeDuplicates']} help={u['cl.dupTip']} />
+        </div>
+      </div>
+      <div class="modal-panel" data-panel="renumber" hidden>
+        <h3 class="opt-head">{u['bp.sec.renumber']}</h3>
+        <Check id="bp-renumber" label={u['bp.renumber']} help={u['bp.renumberHelp']} checked />
+      </div>
+    </SettingsModal>
+  </Fragment>
+</Workspace>
+<script>import '../../scripts/tools/batch';</script>

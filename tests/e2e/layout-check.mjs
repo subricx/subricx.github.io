@@ -1,0 +1,61 @@
+// Overflow check on every page at several widths (incl. a phone in "desktop site" mode ≈ 980px), plus modal/drawer screenshots.
+import { chromium } from 'playwright';
+import { readdir } from 'node:fs/promises';
+import { serve } from './server.mjs';
+const ROOT = new URL('../../dist', import.meta.url).pathname;
+const SCREENS = process.env.SCREENS || '/tmp/shots';
+const FX = new URL('../fixtures/', import.meta.url).pathname;
+const PORT = 4331;
+const pages = ['/', '/tools/', '/srt-to-vtt/', '/vtt-to-srt/', '/subtitle-timing-fixer/', '/subtitle-cleaner/', '/subtitle-line-checker/', '/batch-subtitle-processor/', '/privacy/', '/about/'];
+const all = [...pages, ...pages.map((p) => `/zh${p}`), '/does-not-exist/'];
+const server = await serve(ROOT, PORT);
+const browser = await chromium.launch();
+let bad = 0;
+for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, true], [980, 1700, true], [1024, 768, false], [1440, 900, false], [1920, 1080, false]]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile && w < 700, hasTouch: mobile });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  for (const p of all) {
+    await page.goto(`http://localhost:${PORT}${p}`);
+    const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const clipped = await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,.btn,.chip,.rail-item,.tab')].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible').map((el) => el.textContent.trim().slice(0, 30)));
+    if (ov > 0 || clipped.length) { bad++; console.log('ISSUE', w, p, 'overflow', ov, clipped); }
+  }
+  if (errs.length) { bad++; console.log('ERR', w, errs); }
+  await ctx.close();
+}
+// Modal + drawer screenshots
+for (const [w, h, tag] of [[390, 844, 'mobile'], [1440, 900, 'desktop']]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 600, hasTouch: w < 600 });
+  const page = await ctx.newPage();
+  await page.goto(`http://localhost:${PORT}/subtitle-timing-fixer/`);
+  await page.setInputFiles('[data-input]', FX + 'overlaps.srt');
+  await page.waitForSelector('.diag .metric-value');
+  await page.screenshot({ path: `${SCREENS}/${tag}-en-timing-diagnosis.png` });
+  await page.locator('[data-options] .options-actions .btn-secondary').click();
+  await page.locator('#tf-shift-on').check({ force: true });
+  await page.fill('#tf-amount', 'abc');
+  await page.locator('[data-modal-save]').click();
+  await page.screenshot({ path: `${SCREENS}/${tag}-en-timing-modal-error.png` });
+  await page.fill('#tf-amount', '1.5');
+  await page.locator('[data-modal-save]').click();
+  const open = await page.evaluate(() => document.querySelector('[data-modal="timing"]').open);
+  if (open) { bad++; console.log('modal did not close after valid save'); }
+  await page.goto(`http://localhost:${PORT}/zh/batch-subtitle-processor/`);
+  await page.setInputFiles('[data-input]', [FX + 'basic.srt', FX + 'lesson.vtt']);
+  await page.locator('[data-options] .options-actions .btn-secondary').click();
+  await page.screenshot({ path: `${SCREENS}/${tag}-zh-batch-modal.png` });
+  await page.keyboard.press('Escape');
+  await page.goto(`http://localhost:${PORT}/zh/subtitle-line-checker/`);
+  await page.setInputFiles('[data-input]', FX + 'long-lines.srt');
+  await page.waitForSelector('[data-copy-report]');
+  await page.screenshot({ path: `${SCREENS}/${tag}-zh-line-checker-result.png` });
+  await page.locator('[data-menu-toggle]:visible').first().click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SCREENS}/${tag}-zh-menu.png` });
+  await ctx.close();
+}
+await browser.close();
+server.close();
+console.log(bad ? `layout issues: ${bad}` : 'layout OK');

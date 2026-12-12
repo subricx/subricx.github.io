@@ -1,0 +1,24 @@
+---
+import Icon from './Icon.astro';
+import type { Dict } from '../i18n';
+interface Props { t: Dict; id: string; title: string; sections: { id: string; label: string }[] }
+const { t, id, title, sections } = Astro.props;
+---
+<dialog class="modal" data-modal={id} aria-labelledby={`${id}-modal-title`}>
+  <div class="modal-inner">
+    <header class="modal-head">
+      <h2 id={`${id}-modal-title`}>{title}</h2>
+      <button type="button" class="icon-btn modal-x" data-modal-close aria-label={t.ui['act.close']}><Icon name="close" /></button>
+    </header>
+    <div class="modal-body">
+      <nav class="modal-nav" aria-label={title}>
+        {sections.map((s) => <button type="button" class="modal-sec" data-sec={s.id} aria-current="false">{s.label}</button>)}
+      </nav>
+      <div class="modal-content"><slot /></div>
+    </div>
+    <footer class="modal-foot">
+      <button type="button" class="btn btn-tonal" data-modal-close>{t.ui['act.close']}</button>
+      <button type="button" class="btn btn-tonal modal-save" data-modal-save disabled>{t.ui['act.save']}</button>
+    </footer>
+  </div>
+</dialog>

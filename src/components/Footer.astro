@@ -1,0 +1,29 @@
+---
+import Icon from './Icon.astro';
+import { CATEGORIES, toolsIn } from '../lib/tools';
+import { localPath, type Dict, type Lang } from '../i18n';
+interface Props { t: Dict; lang: Lang }
+const { t, lang } = Astro.props;
+---
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-cols">
+      {CATEGORIES.map((c) => (
+        <div>
+          <h2>{t.categories[c.id].long}</h2>
+          <ul>{toolsIn(c.id).map((tool) => <li><a href={localPath(`/${tool.id}/`, lang)}>{t.tools[tool.id].name}</a></li>)}</ul>
+        </div>
+      ))}
+      <div>
+        <h2>{t.common.footerSite}</h2>
+        <ul>
+          <li><a href={localPath('/tools/', lang)}>{t.nav.allTools}</a></li>
+          <li><a href={localPath('/privacy/', lang)}>{t.nav.privacy}</a></li>
+          <li><a href={localPath('/about/', lang)}>{t.nav.about}</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="footer-note"><Icon name="shield" size={18} />{t.common.footerNote}</p>
+    <p>© 2026 Subrick</p>
+  </div>
+</footer>

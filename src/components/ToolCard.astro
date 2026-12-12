@@ -1,0 +1,15 @@
+---
+import Icon from './Icon.astro';
+import type { ToolDef } from '../lib/tools';
+import { localPath, type Dict, type Lang } from '../i18n';
+interface Props { t: Dict; lang: Lang; tool: ToolDef; headingLevel?: 'h2' | 'h3'; showCategory?: boolean }
+const { t, lang, tool, headingLevel = 'h3', showCategory = false } = Astro.props;
+const H = headingLevel;
+const copy = t.tools[tool.id];
+---
+<a class="card tool-card" href={localPath(`/${tool.id}/`, lang)} data-tool-card data-search={`${copy.name} ${copy.card} ${tool.chip} ${tool.id}`.toLowerCase()}>
+  <div class="tool-card-top"><span class="tool-icon"><Icon name={tool.icon} /></span><span class="chip">{tool.chip}</span></div>
+  {showCategory && <span class="tool-card-cat">{t.categories[tool.category].long}</span>}
+  <H class="tool-card-title">{copy.name}</H>
+  <p class="tool-card-desc">{copy.card}</p>
+</a>

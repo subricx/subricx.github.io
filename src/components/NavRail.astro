@@ -1,0 +1,34 @@
+---
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { CATEGORIES, toolsIn } from '../lib/tools';
+import { localPath, type Dict, type Lang } from '../i18n';
+interface Props { t: Dict; lang: Lang; active?: string | null }
+const { t, lang, active } = Astro.props;
+const cur = (id: string) => (active === id ? 'page' : undefined);
+---
+<nav class="rail" id="rail" aria-label={t.nav.mainNav}>
+  <div class="rail-head">
+    <button type="button" class="icon-btn" data-menu-close aria-label={t.nav.closeMenu}><Icon name="close" /></button>
+    <Logo href={localPath('/', lang)} label={`Subrick – ${t.nav.home}`} />
+  </div>
+  <a class="rail-item" href={localPath('/', lang)} aria-current={cur('home')}><Icon name="home" /><span class="rail-label">{t.nav.home}</span></a>
+  <a class="rail-item" href={localPath('/tools/', lang)} aria-current={cur('tools')}><Icon name="grid" /><span class="rail-label">{t.nav.allTools}</span></a>
+  {CATEGORIES.map((c) => (
+    <>
+      <div class="rail-group">{t.categories[c.id].long}</div>
+      {toolsIn(c.id).map((tool) => (
+        <a class="rail-item" href={localPath(`/${tool.id}/`, lang)} aria-current={cur(tool.id)}>
+          <Icon name={tool.icon} /><span class="rail-label">{t.tools[tool.id].name}</span>
+        </a>
+      ))}
+    </>
+  ))}
+  <div class="rail-foot">
+    <div class="rail-sep"></div>
+    <a href={localPath('/privacy/', lang)} aria-current={cur('privacy')}>{t.nav.privacy}</a>
+    <a href={localPath('/about/', lang)} aria-current={cur('about')}>{t.nav.about}</a>
+  </div>
+  <p class="rail-foot-note"><Icon name="shield" size={16} />{t.site.privacyLine}</p>
+</nav>
+<div class="scrim" data-menu-close></div>

@@ -1,0 +1,9 @@
+---
+import ToolPage from '../components/ToolPage.astro';
+import { TOOLS, type ToolId } from '../lib/tools';
+export function getStaticPaths() {
+  return TOOLS.map((t) => ({ params: { tool: t.id } }));
+}
+const tool = Astro.params.tool as ToolId;
+---
+<ToolPage lang="en" tool={tool} />

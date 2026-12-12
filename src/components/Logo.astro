@@ -1,0 +1,6 @@
+---
+import { LOGO_MARK } from '../lib/icons';
+interface Props { href: string; label: string }
+const { href, label } = Astro.props;
+---
+<a class="brand" href={href} aria-label={label}><Fragment set:html={LOGO_MARK} /><span>Subrick</span></a>

@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ToolCard from '../ToolCard.astro';
+import Breadcrumb from '../Breadcrumb.astro';
+import Icon from '../Icon.astro';
+import AdSlot from '../AdSlot.astro';
+import { getDict, localPath, format, type Lang } from '../../i18n';
+import { CATEGORIES, toolsIn, TOOLS } from '../../lib/tools';
+import { breadcrumbLd } from '../../lib/seo';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const p = t.toolsPage;
+const crumbs = [{ name: t.nav.home, path: localPath('/', lang) }, { name: t.nav.allTools, path: localPath('/tools/', lang) }];
+const itemList = {
+  '@context': 'https://schema.org', '@type': 'ItemList',
+  itemListElement: TOOLS.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: t.tools[x.id].name, url: `https://subrick.com${localPath(`/${x.id}/`, lang)}` })),
+};
+---
+<BaseLayout lang={lang} path="/tools/" title={p.title} description={p.meta} jsonld={[breadcrumbLd(crumbs), itemList]} active="tools" tab="tools">
+  <Breadcrumb label={t.common.breadcrumb} items={crumbs.map((c) => ({ name: c.name, href: c.path }))} />
+  <header class="page-head">
+    <h1 class="page-title">{p.h1}</h1>
+    <p class="page-desc">{format({ c: p.count }, 'c', { count: TOOLS.length })}</p>
+  </header>
+  <div class="chips-bar">
+    <nav class="chip-nav" aria-label={p.jump}>
+      {CATEGORIES.map((c) => <a class="chip-link" href={`#${c.id}`}>{t.categories[c.id].long}</a>)}
+    </nav>
+    <div class="field-wrap filter-field">
+      <div class="field field-search">
+        <label for="tool-filter">{p.filterLabel}</label>
+        <input id="tool-filter" type="search" autocomplete="off" data-filter />
+      </div>
+    </div>
+  </div>
+  <p class="filter-empty" data-filter-empty hidden><span data-filter-msg data-template={p.empty}></span> <button type="button" class="btn btn-text btn-sm" data-filter-clear>{p.clear}</button></p>
+  {CATEGORIES.map((c) => (
+    <section class="section cat-section" id={c.id} aria-labelledby={`${c.id}-title`} data-cat>
+      <div class="section-head"><h2 class="section-title" id={`${c.id}-title`}><Icon name={c.icon} size={22} class="inline-ic" /> {t.categories[c.id].long}</h2></div>
+      <p class="cat-intro">{t.categories[c.id].intro}</p>
+      <div class="grid">{toolsIn(c.id).map((tool) => <ToolCard t={t} lang={lang} tool={tool} />)}</div>
+    </section>
+  ))}
+  <AdSlot t={t} placement="content" />
+  <script>
+    const input = document.querySelector<HTMLInputElement>('[data-filter]')!;
+    const empty = document.querySelector<HTMLElement>('[data-filter-empty]')!;
+    const msg = document.querySelector<HTMLElement>('[data-filter-msg]')!;
+    const apply = () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      document.querySelectorAll<HTMLElement>('[data-cat]').forEach((sec) => {
+        let n = 0;
+        sec.querySelectorAll<HTMLElement>('[data-tool-card]').forEach((card) => {
+          const ok = !q || (card.dataset.search ?? '').includes(q);
+          card.hidden = !ok;
+          if (ok) n++;
+        });
+        sec.hidden = n === 0;
+        shown += n;
+      });
+      empty.hidden = shown > 0;
+      msg.textContent = (msg.dataset.template ?? '').replace('{q}', input.value.trim());
+    };
+    input.addEventListener('input', apply);
+    document.querySelector('[data-filter-clear]')!.addEventListener('click', () => { input.value = ''; apply(); input.focus(); });
+  </script>
+</BaseLayout>

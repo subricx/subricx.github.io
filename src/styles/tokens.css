@@ -1,0 +1,71 @@
+/* Subrick design tokens: Studio-style look (owner decision 2026-12-12). */
+:root {
+  /* Surfaces */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --fill: #f2f2f2;          /* placeholders, chips, grey pills */
+  --fill-hover: #e5e5e5;
+  --border: #e5e5e5;
+  --border-strong: #d9d9d9; /* outlined pills, inputs on hover */
+  --scrim: rgba(0, 0, 0, 0.8);
+
+  /* Text */
+  --text: #0f0f0f;
+  --text-muted: #606060;
+  --text-disabled: #909090;
+  --on-dark: #ffffff;
+
+  /* Actions */
+  --primary: #0f0f0f;        /* primary buttons are near-black pills */
+  --primary-hover: #272727;
+  --link: #065fd4;           /* links, text buttons, focus, progress */
+  --link-hover: #0556bf;
+  --link-subtle: #def1ff;
+  --focus: #065fd4;
+
+  /* Status (icons/borders; status text stays dark for contrast) */
+  --success: #2ba640;
+  --success-bg: #e8f5ea;
+  --warning: #b26b00;
+  --warning-bg: #fff4e0;
+  --error: #cc0000;
+  --error-bg: #fdecea;
+  --diff-add: #e6f4ea;
+  --diff-del: #fbe9e7;
+
+  --brand: #c2502e; /* logo mark only */
+
+  /* Type */
+  --font: Roboto, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-zh: Roboto, "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Radius */
+  --r-field: 4px;
+  --r-fill: 8px;
+  --r-card: 12px;
+  --r-pill: 999px;
+
+  /* Layout */
+  --appbar-h: 56px;
+  --rail-w: 72px;
+  --rail-w-open: 240px;
+  --tabbar-h: 64px;
+  --content-max: 1120px;
+  --workspace-max: 880px;
+  --prose-max: 680px;
+  --pad-x: 32px;
+
+  --shadow-menu: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --t: 150ms;
+}
+
+@media (max-width: 1023.98px) {
+  :root { --pad-x: 24px; }
+}
+@media (max-width: 639.98px) {
+  :root { --pad-x: 16px; --r-card: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --t: 0ms; }
+}

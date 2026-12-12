@@ -1,0 +1,24 @@
+---
+import Icon from './Icon.astro';
+interface Props {
+  id: string; label: string; value?: string; help?: string; type?: string; inputmode?: string;
+  select?: { value: string; label: string }[]; pattern?: string; autocomplete?: string;
+}
+const { id, label, value = '', help, type = 'text', inputmode, select, pattern, autocomplete = 'off' } = Astro.props;
+const describedBy = [help ? `${id}-help` : '', `${id}-err`].filter(Boolean).join(' ');
+---
+<div class="field-wrap">
+  <div class={`field${select ? ' field-select' : ''}`}>
+    <label for={id}>{label}</label>
+    {select ? (
+      <select id={id} aria-describedby={describedBy}>
+        {select.map((o) => <option value={o.value} selected={o.value === value}>{o.label}</option>)}
+      </select>
+    ) : (
+      <input id={id} type={type as any} value={value} inputmode={inputmode as any} pattern={pattern} autocomplete={autocomplete} spellcheck="false" aria-describedby={describedBy} />
+    )}
+    {select && <Icon name="chevronDown" size={20} class="field-chevron" />}
+  </div>
+  {help && <p class="field-help" id={`${id}-help`}>{help}</p>}
+  <p class="field-err" id={`${id}-err`} hidden></p>
+</div>

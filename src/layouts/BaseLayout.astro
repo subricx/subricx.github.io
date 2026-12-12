@@ -1,0 +1,81 @@
+---
+import '../styles/global.css';
+import '../styles/workspace.css';
+import AppBar from '../components/AppBar.astro';
+import NavRail from '../components/NavRail.astro';
+import TabBar from '../components/TabBar.astro';
+import Footer from '../components/Footer.astro';
+import { getDict, localPath, type Lang } from '../i18n';
+import { abs } from '../lib/seo';
+import { adsActive, ADSENSE_CLIENT } from '../config/site';
+
+interface Props {
+  lang: Lang;
+  /** Page path without language prefix, e.g. "/srt-to-vtt/". */
+  path: string;
+  title: string;
+  description: string;
+  jsonld?: object[];
+  noindex?: boolean;
+  /** Active rail item: "home", "tools", a tool id, "privacy", "about". */
+  active?: string | null;
+  /** Active bottom tab: home | convert | timing | clean | tools. */
+  tab?: string | null;
+  bodyClass?: string;
+  /** Pages like 404 have no translated twin. */
+  alternates?: boolean;
+}
+const { lang, path, title, description, jsonld = [], noindex = false, active = null, tab = null, bodyClass = '', alternates = true } = Astro.props;
+const t = getDict(lang);
+const altLang: Lang = lang === 'en' ? 'zh' : 'en';
+const canonical = abs(localPath(path, lang));
+const enUrl = abs(localPath(path, 'en'));
+const zhUrl = abs(localPath(path, 'zh'));
+const ads = adsActive();
+---
+<!doctype html>
+<html lang={t.htmlLang} dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    {alternates && !noindex && (
+      <>
+        <link rel="alternate" hreflang="en" href={enUrl} />
+        <link rel="alternate" hreflang="zh-Hans" href={zhUrl} />
+        <link rel="alternate" hreflang="x-default" href={enUrl} />
+      </>
+    )}
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Subrick" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={t.ogLocale} />
+    <meta property="og:locale:alternate" content={getDict(altLang).ogLocale} />
+    <meta name="twitter:card" content="summary" />
+    {jsonld.map((d) => <script is:inline type="application/ld+json" set:html={JSON.stringify(d)} />)}
+    {ads && <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`} crossorigin="anonymous"></script>}
+  </head>
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main">{t.nav.skip}</a>
+    <AppBar t={t} homeHref={localPath('/', lang)} altHref={alternates ? localPath(path, altLang) : localPath('/', altLang)} altLang={getDict(altLang).htmlLang} />
+    <NavRail t={t} lang={lang} active={active} />
+    <div class="page">
+      <main id="main" class="main" tabindex="-1">
+        <slot />
+      </main>
+      <Footer t={t} lang={lang} />
+    </div>
+    <TabBar t={t} lang={lang} tab={tab} />
+    <script>
+      import '../scripts/shell';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+---
+interface Props { name: string; legend: string; options: { value: string; label: string }[]; value: string; hideLegend?: boolean }
+const { name, legend, options, value, hideLegend = false } = Astro.props;
+---
+<fieldset class="chip-group">
+  <legend class={hideLegend ? 'sr-only' : 'group-label'}>{legend}</legend>
+  <div class="chip-row">
+    {options.map((o) => (
+      <label class="chip-radio"><input type="radio" name={name} value={o.value} checked={o.value === value} /><span>{o.label}</span></label>
+    ))}
+  </div>
+</fieldset>

@@ -1,0 +1,21 @@
+---
+import Workspace from '../Workspace.astro';
+import Field from '../Field.astro';
+import InfoTip from '../InfoTip.astro';
+import type { Dict } from '../../i18n';
+import { format } from '../../i18n/format';
+interface Props { t: Dict }
+const { t } = Astro.props;
+const u = t.ui;
+---
+<Workspace t={t} tool="subtitle-line-checker" multiple={false}>
+  <section class="settings-card" aria-labelledby="lc-title">
+    <h2 class="block-title" id="lc-title">{u['lc.settings']} <InfoTip text={u['lc.limitsTip']} label={t.common.info} /></h2>
+    <div class="field-grid">
+      <Field id="lc-preset" label={u['lc.preset']} value="common" select={[{ value: 'common', label: u['lc.common'] }, { value: 'custom', label: u['lc.custom'] }]} />
+      <Field id="lc-chars" label={u['lc.maxChars']} value="42" help={format(u, 'lc.maxCharsHelp', { count: 42 })} inputmode="numeric" />
+      <Field id="lc-lines" label={u['lc.maxLines']} value="2" help={format(u, 'lc.maxLinesHelp', { count: 2 })} inputmode="numeric" />
+    </div>
+  </section>
+</Workspace>
+<script>import '../../scripts/tools/lines';</script>

@@ -1,0 +1,9 @@
+---
+import Workspace from '../Workspace.astro';
+import type { Dict } from '../../i18n';
+interface Props { t: Dict; to: 'srt' | 'vtt' }
+const { t, to } = Astro.props;
+const tool = to === 'vtt' ? 'srt-to-vtt' : 'vtt-to-srt';
+---
+<Workspace t={t} tool={tool} multiple={true} to={to} accept={to === 'vtt' ? '.srt,application/x-subrip,text/plain' : '.vtt,text/vtt'} />
+<script>import '../../scripts/tools/convert';</script>

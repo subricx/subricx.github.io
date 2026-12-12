@@ -1,0 +1,63 @@
+import type { Format, Msg } from './types';
+
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_FILES = 50;
+/** Files larger than this are processed in a Web Worker. */
+export const WORKER_THRESHOLD = 1024 * 1024;
+
+export function extOf(name: string): string {
+  const m = /\.([^./\\]+)$/.exec(name);
+  return m ? m[1].toLowerCase() : '';
+}
+
+export function baseName(name: string): string {
+  return name.replace(/\.[^./\\]+$/, '');
+}
+
+/** lesson.srt -> lesson.vtt */
+export function convertedName(name: string, to: Format): string {
+  return `${baseName(name)}.${to}`;
+}
+
+/** lesson.srt + "cleaned" -> lesson.cleaned.srt */
+export function suffixedName(name: string, suffix: string, format?: Format): string {
+  const ext = format ?? (extOf(name) || 'srt');
+  return `${baseName(name)}.${suffix}.${ext}`;
+}
+
+export function zipName(d = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `subrick-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.zip`;
+}
+
+/** Make names unique inside a ZIP: a.srt, a (2).srt, ... */
+export function uniqueNames(names: string[]): string[] {
+  const seen = new Map<string, number>();
+  return names.map((n) => {
+    const key = n.toLowerCase();
+    const count = seen.get(key) ?? 0;
+    seen.set(key, count + 1);
+    if (count === 0) return n;
+    return `${baseName(n)} (${count + 1}).${extOf(n)}`;
+  });
+}
+
+/** Checks done before reading a file. Returns an error message or null. */
+export function validateFile(file: { name: string; size: number }): Msg | null {
+  const ext = extOf(file.name);
+  if (ext !== 'srt' && ext !== 'vtt') return { code: 'err.type', params: { name: file.name } };
+  if (file.size === 0) return { code: 'err.empty', params: { name: file.name } };
+  if (file.size > MAX_FILE_BYTES) return { code: 'err.size', params: { name: file.name, size: formatMb(file.size) } };
+  return null;
+}
+
+export function formatMb(bytes: number): string {
+  const mb = bytes / 1024 / 1024;
+  return mb >= 10 ? String(Math.round(mb)) : mb.toFixed(1).replace(/\.0$/, '');
+}
+
+export function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${formatMb(bytes)} MB`;
+}

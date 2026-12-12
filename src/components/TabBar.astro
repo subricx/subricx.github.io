@@ -1,0 +1,21 @@
+---
+import { svg } from '../lib/icons';
+import { localPath, type Dict, type Lang } from '../i18n';
+interface Props { t: Dict; lang: Lang; tab?: string | null }
+const { t, lang, tab } = Astro.props;
+const items = [
+  { id: 'home', href: '/', icon: 'home', label: t.nav.tabs.home },
+  { id: 'convert', href: '/srt-to-vtt/', icon: 'convert', label: t.nav.tabs.convert },
+  { id: 'timing', href: '/subtitle-timing-fixer/', icon: 'timing', label: t.nav.tabs.timing },
+  { id: 'clean', href: '/subtitle-cleaner/', icon: 'clean', label: t.nav.tabs.clean },
+  { id: 'tools', href: '/tools/', icon: 'grid', label: t.nav.tabs.tools },
+];
+---
+<nav class="tabbar" aria-label={t.nav.tabBar}>
+  {items.map((i) => (
+    <a class="tab" href={localPath(i.href, lang)} aria-current={tab === i.id ? 'page' : undefined}>
+      <Fragment set:html={svg(i.icon, 24, 'ic-out') + svg(`${i.icon}Fill`, 24, 'ic-fill')} />
+      <span>{i.label}</span>
+    </a>
+  ))}
+</nav>

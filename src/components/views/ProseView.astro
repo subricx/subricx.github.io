@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../Breadcrumb.astro';
+import { getDict, localPath, type Lang } from '../../i18n';
+import { breadcrumbLd } from '../../lib/seo';
+interface Props { lang: Lang; page: 'privacy' | 'about' }
+const { lang, page } = Astro.props;
+const t = getDict(lang);
+const c = t[page];
+const path = `/${page}/`;
+const crumbs = [{ name: t.nav.home, path: localPath('/', lang) }, { name: c.h1, path: localPath(path, lang) }];
+---
+<BaseLayout lang={lang} path={path} title={c.title} description={c.meta} jsonld={[breadcrumbLd(crumbs)]} active={page}>
+  <Breadcrumb label={t.common.breadcrumb} items={crumbs.map((x) => ({ name: x.name, href: x.path }))} />
+  <article class="prose card">
+    <h1 class="page-title">{c.h1}</h1>
+    {'updated' in c && <p class="updated">{(c as typeof t.privacy).updated}</p>}
+    {c.sections.map((s) => (
+      <section>
+        <h2>{s.h}</h2>
+        {s.p.map((para) => <p set:html={para} />)}
+      </section>
+    ))}
+  </article>
+</BaseLayout>

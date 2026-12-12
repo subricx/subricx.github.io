@@ -1,0 +1,50 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import ToolCard from '../components/ToolCard.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import Faq from '../components/Faq.astro';
+import AdSlot from '../components/AdSlot.astro';
+import Icon from '../components/Icon.astro';
+import { getDict, localPath, type Lang } from '../i18n';
+import { TOOLS, toolById, type ToolId } from '../lib/tools';
+import { breadcrumbLd, faqLd, webAppLd } from '../lib/seo';
+
+interface Props { lang: Lang; tool: ToolId }
+const { lang, tool } = Astro.props;
+const t = getDict(lang);
+const def = toolById(tool);
+const copy = t.tools[tool];
+const path = `/${tool}/`;
+const cat = t.categories[def.category];
+const crumbs = [
+  { name: t.common.tools, path: localPath('/tools/', lang) },
+  { name: cat.long, path: localPath(`/tools/#${def.category}`, lang) },
+  { name: copy.name, path: localPath(path, lang) },
+];
+const jsonld = [webAppLd(lang, path, copy.h1, copy.meta), breadcrumbLd(crumbs), faqLd(copy.faq)];
+const tabFor: Record<string, string> = { convert: 'convert', timing: 'timing', clean: 'clean', check: 'tools', batch: 'tools' };
+const clientData = {
+  lang,
+  ui: t.ui,
+  paths: Object.fromEntries(TOOLS.map((x) => [x.id, localPath(`/${x.id}/`, lang)])),
+};
+---
+<BaseLayout lang={lang} path={path} title={copy.title} description={copy.meta} jsonld={jsonld} active={tool} tab={tabFor[def.category]} bodyClass="tool-page">
+  <Breadcrumb label={t.common.breadcrumb} items={crumbs.map((c) => ({ name: c.name, href: c.path }))} />
+  <header class="page-head">
+    <h1 class="page-title">{copy.h1}</h1>
+    <p class="page-desc">{copy.desc}</p>
+    <p class="privacy-line"><Icon name="shield" size={18} />{t.site.privacyLine}</p>
+  </header>
+  <script is:inline type="application/json" id="sb-i18n" set:html={JSON.stringify(clientData)} />
+  <div class="ws-container"><slot /></div>
+  <AdSlot t={t} placement="below-workspace" />
+  <section class="section" aria-labelledby="related-title">
+    <div class="section-head"><h2 class="section-title" id="related-title">{t.common.related}</h2></div>
+    <div class="grid">{def.related.map((id) => <ToolCard t={t} lang={lang} tool={toolById(id)} />)}</div>
+  </section>
+  <HowItWorks steps={copy.how} title={t.common.howItWorks} />
+  <Faq items={copy.faq} title={t.common.faq} />
+  <AdSlot t={t} placement="content" />
+</BaseLayout>

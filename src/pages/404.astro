@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { getDict } from '../i18n';
+const en = getDict('en');
+const zh = getDict('zh');
+---
+<BaseLayout lang="en" path="/404/" title={`${en.notFound.title} · ${zh.notFound.h1}`} description={en.notFound.body} noindex alternates={false}>
+  <section class="notfound">
+    <div class="ill"><Icon name="search" size={48} /></div>
+    <h1 class="page-title">{en.notFound.h1}</h1>
+    <p class="page-desc" style="margin-inline:auto">{en.notFound.body}</p>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="/">{en.notFound.home}</a>
+      <a class="btn btn-secondary" href="/tools/">{en.notFound.tools}</a>
+    </div>
+    <div lang="zh-Hans" class="notfound-zh">
+      <h2 class="section-title">{zh.notFound.h1}</h2>
+      <p class="page-desc" style="margin-inline:auto">{zh.notFound.body}</p>
+      <div class="btn-row">
+        <a class="btn btn-primary" href="/zh/">{zh.notFound.home}</a>
+        <a class="btn btn-secondary" href="/zh/tools/">{zh.notFound.tools}</a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

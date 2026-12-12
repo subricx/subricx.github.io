@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ToolCard from '../ToolCard.astro';
+import Faq from '../Faq.astro';
+import Icon from '../Icon.astro';
+import AdSlot from '../AdSlot.astro';
+import { getDict, localPath, type Lang } from '../../i18n';
+import { TOOLS } from '../../lib/tools';
+import { faqLd, websiteLd, webAppLd } from '../../lib/seo';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const h = t.home;
+const trustIcons = ['shield', 'noAccount', 'free'];
+const jsonld = [websiteLd(lang, h.meta), faqLd(h.faq), ...TOOLS.map((x) => webAppLd(lang, `/${x.id}/`, t.tools[x.id].h1, t.tools[x.id].meta))];
+---
+<BaseLayout lang={lang} path="/" title={h.title} description={h.meta} jsonld={jsonld} active="home" tab="home" bodyClass="home">
+  <div class="home-wash">
+    <section class="hero">
+      <h1 class="hero-title">{h.h1}</h1>
+      <p class="hero-sub">{h.sub}</p>
+      <div class="btn-row">
+        <a class="btn btn-primary btn-lg" href={localPath('/srt-to-vtt/', lang)}><Icon name="toVtt" size={20} />{h.ctaPrimary}</a>
+        <a class="btn btn-secondary btn-lg" href={localPath('/tools/', lang)}><Icon name="grid" size={20} />{h.ctaSecondary}</a>
+      </div>
+    </section>
+    <ul class="trust card" role="list">
+      {h.trust.map((x, i) => (
+        <li class="trust-item"><Icon name={trustIcons[i]} /><div><strong>{x.t}</strong><span>{x.d}</span></div></li>
+      ))}
+    </ul>
+  </div>
+  <section class="section" aria-labelledby="tools-title">
+    <div class="section-head">
+      <h2 class="section-title" id="tools-title">{h.toolsHeading}</h2>
+      <a class="btn btn-secondary btn-sm" href={localPath('/tools/', lang)}>{h.viewAll}</a>
+    </div>
+    <div class="grid">{TOOLS.map((tool) => <ToolCard t={t} lang={lang} tool={tool} headingLevel="h3" showCategory />)}</div>
+  </section>
+  <section class="section" aria-labelledby="how-title">
+    <div class="section-head"><h2 class="section-title" id="how-title">{h.howHeading}</h2></div>
+    <div class="card"><ol class="steps">{h.how.map((s) => <li><strong>{s.t}</strong><p>{s.d}</p></li>)}</ol></div>
+  </section>
+  <AdSlot t={t} placement="content" />
+  <Faq items={h.faq} title={h.faqHeading} />
+</BaseLayout>

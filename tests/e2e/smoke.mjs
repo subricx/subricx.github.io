@@ -1,0 +1,169 @@
+// Playwright smoke test: every tool page, both languages, mobile (390×844) and desktop (1440×900).
+// Uploads a fixture, waits for the result and checks that a download (or the copied report) is produced.
+import { chromium } from 'playwright';
+import { mkdir, readFile } from 'node:fs/promises';
+import { serve } from './server.mjs';
+
+const ROOT = new URL('../../dist', import.meta.url).pathname;
+const FX = new URL('../fixtures/', import.meta.url).pathname;
+const SCREENS = process.env.SCREENS || new URL('../../screens', import.meta.url).pathname;
+const PORT = 4330;
+const BASE = `http://localhost:${PORT}`;
+await mkdir(SCREENS, { recursive: true });
+
+const sizes = [
+  { tag: 'mobile', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  { tag: 'desktop', viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false },
+];
+const langs = ['', '/zh'];
+let passed = 0;
+let failed = 0;
+const failures = [];
+
+async function clickPrimary(page, selector) {
+  // On mobile the sticky bar mirrors the primary action; use it when visible.
+  const sticky = page.locator('[data-sticky]:not([hidden]) button');
+  if (await sticky.count() && await sticky.first().isVisible()) return sticky.first().click();
+  return page.locator(selector).first().click();
+}
+
+async function expectDownload(page, selector, check) {
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), clickPrimary(page, selector)]);
+  const path = await dl.path();
+  const buf = await readFile(path);
+  check(dl.suggestedFilename(), buf);
+}
+
+const tests = {
+  'srt-to-vtt': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'basic.srt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'basic.vtt') throw new Error(`name ${name}`);
+      if (!buf.toString('utf8').startsWith('WEBVTT\n\n00:00:01.000 --> 00:00:03.000')) throw new Error('bad vtt');
+      if (buf[0] === 0xef) throw new Error('BOM in output');
+    });
+  },
+  'vtt-to-srt': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'styled.vtt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    if (!(await page.locator('.panel-info').count())) throw new Error('missing "Not supported in SRT" panel');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'styled.srt') throw new Error(`name ${name}`);
+      if (!buf.toString('utf8').startsWith('1\n00:00:01,000 --> 00:00:03,000\nHello there')) throw new Error('bad srt');
+    });
+  },
+  'subtitle-timing-fixer': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'overlaps.srt');
+    await page.waitForSelector('.diag .metric-value');
+    await page.locator('[data-options] .options-actions .btn-primary').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    if (!(await page.locator('.timing-table td.is-changed').count())) throw new Error('no highlighted cells');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'overlaps.retimed.srt') throw new Error(`name ${name}`);
+      if (!buf.toString('utf8').includes('00:00:02,999')) throw new Error('overlap not fixed');
+    });
+  },
+  'subtitle-cleaner': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'dirty.srt');
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    if (!(await page.locator('.diff-item.is-changed').count())) throw new Error('no diff shown');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'dirty.cleaned.srt') throw new Error(`name ${name}`);
+      if (buf.toString('utf8').includes('<font')) throw new Error('tags not removed');
+    });
+  },
+  'subtitle-line-checker': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'long-lines.srt');
+    await page.waitForSelector('[data-result] [data-copy-report]');
+    if (!(await page.locator('mark.overflow').count())) throw new Error('no overflow highlight');
+    await clickPrimary(page, '[data-result] [data-copy-report]');
+    await page.waitForFunction(() => typeof window.__lastReport === 'string');
+    const report = await page.evaluate(() => window.__lastReport);
+    if (!report.includes('#2 00:00:04,000')) throw new Error('report content');
+    // live re-check with custom limit
+    await page.fill('#lc-chars', '80');
+    await page.waitForFunction(() => document.querySelector('#lc-preset').value === 'custom');
+  },
+  'batch-subtitle-processor': async (page) => {
+    await page.setInputFiles('[data-input]', [FX + 'basic.srt', FX + 'lesson.vtt', FX + 'no-cues.srt']);
+    await page.locator('[data-options] .options-actions .btn-primary').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    if (!(await page.locator('.results-table tr.row-failed').count())) throw new Error('failed row not shown');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (!/^subrick-\d{4}-\d{2}-\d{2}\.zip$/.test(name)) throw new Error(`name ${name}`);
+      if (buf[0] !== 0x50 || buf[1] !== 0x4b) throw new Error('not a zip');
+    });
+  },
+};
+
+const server = await serve(ROOT, PORT);
+const browser = await chromium.launch();
+for (const size of sizes) {
+  for (const lang of langs) {
+    const ctx = await browser.newContext({ viewport: size.viewport, isMobile: size.isMobile, hasTouch: size.hasTouch, acceptDownloads: true });
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+    for (const [tool, run] of Object.entries(tests)) {
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      const label = `${size.tag} ${lang || '/en'} /${tool}/`;
+      try {
+        await page.goto(`${BASE}${lang}/${tool}/`);
+        await run(page);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        if (overflow > 0) throw new Error(`horizontal overflow ${overflow}px`);
+        if (errors.length) throw new Error(`console errors: ${errors.join(' | ')}`);
+        if (tool === 'srt-to-vtt' || tool === 'subtitle-timing-fixer') {
+          await page.screenshot({ path: `${SCREENS}/${size.tag}-${lang ? 'zh' : 'en'}-${tool}-result.png`, fullPage: false });
+        }
+        passed++;
+        console.log('PASS', label);
+      } catch (e) {
+        failed++;
+        failures.push(`${label}: ${e.message}`);
+        console.log('FAIL', label, e.message);
+        await page.screenshot({ path: `${SCREENS}/fail-${size.tag}-${lang ? 'zh' : 'en'}-${tool}.png`, fullPage: true }).catch(() => {});
+      }
+      await page.close();
+    }
+    // multi-file convert (desktop + mobile) → ZIP
+    {
+      const page = await ctx.newPage();
+      const label = `${size.tag} ${lang || '/en'} /srt-to-vtt/ (2 files → zip)`;
+      try {
+        await page.goto(`${BASE}${lang}/srt-to-vtt/`);
+        await page.setInputFiles('[data-input]', [FX + 'basic.srt', FX + 'dot-decimal.srt']);
+        await page.locator('[data-options] [data-run]').click();
+        await page.waitForSelector('[data-result] [data-download-btn]');
+        await expectDownload(page, '[data-result] [data-download-btn]', (name) => {
+          if (!name.endsWith('.zip')) throw new Error(`name ${name}`);
+        });
+        passed++;
+        console.log('PASS', label);
+      } catch (e) {
+        failed++;
+        failures.push(`${label}: ${e.message}`);
+        console.log('FAIL', label, e.message);
+      }
+      await page.close();
+    }
+    // Static screenshots: home + one tool page (idle)
+    for (const p of ['/', '/srt-to-vtt/']) {
+      const page = await ctx.newPage();
+      await page.goto(`${BASE}${lang}${p}`);
+      const name = `${size.tag}-${lang ? 'zh' : 'en'}-${p === '/' ? 'home' : 'srt-to-vtt'}`;
+      await page.screenshot({ path: `${SCREENS}/${name}.png`, fullPage: false });
+      await page.screenshot({ path: `${SCREENS}/${name}-full.png`, fullPage: true });
+      await page.close();
+    }
+    await ctx.close();
+  }
+}
+await browser.close();
+server.close();
+console.log(`\nSmoke: ${passed} passed, ${failed} failed`);
+if (failures.length) console.log(failures.join('\n'));
+process.exit(failed ? 1 : 0);

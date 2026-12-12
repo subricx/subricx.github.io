@@ -1,0 +1,12 @@
+---
+interface Props { id?: string; name?: string; label: string; checked?: boolean; help?: string; chip?: boolean }
+const { id, name, label, checked = false, help, chip = false } = Astro.props;
+---
+{chip ? (
+  <label class="chip-check"><input type="checkbox" id={id} name={name} checked={checked} /><span class="chip-check-ui">{label}</span></label>
+) : (
+  <div class="check-row">
+    <label class="check"><input type="checkbox" id={id} name={name} checked={checked} aria-describedby={help && id ? `${id}-help` : undefined} /><span class="check-box" aria-hidden="true"></span><span class="check-label">{label}</span></label>
+    {help && <p class="check-help" id={id ? `${id}-help` : undefined}>{help}</p>}
+  </div>
+)}

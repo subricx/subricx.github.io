@@ -1,0 +1,29 @@
+{
+  "name": "subrick",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Subrick: free subtitle tools that run in your browser",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "build:fast": "astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/smoke.mjs"
+  },
+  "dependencies": {
+    "astro": "^5.18.2",
+    "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/node": "^22.20.8",
+    "playwright": "1.56",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.16.3"
+  }
+}

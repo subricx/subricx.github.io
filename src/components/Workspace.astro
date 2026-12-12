@@ -1,0 +1,36 @@
+---
+import Icon from './Icon.astro';
+import EmptyIllustration from './EmptyIllustration.astro';
+import type { Dict } from '../i18n';
+import type { ToolId } from '../lib/tools';
+interface Props { t: Dict; tool: ToolId; multiple: boolean; to?: 'srt' | 'vtt'; accept?: string }
+const { t, tool, multiple, to, accept = '.srt,.vtt,text/vtt,application/x-subrip' } = Astro.props;
+const copy = t.tools[tool];
+const ui = t.ui;
+---
+<section class="ws card" data-workspace data-tool={tool} data-to={to} aria-label={copy.h1}>
+  <div class="banner" data-unsupported hidden><Icon name="warning" size={20} /><span>{ui['err.browser']}</span></div>
+  <noscript><div class="banner"><Icon name="warning" size={20} /><span>{t.common.noscript}</span></div></noscript>
+  <input type="file" class="sr-only" data-input accept={accept} multiple={multiple} tabindex="-1" aria-hidden="true" />
+  <div class="ws-upload">
+    <button type="button" class="dropzone" data-dropzone aria-describedby={`dz-help dz-error`}>
+      <EmptyIllustration />
+      <span class="dz-title dz-desk">{copy.emptyTitle}</span>
+      <span class="dz-title dz-touch">{multiple ? ui['dz.mobileTitleMulti'] : ui['dz.mobileTitle']}</span>
+      <span class="dz-title dz-release" aria-hidden="true">{ui['dz.release']}</span>
+      <span class="dz-body" id="dz-help">
+        <span class="dz-copy">{copy.emptyBody}</span>
+        <span class="dz-meta">{multiple ? ui['dz.helperBatch'] : ui['dz.helper']} · {t.site.privacyLine}</span>
+      </span>
+      <span class="btn btn-primary btn-lg dz-cta"><Icon name="upload" size={20} /><span>{multiple ? ui['dz.choose'] : ui['dz.chooseOne']}</span></span>
+    </button>
+    <div class="dz-error" id="dz-error" data-dz-error role="alert" hidden></div>
+    <div class="file-list" data-files hidden></div>
+  </div>
+  <div class="ws-options" data-options hidden><slot /></div>
+  <div class="ws-result" data-result hidden></div>
+  <div class="sr-only" aria-live="polite" aria-atomic="true" data-live></div>
+</section>
+<div class="sticky-bar" data-sticky hidden></div>
+<div class="toast" data-toast role="status" aria-live="polite" hidden></div>
+<slot name="after" />

@@ -1,0 +1,140 @@
+import type { Cue, Eol, Format, ParseIssue, SubtitleDoc, VttBlock } from './types';
+import { matchTiming } from './time';
+
+export interface ParseOptions {
+  /** Force a format; otherwise detected from the content (and the file name as a hint). */
+  format?: Format;
+  fileName?: string;
+}
+
+export interface ParseResult {
+  doc: SubtitleDoc;
+  /** Set when no cue could be read at all. */
+  fatal?: ParseIssue & { snippet?: string };
+}
+
+/** Detect line endings: CRLF if any CRLF is present, otherwise LF. */
+export function detectEol(text: string): Eol {
+  return text.includes('\r\n') ? '\r\n' : '\n';
+}
+
+export function looksLikeVtt(text: string): boolean {
+  return /^\uFEFF?WEBVTT(?:[ \t].*)?(?:\r?\n|\r|$)/.test(text);
+}
+
+export function detectFormat(text: string, fileName?: string): Format {
+  if (looksLikeVtt(text)) return 'vtt';
+  if (fileName && /\.vtt$/i.test(fileName)) return 'vtt';
+  return 'srt';
+}
+
+const BLOCK_RE = /^(STYLE|NOTE|REGION)(?:[ \t]|$)/;
+
+/**
+ * Tolerant SRT/WebVTT parser.
+ * - Strips a BOM, accepts CRLF / LF / CR, comma or dot decimals, VTT without hours.
+ * - Recovers cues separated by a missing blank line (next timing line or "number + timing").
+ * - Keeps VTT STYLE / NOTE / REGION blocks and cue settings.
+ * - Skips unreadable blocks and reports their first line number.
+ */
+export function parseSubtitle(input: string, opts: ParseOptions = {}): ParseResult {
+  const eol = detectEol(input);
+  const text = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const format = opts.format ?? detectFormat(text, opts.fileName);
+  const lines = text.split('\n');
+  const cues: Cue[] = [];
+  const blocks: VttBlock[] = [];
+  const skipped: ParseIssue[] = [];
+  let header: string | undefined;
+  let firstBad: { line: number; text: string } | undefined;
+
+  let i = 0;
+  const n = lines.length;
+  const isBlank = (k: number) => k >= n || lines[k].trim() === '';
+  const isTimingAt = (k: number) => k < n && lines[k].includes('-->') && matchTiming(lines[k]) !== null;
+
+  // WEBVTT header (and any header lines up to the first blank line)
+  if (n > 0 && /^WEBVTT(?:[ \t]|$)/.test(lines[0])) {
+    const h: string[] = [lines[0].slice(6).trim()];
+    i = 1;
+    while (i < n && !isBlank(i) && !isTimingAt(i) && !isTimingAt(i + 1)) {
+      h.push(lines[i]);
+      i++;
+    }
+    header = h.filter((x, idx) => idx > 0 || x).join('\n');
+  }
+
+  const skipBlock = (start: number, reason: string) => {
+    if (!firstBad) firstBad = { line: start + 1, text: lines[start] };
+    skipped.push({ line: start + 1, code: reason });
+    let k = start;
+    while (k < n && !isBlank(k)) {
+      // Stop early if a recoverable cue starts inside the junk.
+      if (k > start && (isTimingAt(k) || (isTimingAt(k + 1) && lines[k].trim() !== ''))) break;
+      k++;
+    }
+    return k;
+  };
+
+  while (i < n) {
+    if (isBlank(i)) {
+      i++;
+      continue;
+    }
+    const line = lines[i];
+
+    // VTT blocks
+    if (format === 'vtt' && BLOCK_RE.test(line) && !line.includes('-->')) {
+      const kind = BLOCK_RE.exec(line)![1] as VttBlock['kind'];
+      const content: string[] = [line];
+      i++;
+      while (i < n && !isBlank(i)) {
+        content.push(lines[i]);
+        i++;
+      }
+      blocks.push({ kind, content: content.join('\n'), beforeCue: cues.length });
+      continue;
+    }
+
+    let id: string | undefined;
+    let tLine = i;
+    if (!isTimingAt(i)) {
+      if (isTimingAt(i + 1)) {
+        id = line.trim();
+        tLine = i + 1;
+      } else {
+        const reason = line.includes('-->') ? 'bad_timing' : 'not_a_cue';
+        i = skipBlock(i, reason);
+        continue;
+      }
+    }
+
+    const t = matchTiming(lines[tLine])!;
+    if (!t.valid) {
+      i = skipBlock(tLine, 'bad_timing');
+      continue;
+    }
+    const textLines: string[] = [];
+    let k = tLine + 1;
+    while (k < n && !isBlank(k)) {
+      // Missing blank line: the next cue starts here.
+      if (isTimingAt(k)) break;
+      if (isTimingAt(k + 1) && /^\d+$/.test(lines[k].trim()) && textLines.length > 0) break;
+      textLines.push(lines[k]);
+      k++;
+    }
+    const cue: Cue = { start: t.start, end: t.end, text: textLines.join('\n'), line: tLine + 1 };
+    if (id !== undefined) cue.id = id;
+    if (t.settings) cue.settings = t.settings;
+    cues.push(cue);
+    i = k;
+  }
+
+  const doc: SubtitleDoc = { format, cues, blocks, eol, skipped };
+  if (header !== undefined) doc.header = header;
+  if (cues.length === 0) {
+    const bad = firstBad ?? { line: 1, text: lines[0] ?? '' };
+    return { doc, fatal: { code: 'no_cues', line: bad.line, snippet: bad.text.slice(0, 120) } };
+  }
+  return { doc };
+}

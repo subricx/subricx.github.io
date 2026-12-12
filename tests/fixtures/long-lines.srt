@@ -1,0 +1,18 @@
+1
+00:00:01,000 --> 00:00:03,000
+Short line
+
+2
+00:00:04,000 --> 00:00:06,000
+This line is definitely longer than forty-two characters total
+OK
+
+3
+00:00:07,000 --> 00:00:09,000
+One
+Two
+Three
+
+4
+00:00:10,000 --> 00:00:12,000
+这是一行中文字幕测试
