@@ -6,14 +6,14 @@ import Cleaner from './tools/Cleaner.astro';
 import LineChecker from './tools/LineChecker.astro';
 import BatchProcessor from './tools/BatchProcessor.astro';
 import { getDict, type Lang } from '../i18n';
-import type { ToolId } from '../lib/tools';
+import { toolById, type ToolId } from '../lib/tools';
 interface Props { lang: Lang; tool: ToolId }
 const { lang, tool } = Astro.props;
 const t = getDict(lang);
+const def = toolById(tool);
 ---
 <ToolLayout lang={lang} tool={tool}>
-  {tool === 'srt-to-vtt' && <Converter t={t} to="vtt" />}
-  {tool === 'vtt-to-srt' && <Converter t={t} to="srt" />}
+  {def.category === 'convert' && def.from && def.to && <Converter t={t} tool={tool} from={def.from} to={def.to} />}
   {tool === 'subtitle-timing-fixer' && <TimingFixer t={t} />}
   {tool === 'subtitle-cleaner' && <Cleaner t={t} />}
   {tool === 'subtitle-line-checker' && <LineChecker t={t} />}

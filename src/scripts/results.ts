@@ -57,7 +57,7 @@ export function warningsOf(r: FileResult): { status: Status; text: string }[] {
 export function unsupportedNotes(r: FileResult): HTMLElement | null {
   if (!r.notes.length) return null;
   const sep = t('list.and');
-  return infoPanel(t('note.unsupported'), t('note.removed', { list: r.notes.map((n) => msgText(n)).join(sep) }));
+  return infoPanel(t('note.unsupported', { format: (r.outFormat ?? 'srt').toUpperCase() }), t('note.removed', { list: r.notes.map((n) => msgText(n)).join(sep) }));
 }
 
 export function actionsBar(primary: HTMLButtonElement | null, secondary: HTMLButtonElement[]): HTMLElement {

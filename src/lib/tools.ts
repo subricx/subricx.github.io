@@ -1,10 +1,18 @@
 export type ToolId =
   | 'srt-to-vtt'
   | 'vtt-to-srt'
+  | 'srt-to-sbv'
+  | 'sbv-to-srt'
+  | 'sbv-to-vtt'
+  | 'srt-to-ass'
+  | 'ass-to-srt'
+  | 'ass-to-vtt'
   | 'subtitle-timing-fixer'
   | 'subtitle-cleaner'
   | 'subtitle-line-checker'
   | 'batch-subtitle-processor';
+
+import type { Format } from './subtitle/types';
 
 export type CategoryId = 'convert' | 'timing' | 'clean' | 'check' | 'batch';
 
@@ -14,15 +22,24 @@ export interface ToolDef {
   icon: string;
   chip: string;
   related: ToolId[];
+  /** Converters only: source and target format. */
+  from?: Format;
+  to?: Format;
 }
 
 export const TOOLS: ToolDef[] = [
-  { id: 'srt-to-vtt', category: 'convert', icon: 'toVtt', chip: 'SRT → VTT', related: ['vtt-to-srt', 'subtitle-line-checker', 'batch-subtitle-processor'] },
-  { id: 'vtt-to-srt', category: 'convert', icon: 'toSrt', chip: 'VTT → SRT', related: ['srt-to-vtt', 'subtitle-cleaner', 'batch-subtitle-processor'] },
-  { id: 'subtitle-timing-fixer', category: 'timing', icon: 'timing', chip: 'SRT · VTT', related: ['subtitle-line-checker', 'subtitle-cleaner', 'batch-subtitle-processor'] },
-  { id: 'subtitle-cleaner', category: 'clean', icon: 'clean', chip: 'SRT · VTT', related: ['subtitle-line-checker', 'subtitle-timing-fixer', 'vtt-to-srt'] },
-  { id: 'subtitle-line-checker', category: 'check', icon: 'check', chip: 'SRT · VTT', related: ['subtitle-cleaner', 'subtitle-timing-fixer', 'srt-to-vtt'] },
-  { id: 'batch-subtitle-processor', category: 'batch', icon: 'batch', chip: 'SRT · VTT · ZIP', related: ['srt-to-vtt', 'subtitle-timing-fixer', 'subtitle-cleaner'] },
+  { id: 'srt-to-vtt', category: 'convert', icon: 'toVtt', chip: 'SRT → VTT', from: 'srt', to: 'vtt', related: ['vtt-to-srt', 'subtitle-line-checker', 'batch-subtitle-processor'] },
+  { id: 'vtt-to-srt', category: 'convert', icon: 'toSrt', chip: 'VTT → SRT', from: 'vtt', to: 'srt', related: ['srt-to-vtt', 'subtitle-cleaner', 'batch-subtitle-processor'] },
+  { id: 'srt-to-sbv', category: 'convert', icon: 'toVtt', chip: 'SRT → SBV', from: 'srt', to: 'sbv', related: ['sbv-to-srt', 'subtitle-line-checker', 'subtitle-timing-fixer'] },
+  { id: 'sbv-to-srt', category: 'convert', icon: 'toSrt', chip: 'SBV → SRT', from: 'sbv', to: 'srt', related: ['srt-to-sbv', 'sbv-to-vtt', 'subtitle-cleaner'] },
+  { id: 'sbv-to-vtt', category: 'convert', icon: 'toVtt', chip: 'SBV → VTT', from: 'sbv', to: 'vtt', related: ['sbv-to-srt', 'srt-to-vtt', 'subtitle-line-checker'] },
+  { id: 'srt-to-ass', category: 'convert', icon: 'toVtt', chip: 'SRT → ASS', from: 'srt', to: 'ass', related: ['ass-to-srt', 'subtitle-timing-fixer', 'subtitle-cleaner'] },
+  { id: 'ass-to-srt', category: 'convert', icon: 'toSrt', chip: 'ASS → SRT', from: 'ass', to: 'srt', related: ['srt-to-ass', 'ass-to-vtt', 'subtitle-cleaner'] },
+  { id: 'ass-to-vtt', category: 'convert', icon: 'toVtt', chip: 'ASS → VTT', from: 'ass', to: 'vtt', related: ['ass-to-srt', 'srt-to-vtt', 'subtitle-line-checker'] },
+  { id: 'subtitle-timing-fixer', category: 'timing', icon: 'timing', chip: 'SRT · VTT · SBV · ASS', related: ['subtitle-line-checker', 'subtitle-cleaner', 'batch-subtitle-processor'] },
+  { id: 'subtitle-cleaner', category: 'clean', icon: 'clean', chip: 'SRT · VTT · SBV · ASS', related: ['subtitle-line-checker', 'subtitle-timing-fixer', 'vtt-to-srt'] },
+  { id: 'subtitle-line-checker', category: 'check', icon: 'check', chip: 'SRT · VTT · SBV · ASS', related: ['subtitle-cleaner', 'subtitle-timing-fixer', 'srt-to-vtt'] },
+  { id: 'batch-subtitle-processor', category: 'batch', icon: 'batch', chip: 'SRT · VTT · SBV · ASS · ZIP', related: ['srt-to-vtt', 'subtitle-timing-fixer', 'subtitle-cleaner'] },
 ];
 
 export const CATEGORIES: { id: CategoryId; icon: string }[] = [

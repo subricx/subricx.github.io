@@ -98,6 +98,8 @@ export function announce(text: string) {
 
 export function mimeFor(name: string) {
   if (/\.vtt$/i.test(name)) return 'text/vtt;charset=utf-8';
+  if (/\.(ass|ssa)$/i.test(name)) return 'text/x-ssa;charset=utf-8';
+  if (/\.sbv$/i.test(name)) return 'text/plain;charset=utf-8';
   if (/\.zip$/i.test(name)) return 'application/zip';
   return 'application/x-subrip;charset=utf-8';
 }

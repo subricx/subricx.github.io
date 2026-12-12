@@ -3,12 +3,13 @@ import Icon from './Icon.astro';
 import EmptyIllustration from './EmptyIllustration.astro';
 import type { Dict } from '../i18n';
 import type { ToolId } from '../lib/tools';
-interface Props { t: Dict; tool: ToolId; multiple: boolean; to?: 'srt' | 'vtt'; accept?: string }
-const { t, tool, multiple, to, accept = '.srt,.vtt,text/vtt,application/x-subrip' } = Astro.props;
+import type { Format } from '../lib/subtitle/types';
+interface Props { t: Dict; tool: ToolId; multiple: boolean; from?: Format; to?: Format; accept?: string }
+const { t, tool, multiple, from, to, accept = '.srt,.vtt,.sbv,.ass,.ssa,text/vtt,application/x-subrip' } = Astro.props;
 const copy = t.tools[tool];
 const ui = t.ui;
 ---
-<section class="ws card" data-workspace data-tool={tool} data-to={to} aria-label={copy.h1}>
+<section class="ws card" data-workspace data-tool={tool} data-from={from} data-to={to} aria-label={copy.h1}>
   <div class="banner" data-unsupported hidden><Icon name="warning" size={20} /><span>{ui['err.browser']}</span></div>
   <noscript><div class="banner"><Icon name="warning" size={20} /><span>{t.common.noscript}</span></div></noscript>
   <input type="file" class="sr-only" data-input accept={accept} multiple={multiple} tabindex="-1" aria-hidden="true" />

@@ -1,4 +1,4 @@
-/** SRT → VTT and VTT → SRT. Single file auto-converts; several files show a list, then convert together. */
+/** Every A → B converter page (SRT, VTT, SBV, ASS). Single file auto-converts; several files show a list, then convert together. */
 import { strToU8, zipSync } from 'fflate';
 import type { Format } from '../../lib/subtitle/types';
 import type { FileResult } from '../../lib/subtitle/pipeline';
@@ -11,6 +11,7 @@ import { codeView, tabs } from '../preview';
 
 const root = document.querySelector<HTMLElement>('[data-workspace]')!;
 const to = root.dataset.to as Format;
+const from = (root.dataset.from || undefined) as Format | undefined;
 const optionsEl = root.querySelector<HTMLElement>('[data-options]')!;
 let abort: AbortController | null = null;
 let runId = 0;
@@ -50,7 +51,7 @@ async function convertSingle(file: File) {
   ws.showResult(skeleton());
   announce(t('proc.converting'));
   await nextFrame();
-  const [r] = await runFiles([file], { kind: 'convert', to });
+  const [r] = await runFiles([file], { kind: 'convert', from, to });
   stop();
   ws.setBusy(false);
   if (id !== runId || !r) return;
@@ -60,11 +61,13 @@ async function convertSingle(file: File) {
 
 function renderSingle(r: FileResult) {
   if (!r.ok) {
-    const other = r.error?.code === 'err.mismatch' ? (r.error.params?.detected === 'vtt' ? 'vtt-to-srt' : 'srt-to-vtt') : null;
-    const link = other ? { href: PATHS[other], label: t(`err.mismatch.${r.error!.params!.detected}.link`) } : undefined;
+    const detected = r.error?.code === 'err.mismatch' ? String(r.error.params?.detected ?? '') : '';
+    // Point to the converter that does take this file: same target first, then any page from that format.
+    const other = detected ? [`${detected}-to-${to}`, ...Object.keys(PATHS).filter((id) => id.startsWith(`${detected}-to-`))].find((id) => PATHS[id] && id !== root.dataset.tool) : null;
+    const link = other ? { href: PATHS[other], label: t('err.mismatch.link', { name: other.split('-to-').map((x) => x.toUpperCase()).join(' → ') }) } : undefined;
     ws.showResult(errorPanel(r, link), actionsBar(null, [button({ label: t('act.startOver'), variant: 'tonal', icon: 'refresh', onClick: startOver })]));
     ws.setSticky(null);
-    announce(r.error?.code === 'err.mismatch' ? t(`err.mismatch.${r.error.params?.detected}`) : t('err.headline', { name: r.name }));
+    announce(r.error?.code === 'err.mismatch' ? t(`err.mismatch.${detected}`) : t('err.headline', { name: r.name }));
     ws.focusResult();
     return;
   }
@@ -114,7 +117,7 @@ async function convertMany() {
   const prog = progress(files.length, () => abort?.abort());
   ws.showResult(prog.el, table.el);
   files.forEach((_, i) => table.setRow(i, i === 0 ? 'processing' : 'waiting'));
-  const results = await runFiles(files, { kind: 'convert', to }, {
+  const results = await runFiles(files, { kind: 'convert', from, to }, {
     worker: true,
     signal: abort.signal,
     onProgress(i, r) {

@@ -1,9 +1,13 @@
 ---
 import Workspace from '../Workspace.astro';
 import type { Dict } from '../../i18n';
-interface Props { t: Dict; to: 'srt' | 'vtt' }
-const { t, to } = Astro.props;
-const tool = to === 'vtt' ? 'srt-to-vtt' : 'vtt-to-srt';
+import type { Format } from '../../lib/subtitle/types';
+import { FORMAT_ACCEPT } from '../../lib/subtitle/files';
+import type { ToolId } from '../../lib/tools';
+interface Props { t: Dict; tool: ToolId; from: Format; to: Format }
+const { t, tool, from, to } = Astro.props;
+// text/plain lets phones pick files whose type the OS does not know.
+const accept = `${FORMAT_ACCEPT[from]}${from === 'srt' || from === 'sbv' ? ',text/plain' : ''}`;
 ---
-<Workspace t={t} tool={tool} multiple={true} to={to} accept={to === 'vtt' ? '.srt,application/x-subrip,text/plain' : '.vtt,text/vtt'} />
+<Workspace t={t} tool={tool} multiple={true} from={from} to={to} accept={accept} />
 <script>import '../../scripts/tools/convert';</script>

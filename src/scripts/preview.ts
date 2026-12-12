@@ -113,8 +113,8 @@ export function timingTable(doc: SubtitleDoc, changed?: Array<{ start: boolean; 
         h('td', { class: `mono${on ? ' is-changed' : ''}`, 'data-label': label }, on ? h('span', { class: 'dot', 'aria-hidden': 'true' }) : null, txt, on ? h('span', { class: 'sr-only' }, ` (${t('th.changed')})`) : null);
       return h('tr', {},
         h('td', { class: 'num mono', 'data-label': t('th.num') }, String(i + 1)),
-        cell(formatTime(c.start, doc.format === 'vtt' ? '.' : ','), ch?.start, t('th.start')),
-        cell(formatTime(c.end, doc.format === 'vtt' ? '.' : ','), ch?.end, t('th.end')),
+        cell(formatTime(c.start, doc.format === 'srt' ? ',' : '.'), ch?.start, t('th.start')),
+        cell(formatTime(c.end, doc.format === 'srt' ? ',' : '.'), ch?.end, t('th.end')),
         h('td', { class: 'num mono', 'data-label': t('th.duration') }, formatSeconds(c.end - c.start)),
         h('td', { class: 'c-text', 'data-label': t('th.text') }, c.text));
     });

@@ -17,7 +17,7 @@ const CLEAN_KEYS = ['removeTags', 'extraSpaces', 'removeEmpty', 'removeDuplicate
 type CleanKey = (typeof CLEAN_KEYS)[number];
 
 interface Settings {
-  format: 'keep' | 'srt' | 'vtt';
+  format: 'keep' | 'srt' | 'vtt' | 'sbv' | 'ass';
   shift: { on: boolean; dir: 1 | -1; amount: string };
   clean: { on: boolean } & Record<CleanKey, boolean>;
   renumber: boolean;
