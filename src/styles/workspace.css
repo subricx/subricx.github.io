@@ -463,3 +463,18 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
 .opt-row:first-child { border-top: 0; }
 .opt-row-label { min-width: 0; }
 @media (min-width: 640px) { .opt-rows { grid-template-columns: 1fr 1fr; column-gap: 32px; } .opt-row:nth-child(2) { border-top: 0; } }
+
+/* Cleaner on wide screens: two columns like YouTube Studio editors — file and result on the left, settings + Clean on the right,
+   so the main action and Download are visible without scrolling. */
+@media (min-width: 960px) {
+  .ws-container:has(.ws[data-tool="subtitle-cleaner"]) { max-width: var(--content-max); }
+  .ws[data-tool="subtitle-cleaner"] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 24px; align-items: start; }
+  .ws[data-tool="subtitle-cleaner"] > * { grid-column: 1 / -1; margin-top: 0; }
+  .ws[data-tool="subtitle-cleaner"] > .ws-upload { grid-column: 1; grid-row: 1; }
+  .ws[data-tool="subtitle-cleaner"] > .ws-options { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; position: sticky; top: 88px; }
+  /* Result sits right under the file in the left column, so Download is next to where the user is looking. */
+  .ws[data-tool="subtitle-cleaner"] > .ws-result:not([hidden]) { grid-column: 1; grid-row: 2; margin-top: 16px; }
+  .ws[data-tool="subtitle-cleaner"] .opt-rows { grid-template-columns: 1fr; }
+  .ws[data-tool="subtitle-cleaner"] .opt-row:nth-child(2) { border-top: 1px solid var(--border); }
+  .ws[data-tool="subtitle-cleaner"] .dropzone { min-height: 0; }
+}
