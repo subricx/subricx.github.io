@@ -365,7 +365,6 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
 
 .is-busy .dropzone { pointer-events: none; }
 .filter-empty { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 16px; background: var(--fill); border-radius: var(--r-fill); }
-.chip-nav { display: flex; gap: 8px; flex-wrap: wrap; }
 .inline-ic { display: inline-block; vertical-align: -4px; }
 .notfound-zh { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--border); }
 

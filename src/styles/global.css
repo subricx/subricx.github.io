@@ -268,11 +268,16 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .prose .updated { color: var(--text-muted); font-size: 13px; }
 
 /* Tools directory */
-.chips-bar { position: sticky; top: var(--appbar-h); z-index: 20; background: var(--bg); padding: 10px 0; margin: 0 0 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.chip-link { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 8px; background: var(--fill); color: var(--text); font-size: 14px; font-weight: 500; }
+.tools-search { position: relative; max-width: 560px; margin: 0 0 4px; }
+.tools-search input { width: 100%; height: 44px; padding: 0 16px 0 44px; border: 1px solid var(--border); border-radius: 22px; background: var(--surface); font-size: 16px; line-height: 22px; outline: none; appearance: none; -webkit-appearance: none; }
+.tools-search input:hover { border-color: var(--border-strong); }
+.tools-search input:focus { border-color: var(--link); box-shadow: 0 0 0 1px var(--link); }
+.tools-search-ic { position: absolute; left: 14px; top: 12px; color: var(--text-muted); pointer-events: none; }
+.chips-bar { position: sticky; top: var(--appbar-h); z-index: 20; background: var(--bg); padding: 8px 0; margin: 0 0 8px; }
+.chip-nav { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.chip-nav::-webkit-scrollbar { display: none; }
+.chip-link { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 8px; background: var(--fill); color: var(--text); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .chip-link:hover { background: var(--fill-hover); text-decoration: none; }
-.filter-field { margin-left: auto; min-width: 220px; }
-@media (max-width: 639.98px) { .filter-field { margin-left: 0; width: 100%; } .chips-bar { overflow-x: auto; flex-wrap: nowrap; } .chips-bar .chip-link { flex: none; } .chips-wrap { display: flex; flex-direction: column; gap: 8px; } }
 
 /* Footer */
 .footer { border-top: 1px solid var(--border); padding: 32px var(--pad-x) 32px; color: var(--text-muted); font-size: 13px; }

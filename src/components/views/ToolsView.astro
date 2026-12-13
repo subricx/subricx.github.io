@@ -20,16 +20,15 @@ const itemList = toolListLd(TOOLS.map((x) => ({ name: t.tools[x.id].name, path: 
     <h1 class="page-title">{p.h1}</h1>
     <p class="page-desc">{format({ c: p.count }, 'c', { count: TOOLS.length })}</p>
   </header>
+  <div class="tools-search">
+    <label for="tool-filter" class="sr-only">{p.filterLabel}</label>
+    <Icon name="search" size={20} class="tools-search-ic" />
+    <input id="tool-filter" type="search" autocomplete="off" enterkeyhint="search" placeholder={p.filterPlaceholder} data-filter />
+  </div>
   <div class="chips-bar">
     <nav class="chip-nav" aria-label={p.jump}>
       {CATEGORIES.map((c) => <a class="chip-link" href={`#${c.id}`}>{t.categories[c.id].long}</a>)}
     </nav>
-    <div class="field-wrap filter-field">
-      <div class="field field-search">
-        <label for="tool-filter">{p.filterLabel}</label>
-        <input id="tool-filter" type="search" autocomplete="off" data-filter />
-      </div>
-    </div>
   </div>
   <p class="filter-empty" data-filter-empty hidden><span data-filter-msg data-template={p.empty}></span> <button type="button" class="btn btn-text btn-sm" data-filter-clear>{p.clear}</button></p>
   {CATEGORIES.map((c) => (
