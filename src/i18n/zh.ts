@@ -505,6 +505,8 @@ const zh: Dict = {
     'note.assComments': '{count} 行 Comment 注释',
     'note.rollingTitle': '已修复 YouTube 自动字幕重复',
     'note.rolling': '原文件每句出现两次，已合并 {count} 处，每句只显示一次。',
+    'note.timingTitle': '时间轴已调整',
+    'list.sentenceSep': '；',
     'note.unsupported': '{format} 不支持的内容',
     'note.removed': '已去掉：{list}。',
     'proc.converting': '正在转换…',

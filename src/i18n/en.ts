@@ -522,6 +522,8 @@ const en: Dict = {
     'note.rollingTitle': 'YouTube auto-caption repeats fixed',
     'note.rolling': 'Each line appeared twice; merged {count} repeats so every sentence shows once.',
     'note.rolling_one': 'Merged 1 repeated line so every sentence shows once.',
+    'note.timingTitle': 'Timing adjusted',
+    'list.sentenceSep': '. ',
     'note.unsupported': 'Not supported in {format}',
     'note.removed': 'Removed: {list}.',
     // Processing

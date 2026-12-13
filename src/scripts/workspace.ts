@@ -267,8 +267,10 @@ export class Workspace {
 
   /** Mobile sticky action bar (above the tab bar). Mirrors a primary action. */
   private stickyObs?: IntersectionObserver;
+  private stickyMo?: MutationObserver;
   setSticky(btn: HTMLButtonElement | null) {
     this.stickyObs?.disconnect();
+    this.stickyMo?.disconnect();
     this.sticky.classList.remove('is-redundant');
     if (!btn) {
       this.sticky.hidden = true;
@@ -279,6 +281,17 @@ export class Workspace {
     const clone = btn.cloneNode(true) as HTMLButtonElement;
     clone.removeAttribute('id');
     clone.addEventListener('click', () => btn.click());
+    // Mirror the in-page button's state (e.g. "Preparing ZIP…", disabled) so the bar never looks idle while busy.
+    const sync = () => {
+      const fresh = btn.cloneNode(true) as HTMLButtonElement;
+      clone.replaceChildren(...Array.from(fresh.childNodes));
+      clone.className = btn.className;
+      clone.disabled = btn.disabled;
+      if (btn.hasAttribute('aria-busy')) clone.setAttribute('aria-busy', btn.getAttribute('aria-busy')!); else clone.removeAttribute('aria-busy');
+    };
+    this.stickyMo?.disconnect();
+    this.stickyMo = new MutationObserver(sync);
+    this.stickyMo.observe(btn, { attributes: true, attributeFilter: ['class', 'disabled', 'aria-busy'], childList: true, subtree: true, characterData: true });
     this.sticky.replaceChildren(clone);
     this.sticky.hidden = false;
     document.body.classList.add('has-sticky');
