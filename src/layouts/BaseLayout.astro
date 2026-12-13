@@ -42,13 +42,39 @@ const ogAlt = format({ s: t.common.ogImageAlt }, 's', { title: ogImageAlt ?? t.h
 <html lang={t.htmlLang} dir="ltr">
   <head>
     <slot name="head" />
-    <!-- Google tag (gtag.js) for Google Analytics G-XE5SKXBJ68 -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XE5SKXBJ68" is:inline></script>
+    <!-- Google tag (gtag.js) for Google Analytics G-XE5SKXBJ68.
+         Only loads on subrick.com. Visit any page with ?noga=1 to mark this browser
+         as a test device until local midnight: GA (and any future ad script) is not
+         loaded there. ?noga=0 turns it back on early. Future ad loaders MUST check window.subrickTestDevice. -->
     <script is:inline>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-XE5SKXBJ68');
+      (function () {
+        var KEY = 'subrick_noga';
+        try {
+          var q = new URLSearchParams(location.search).get('noga');
+          if (q === '1') {
+            var end = new Date(); end.setHours(24, 0, 0, 0);
+            localStorage.setItem(KEY, String(end.getTime()));
+          } else if (q === '0') localStorage.removeItem(KEY);
+        } catch (e) {}
+        var off = false;
+        try {
+          var until = Number(localStorage.getItem(KEY));
+          off = until > Date.now();
+          if (!off) localStorage.removeItem(KEY);
+        } catch (e) {}
+        var h = location.hostname;
+        var live = h === 'subrick.com' || h === 'www.subrick.com';
+        window.subrickTestDevice = off || !live;
+        if (window.subrickTestDevice) return;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-XE5SKXBJ68';
+        document.head.appendChild(s);
+        gtag('js', new Date());
+        gtag('config', 'G-XE5SKXBJ68');
+      })();
     </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -89,7 +115,18 @@ const ogAlt = format({ s: t.common.ogImageAlt }, 's', { title: ogImageAlt ?? t.h
     <meta name="twitter:image" content={ogImageUrl} />
     <meta name="twitter:image:alt" content={ogAlt} />
     {jsonld.map((d) => <script is:inline type="application/ld+json" set:html={JSON.stringify(d)} />)}
-    {ads && <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`} crossorigin="anonymous"></script>}
+    {ads && <script is:inline define:vars={{ adClient: ADSENSE_CLIENT }}>
+      // Same test-device switch as GA (?noga=1 until midnight): no ads, so the owner never sees or clicks them.
+      if (!window.subrickTestDevice) {
+        var a = document.createElement('script');
+        a.async = true;
+        a.crossOrigin = 'anonymous';
+        a.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + adClient;
+        document.head.appendChild(a);
+      } else {
+        document.documentElement.classList.add('no-ads');
+      }
+    </script>}
   </head>
   <body class={bodyClass}>
     <a class="skip-link" href="#main">{t.nav.skip}</a>
