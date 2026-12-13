@@ -431,7 +431,7 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
   .metrics:not(.metrics-4) .metric { padding: 10px 12px; }
   .metrics:not(.metrics-4) .metric-value { font-size: 22px; line-height: 28px; }
   .metrics:not(.metrics-4) .metric-label { font-size: 12px; line-height: 16px; }
-  .opts-fold-sum { margin-top: 0; min-height: 40px; }
+  .opts-fold-sum { margin-top: 0; min-height: 44px; }
   /* With a fresh result the download bar is the action; Run comes back when options change. */
   .ws:has(.ws-result:not([hidden]) [data-download-btn]):not(:has([data-stale] > *)) .options-actions:has([data-run]) { display: none; }
 }
@@ -486,3 +486,13 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
 }
 
 .panel-stack { display: grid; gap: 8px; }
+
+/* Touch targets: at least 44×44 px where a finger is the pointer. Small controls keep their look and get an
+   invisible hit area around them instead of growing. */
+@media (pointer: coarse) {
+  .tip-btn, .chip-link, .footer li a, .breadcrumb a { position: relative; }
+  .tip-btn::after, .chip-link::after, .footer li a::after, .breadcrumb a::after {
+    content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: max(100%, 44px); height: max(100%, 44px);
+  }
+}

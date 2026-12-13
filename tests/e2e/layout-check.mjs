@@ -21,6 +21,19 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     const clipped = await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,.btn,.chip,.rail-item,.tab')].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible').map((el) => el.textContent.trim().slice(0, 30)));
     if (ov > 0 || clipped.length) { bad++; console.log('ISSUE', w, p, 'overflow', ov, clipped); }
+    if (mobile && w <= 390) {
+      // Touch targets ≥ 44×44 (an invisible ::after hit area counts). Links inside running text are exempt, as are
+      // visually hidden inputs whose visible label is the target.
+      const small = await page.evaluate(() => [...document.querySelectorAll('a, button, summary, [role=tab]')].filter((el) => {
+        if (!el.getClientRects().length || el.closest('.rail, p, .faq-a, td') || getComputedStyle(el).visibility === 'hidden') return false;
+        const r = el.getBoundingClientRect();
+        const a = getComputedStyle(el, '::after');
+        const aw = a.content !== 'none' && a.position === 'absolute' ? parseFloat(a.width) || 0 : 0;
+        const ah = a.content !== 'none' && a.position === 'absolute' ? parseFloat(a.height) || 0 : 0;
+        return Math.max(r.width, aw) < 43.5 || Math.max(r.height, ah) < 43.5;
+      }).map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} "${el.textContent.trim().slice(0, 20)}"`));
+      if (small.length) { bad++; console.log('TOUCH', w, p, small.slice(0, 6)); }
+    }
   }
   if (errs.length) { bad++; console.log('ERR', w, errs); }
   await ctx.close();
