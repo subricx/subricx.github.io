@@ -141,9 +141,10 @@ export function toggle(label: string, on: boolean, onChange: (v: boolean) => voi
 export function diffView(
   original: SubtitleDoc,
   changes: Array<{ index: number; before: string; after: string | null; reason?: string }>,
+  initial = CUE_LIMIT,
 ): HTMLElement {
   let changedOnly = true;
-  let limit = CUE_LIMIT;
+  let limit = initial;
   const byIndex = new Map(changes.map((c) => [c.index, c]));
   const list = h('ol', { class: 'diff-list' });
   const empty = h('p', { class: 'empty-note' }, t('pv.noChanges'));
@@ -164,7 +165,7 @@ export function diffView(
     list.replaceChildren(...items);
     empty.hidden = idx.length > 0;
     moreWrap.replaceChildren();
-    if (idx.length > limit) moreWrap.append(button({ label: t('pv.showAllCues', { count: num(idx.length) as unknown as number }), variant: 'text', onClick: () => { limit = Infinity; draw(); } }));
+    if (idx.length > limit) moreWrap.append(button({ label: t('pv.showAllCues', { count: num(idx.length) as unknown as number }), variant: 'text', onClick: () => { limit = limit < CUE_LIMIT ? CUE_LIMIT : Infinity; draw(); } }));
   };
   draw();
   return h('div', { class: 'diff' }, toggle(t('pv.changedOnly'), true, (v) => { changedOnly = v; draw(); }), h('div', { class: 'scroll-y' }, list, empty), moreWrap);

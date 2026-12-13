@@ -21,8 +21,9 @@ let failed = 0;
 const failures = [];
 
 async function clickPrimary(page, selector) {
-  // On mobile the sticky bar mirrors the primary action; use it when visible.
-  const sticky = page.locator('[data-sticky]:not([hidden]) button');
+  // On mobile the sticky bar mirrors the primary action; it steps aside while the in-page button is on screen.
+  await page.waitForTimeout(400); // let the bar's visibility settle (IntersectionObserver + transition)
+  const sticky = page.locator('[data-sticky]:not([hidden]):not(.is-redundant) button');
   if (await sticky.count() && await sticky.first().isVisible()) return sticky.first().click();
   return page.locator(selector).first().click();
 }

@@ -260,7 +260,10 @@ export class Workspace {
   }
 
   /** Mobile sticky action bar (above the tab bar). Mirrors a primary action. */
+  private stickyObs?: IntersectionObserver;
   setSticky(btn: HTMLButtonElement | null) {
+    this.stickyObs?.disconnect();
+    this.sticky.classList.remove('is-redundant');
     if (!btn) {
       this.sticky.hidden = true;
       this.sticky.replaceChildren();
@@ -273,6 +276,11 @@ export class Workspace {
     this.sticky.replaceChildren(clone);
     this.sticky.hidden = false;
     document.body.classList.add('has-sticky');
+    // Only one download button on screen: the bar steps aside while the in-page button is visible.
+    if ('IntersectionObserver' in window) {
+      this.stickyObs = new IntersectionObserver(([e]) => this.sticky.classList.toggle('is-redundant', e.isIntersecting), { rootMargin: '0px 0px -150px 0px' });
+      this.stickyObs.observe(btn);
+    }
   }
 
   touchCopy() {

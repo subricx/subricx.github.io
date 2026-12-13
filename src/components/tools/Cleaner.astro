@@ -1,6 +1,5 @@
 ---
 import Workspace from '../Workspace.astro';
-import Check from '../Check.astro';
 import InfoTip from '../InfoTip.astro';
 import Icon from '../Icon.astro';
 import type { Dict } from '../../i18n';
@@ -17,11 +16,23 @@ const opts = [
 ];
 ---
 <Workspace t={t} tool="subtitle-cleaner" multiple={false}>
+  <details class="paste-fold" data-paste>
+    <summary class="paste-sum"><Icon name="copy" size={18} /><span>{u['paste.toggle']}</span></summary>
+    <label class="sr-only" for="cl-paste">{u['paste.label']}</label>
+    <textarea id="cl-paste" class="paste-area mono" rows="6" spellcheck="false" placeholder={'WEBVTT\n\n00:00:00.400 --> 00:00:03.090\n…'}></textarea>
+    <p class="field-err" data-paste-err hidden>{u['paste.empty']}</p>
+    <button type="button" class="btn btn-secondary" data-paste-use>{u['paste.use']}</button>
+  </details>
   <section class="settings-card" aria-labelledby="cl-title">
     <div class="block-title"><h2 class="head-text" id="cl-title">{u['cl.options']}</h2><InfoTip text={`${u['cl.rollingTip']} ${u['cl.dupTip']}`} label={u['cl.options']} /></div>
-    <div class="chip-row chip-checks" role="group" aria-labelledby="cl-title">
-      {opts.map((o) => <Check chip name={`cl-${o.k}`} label={u[`cl.${o.k}`]} checked={o.on} />)}
-    </div>
+    <details class="opts-fold" data-fold open>
+      <summary class="opts-fold-sum"><span data-fold-sum>{u['cl.foldSummary'].replace('{count}', String(opts.filter((o) => o.on).length))}</span><span class="opts-fold-edit">{u['cl.foldEdit']}</span></summary>
+      <div class="opt-rows" role="group" aria-labelledby="cl-title">
+        {opts.map((o) => (
+          <label class="opt-row"><span class="opt-row-label">{u[`cl.${o.k}`]}</span><input type="checkbox" class="switch-input" name={`cl-${o.k}`} checked={o.on} /><span class="switch-track" aria-hidden="true"></span></label>
+        ))}
+      </div>
+    </details>
     <p class="field-err" data-none hidden>{u['cl.none']}</p>
   </section>
   <div class="btn-row options-actions">
