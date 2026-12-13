@@ -44,3 +44,24 @@ describe('pasteToFile', () => {
     expect(pasteToFile('  \n ')).toBeNull();
   });
 });
+
+import { readFileSync } from 'node:fs';
+import { processFile } from '../../src/lib/subtitle/pipeline';
+
+describe('converters on YouTube auto-captions', () => {
+  const bytes = new Uint8Array(readFileSync(new URL('../fixtures/youtube-rolling.vtt', import.meta.url)));
+  it('VTT to SRT does not repeat every sentence', () => {
+    const r = processFile({ name: 'yt.vtt', bytes }, { kind: 'convert', to: 'srt' });
+    expect(r.ok !== false).toBe(true);
+    expect(r.notes.some((n) => n.code === 'note.rolling')).toBe(true);
+    const texts = r.outDoc!.cues.map((c) => c.text.trim());
+    for (let i = 1; i < texts.length; i++) expect(texts[i].split('\n')[0]).not.toBe(texts[i - 1].split('\n').at(-1));
+    expect(r.cueCount).toBeLessThan(24);
+  });
+  it('leaves ordinary files alone', () => {
+    const srt = new TextEncoder().encode('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nhello\n\n00:00:02.000 --> 00:00:03.000\nhello\n');
+    const r = processFile({ name: 'a.vtt', bytes: srt }, { kind: 'convert', to: 'srt' });
+    expect(r.notes.some((n) => n.code === 'note.rolling')).toBe(false);
+    expect(r.cueCount).toBe(2);
+  });
+});

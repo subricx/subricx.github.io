@@ -3,7 +3,7 @@ import { decodeBytes } from './encoding';
 import { detectFormat, looksLikeVtt, parseSubtitle } from './parse';
 import { convertDoc, outExt, serialize, type SrtStats } from './serialize';
 import { applyTiming, type TimingChanges, type TimingOptions } from './timing';
-import { cleanSubtitles, type CleanCounts, type CleanOptions } from './clean';
+import { cleanSubtitles, detectRolling, type CleanCounts, type CleanOptions } from './clean';
 import { convertedName, extOf, suffixedName } from './files';
 
 export type Operation =
@@ -100,13 +100,21 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       break;
     case 'convert': {
       res.outFormat = op.to;
-      const r = convertDoc(doc, op.to);
+      // YouTube auto-captions repeat every line once (rolling captions). Converting them as-is doubles every
+      // sentence, so collapse that pattern first — only when the file shows it (detectRolling).
+      let src = doc;
+      if (detectRolling(doc.cues)) {
+        const c = cleanSubtitles(doc, { collapseRolling: true, removeTags: false, extraSpaces: false, removeEmpty: true, removeDuplicates: false, renumber: true });
+        src = c.doc;
+        res.notes.push({ code: 'note.rolling', params: { count: c.counts.rolling } });
+      }
+      const r = convertDoc(src, op.to);
       res.output = r.text;
       res.srtStats = r.srtStats;
       res.notes.push(...r.notes);
-      res.outDoc = doc;
+      res.outDoc = src;
       res.outName = convertedName(input.name, outExt(doc, op.to));
-      res.cueCount = doc.cues.length;
+      res.cueCount = src.cues.length;
       break;
     }
     case 'timing': {

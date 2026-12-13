@@ -499,6 +499,8 @@ const zh: Dict = {
     'note.assTags': '{count} 个特效标签，如位置、颜色、淡入淡出和卡拉 OK',
     'note.assDrawings': '{count} 个矢量绘图',
     'note.assComments': '{count} 行 Comment 注释',
+    'note.rollingTitle': '已修复 YouTube 自动字幕重复',
+    'note.rolling': '原文件每句出现两次，已合并 {count} 处，每句只显示一次。',
     'note.unsupported': '{format} 不支持的内容',
     'note.removed': '已去掉：{list}。',
     'proc.converting': '正在转换…',

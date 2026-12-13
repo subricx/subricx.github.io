@@ -478,3 +478,5 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
   .ws[data-tool="subtitle-cleaner"] .opt-row:nth-child(2) { border-top: 1px solid var(--border); }
   .ws[data-tool="subtitle-cleaner"] .dropzone { min-height: 0; }
 }
+
+.panel-stack { display: grid; gap: 8px; }
