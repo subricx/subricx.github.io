@@ -76,6 +76,19 @@ for (const [w, h, tag] of [[390, 844, 'mobile'], [1440, 900, 'desktop']]) {
   await page.setInputFiles('[data-input]', FX + 'overlaps.srt');
   await page.waitForSelector('.diag .metric-value');
   await page.screenshot({ path: `${SCREENS}/${tag}-en-timing-diagnosis.png` });
+  if (tag === 'mobile') {
+    // Phones: Apply fixes must be fully tappable above the tab bar (it rides the sticky bar), never half under it.
+    await page.waitForTimeout(400);
+    const ap = await page.evaluate(() => {
+      const st = document.querySelector('.sticky-bar');
+      const btn = st && !st.hidden && !st.classList.contains('is-redundant') ? st.querySelector('.btn') : null;
+      if (!btn) return 'no sticky Apply fixes';
+      const r = btn.getBoundingClientRect(); const cx = r.left + r.width / 2;
+      const ok = [r.top + 3, r.top + r.height / 2, r.bottom - 3].every((y) => btn.contains(document.elementFromPoint(cx, y)));
+      return ok && r.bottom <= document.querySelector('.tabbar').getBoundingClientRect().top ? null : { top: r.top, bottom: r.bottom };
+    });
+    if (ap) { bad++; console.log('TIMING-APPLY', ap); }
+  }
   await page.locator('[data-options] .options-actions .btn-secondary').click();
   await page.locator('#tf-shift-on').check({ force: true });
   await page.fill('#tf-amount', 'abc');
@@ -89,6 +102,12 @@ for (const [w, h, tag] of [[390, 844, 'mobile'], [1440, 900, 'desktop']]) {
   await page.setInputFiles('[data-input]', [FX + 'basic.srt', FX + 'lesson.vtt']);
   await page.locator('[data-options] .options-actions .btn-secondary').click();
   await page.screenshot({ path: `${SCREENS}/${tag}-zh-batch-modal.png` });
+  // Every settings section tab is fully inside the modal's tab area (none cut off at the edge).
+  const cut = await page.evaluate(() => {
+    const d = document.querySelector('dialog[open]'); const nav = d.querySelector('.modal-nav').getBoundingClientRect();
+    return [...d.querySelectorAll('.modal-sec')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < nav.left - 0.5 || r.right > nav.right + 0.5 || e.scrollWidth > e.clientWidth + 1 || r.height < 43.5; }).map((e) => e.textContent.trim());
+  });
+  if (cut.length) { bad++; console.log('MODAL-TABS', tag, cut); }
   await page.keyboard.press('Escape');
   await page.goto(`http://localhost:${PORT}/zh/subtitle-line-checker/`);
   await page.setInputFiles('[data-input]', FX + 'long-lines.srt');
