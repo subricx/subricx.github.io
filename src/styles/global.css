@@ -82,6 +82,8 @@ body:not(.rail-open) .rail .rail-foot { display: none; }
 body:not(.rail-open) .rail { overflow: visible; }
 body.rail-open .rail { width: var(--rail-w-open); }
 body.rail-open .rail-group, body.rail-open .rail-sep { display: block; }
+/* Desktop expanded rail: keep rows at 44px and scroll the rail instead of squeezing rows on short screens. */
+@media (min-width: 1024px) { body.rail-open .rail > * { flex: 0 0 auto; } }
 .rail-foot a { display: inline-block; font-size: 12px; color: var(--text-muted); padding: 8px 12px 8px 24px; }
 
 .page { margin-left: var(--rail-w); padding-top: var(--appbar-h); min-height: 100vh; display: flex; flex-direction: column; }
@@ -287,6 +289,8 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 /* Footer */
 .footer { border-top: 1px solid var(--border); padding: 32px var(--pad-x) 32px; color: var(--text-muted); font-size: 13px; }
 .footer-inner { max-width: var(--content-max); margin: 0; }
+/* Desktop: footer column follows the centred content column. */
+@media (min-width: 1024px) { .footer-inner { margin-inline: auto; } }
 .footer-cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; }
 .footer .footer-h { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
 .footer ul { list-style: none; margin: 0; padding: 0; }
