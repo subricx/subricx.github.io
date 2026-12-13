@@ -536,7 +536,7 @@ const zh: Dict = {
     'act.download': '下载 {name}',
     'act.downloadAll': '全部下载（.zip）',
     'act.downloadRow': '下载 {name}',
-    'act.copy': '复制到剪贴板',
+    'act.copy': '复制',
     'act.copyReport': '复制报告',
     'act.copied': '已复制到剪贴板',
     'act.copyFailed': '无法复制，请直接在预览中选中文字。',

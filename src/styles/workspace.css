@@ -127,12 +127,18 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 .tip-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--text); padding: 0; }
 .tip-btn:hover { background: var(--fill); }
 .tip-bubble {
-  position: absolute; z-index: 30; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); width: max-content; max-width: 260px;
+  position: absolute; z-index: 30; left: -8px; bottom: calc(100% + 4px); width: max-content; max-width: min(260px, calc(100vw - 32px));
   background: #606060; color: #fff; font-size: 12px; line-height: 16px; font-weight: 400; padding: 6px 8px; border-radius: 4px;
   opacity: 0; pointer-events: none; transition: opacity var(--t);
 }
 .tip:hover .tip-bubble, .tip-btn:focus-visible + .tip-bubble { opacity: 1; }
-@media (max-width: 639.98px) { .tip-bubble { left: auto; right: -8px; transform: none; max-width: 70vw; } }
+/* Info icons sit right after a left-aligned label, so the bubble opens to the right and never leaves the screen. */
+@media (max-width: 639.98px) {
+  /* Phones: anchor the bubble to the whole label row instead of the icon, so long text wraps inside the screen. */
+  :has(> .tip) { position: relative; }
+  .tip { position: static; }
+  .tip-bubble { left: 0; right: 0; width: auto; max-width: none; }
+}
 
 /* Modal (Studio settings) */
 .modal { border: 0; padding: 0; border-radius: var(--r-card); width: min(860px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 48px)); background: var(--surface); color: var(--text); overflow: hidden; }

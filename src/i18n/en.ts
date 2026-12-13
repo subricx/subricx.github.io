@@ -563,7 +563,7 @@ const en: Dict = {
     'act.download': 'Download {name}',
     'act.downloadAll': 'Download all (.zip)',
     'act.downloadRow': 'Download {name}',
-    'act.copy': 'Copy to clipboard',
+    'act.copy': 'Copy',
     'act.copyReport': 'Copy report',
     'act.copied': 'Copied to clipboard',
     'act.copyFailed': 'Couldn’t copy. Select the text in the preview instead.',
