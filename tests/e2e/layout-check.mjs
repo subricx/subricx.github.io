@@ -21,6 +21,36 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     const clipped = await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,.btn,.chip,.rail-item,.tab')].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible').map((el) => el.textContent.trim().slice(0, 30)));
     if (ov > 0 || clipped.length) { bad++; console.log('ISSUE', w, p, 'overflow', ov, clipped); }
+    if (p.endsWith('/tools/')) {
+      // Tools directory: the jump chips stay on one row and the search box is not squeezed beside them.
+      const tl = await page.evaluate(() => {
+        const chips = [...document.querySelectorAll('.chip-link')].map((c) => c.getBoundingClientRect().top);
+        const s = document.querySelector('#tool-filter').getBoundingClientRect();
+        return { rows: new Set(chips.map(Math.round)).size, searchW: s.width, searchH: s.height };
+      });
+      if (tl.rows !== 1 || tl.searchW < Math.min(300, w - 48) || tl.searchH > 48) { bad++; console.log('TOOLS', w, p, tl); }
+      if (mobile) {
+        // The chip's 44px touch area must really receive taps (overflow on the scroller must not clip it).
+        const miss = await page.evaluate(() => [...document.querySelectorAll('.chip-link')].slice(0, 3).filter((c) => {
+          const r = c.getBoundingClientRect(); const cx = r.left + Math.min(r.width / 2, 20); const cy = r.top + r.height / 2;
+          return [cy - 21, cy + 21].some((y) => !c.contains(document.elementFromPoint(cx, y)));
+        }).map((c) => c.textContent.trim()));
+        if (miss.length) { bad++; console.log('TOOLS-TOUCH', w, p, miss); }
+      }
+      // Jumping to each category leaves its heading fully below the sticky chips bar.
+      const ids = await page.$$eval('.chip-link', (a) => a.map((x) => x.getAttribute('href')));
+      for (const id of ids) {
+        await page.evaluate((h) => { document.documentElement.style.scrollBehavior = 'auto'; location.hash = h; }, id);
+        const g = await page.evaluate((h) => {
+          const bar = document.querySelector('.chips-bar').getBoundingClientRect().bottom;
+          const t = document.querySelector(h + ' .section-title').getBoundingClientRect().top;
+          const max = document.documentElement.scrollHeight - innerHeight - scrollY;
+          return { bar, t, atEnd: max < 2 };
+        }, id);
+        if (g.t < g.bar - 1 && !g.atEnd) { bad++; console.log('TOOLS-JUMP', w, p, id, g); }
+      }
+      await page.evaluate(() => { location.hash = ''; scrollTo(0, 0); });
+    }
     if (mobile && w <= 390) {
       // Touch targets ≥ 44×44 (an invisible ::after hit area counts). Links inside running text are exempt, as are
       // visually hidden inputs whose visible label is the target.
