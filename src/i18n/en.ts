@@ -59,7 +59,7 @@ const en: Dict = {
         { q: 'Are my subtitle files uploaded?', a: 'No. The conversion runs in your browser with JavaScript. Your files are never sent to a server, and closing the tab clears everything.' },
         { q: 'Can I convert several files at once?', a: 'Yes. Add up to 50 files (10 MB each), convert them in one go and download everything as a single ZIP.' },
         { q: 'Will the timing change?', a: 'No. Every start and end time is carried over to the millisecond. Only the notation changes, from 00:00:01,000 to 00:00:01.000.' },
-        { q: 'My file has odd characters after converting. Why?', a: 'The original was probably saved in an older encoding such as Windows-1252. Subrick detects this and warns you; re-saving the source as UTF-8 gives the cleanest result. The output is always UTF-8.' },
+        { q: 'My file has odd characters after converting. Why?', a: 'Older Chinese and Japanese encodings (GBK, Big5, Shift_JIS) are read automatically. If characters still look wrong, Subrick warns you; re-saving the source as UTF-8 gives the cleanest result. The output is always UTF-8.' },
       ],
     },
     'vtt-to-srt': {
@@ -143,7 +143,7 @@ const en: Dict = {
         { q: 'Will the timing change?', a: 'No. Both formats store milliseconds, so every start and end time is carried over exactly. Only the notation changes.' },
         { q: 'Are my subtitle files uploaded?', a: 'No. The conversion runs in your browser with JavaScript. Your files are never sent to a server, and closing the tab clears everything.' },
         { q: 'Can I convert several SBV files at once?', a: 'Yes. Add up to 50 files of 10 MB each, convert them together and download all the SRT files as one ZIP.' },
-        { q: 'My file shows odd characters. Why?', a: 'If the SBV was re-saved in an older encoding such as Windows-1252, Subrick detects that and warns you. The SRT it writes is always UTF-8.' },
+        { q: 'My file shows odd characters. Why?', a: 'Older Chinese and Japanese encodings (GBK, Big5, Shift_JIS) are read automatically. If characters still look wrong, Subrick warns you; re-save the SBV as UTF-8. The SRT it writes is always UTF-8.' },
       ],
     },
     'sbv-to-vtt': {
