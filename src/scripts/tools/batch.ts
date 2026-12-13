@@ -153,8 +153,8 @@ async function processAll(btn: HTMLButtonElement) {
       { label: t('m.done'), value: ok.length },
       { label: t('m.failed'), value: failed },
     ], pipelineSentence(settings)),
-    table.el,
     actionsBar(zip, [button({ label: t('act.startOver'), variant: 'tonal', icon: 'refresh', onClick: () => ws.clear() })]),
+    table.el,
   );
   ws.setSticky(ok.length ? zip : null);
   announce(head);

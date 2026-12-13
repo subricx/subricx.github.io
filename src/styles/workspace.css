@@ -496,3 +496,5 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
     width: max(100%, 44px); height: max(100%, 44px);
   }
 }
+[data-result-heading] { scroll-margin-top: 80px; }
+.ws-result > .result-actions + * { margin-top: 16px; }

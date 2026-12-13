@@ -257,6 +257,12 @@ export class Workspace {
   focusResult() {
     const head = this.result.querySelector<HTMLElement>('[data-result-heading]');
     (head ?? this.result).focus({ preventScroll: false });
+    // Wide screens have no sticky download bar: when the result's main action is below the fold (the timing fixer
+    // keeps its settings above the result), bring the result heading to the top so the action is on screen.
+    const action = this.result.querySelector<HTMLElement>('.result-actions .btn-primary');
+    if (head && action && matchMedia('(min-width: 640px)').matches && action.getBoundingClientRect().bottom > innerHeight) {
+      head.scrollIntoView({ block: 'start' });
+    }
   }
 
   /** Mobile sticky action bar (above the tab bar). Mirrors a primary action. */

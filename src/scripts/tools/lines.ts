@@ -140,10 +140,10 @@ function render(focus: boolean) {
       { label: t('m.linesOver'), value: report.linesOver },
       { label: t('m.cuesOverLines'), value: report.cuesOverLines },
     ]),
+    actionsBar(copy, [again]),
     messages(warningsOf(inspected)) ?? '',
     issues.length ? issueList : '',
     h('div', { class: 'preview' }, view.el),
-    actionsBar(copy, [again]),
   );
   ws.setSticky(copy);
   announce(headline);

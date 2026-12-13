@@ -185,6 +185,7 @@ function renderResult(r: FileResult) {
       { label: t('m.changes'), value: changedCues },
       { label: t('m.warnings'), value: warn.length + (tm.changes.overlapsUnfixable ? 1 : 0) },
     ]),
+    actionsBar(dl, [copy, again]),
     messages([...warn, ...items]) ?? '',
     unsupportedNotes(r) ?? '',
     tabs([
@@ -192,7 +193,6 @@ function renderResult(r: FileResult) {
       { id: 'changes', label: t('pv.changes'), render: () => timingTable(r.outDoc!, tm.changed, true) },
       { id: 'original', label: t('pv.original'), render: () => codeView(r.original!) },
     ]),
-    actionsBar(dl, [copy, again]),
   );
   ws.setSticky(dl);
   announce(headline);

@@ -275,6 +275,24 @@ for (const size of sizes) {
       } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
       await page.close();
     }
+    // Desktop: after the run, the result's main action (download / copy report) is on screen without scrolling.
+    if (size.tag === 'desktop') {
+      for (const [tool, file, run] of [['srt-to-vtt', 'basic.srt'], ['vtt-to-srt', 'lesson.vtt'], ['subtitle-timing-fixer', 'overlaps.srt', '[data-options] .options-actions .btn-primary'], ['subtitle-cleaner', 'dirty.srt', '[data-options] [data-run]'], ['subtitle-line-checker', 'long-lines.srt']]) {
+        const label = `${size.tag} ${lang || '/en'} /${tool}/ result action above the fold`;
+        const page = await ctx.newPage();
+        try {
+          await page.goto(`${BASE}${lang}/${tool}/`);
+          await page.setInputFiles('[data-input]', FX + file);
+          if (run) { await page.waitForTimeout(400); await page.locator(run).first().click(); }
+          await page.waitForSelector('[data-result] .result-actions .btn-primary');
+          await page.waitForTimeout(300);
+          const b = await page.evaluate(() => { const r = document.querySelector('[data-result] .result-actions .btn-primary').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
+          if (b.top < 0 || b.bottom > b.vh) throw new Error(`action at ${Math.round(b.top)}–${Math.round(b.bottom)} of ${b.vh}`);
+          passed++; console.log('PASS', label);
+        } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+        await page.close();
+      }
+    }
     // Missing URL: GitHub Pages serves the root 404.html; under /zh/ it must show the Chinese page.
     {
       const label = `${size.tag} ${lang || '/en'} 404`;
