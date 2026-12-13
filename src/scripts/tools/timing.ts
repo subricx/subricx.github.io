@@ -127,6 +127,9 @@ function renderOptions(r: FileResult | null = inspected) {
     h('div', { class: 'btn-row options-actions' }, apply, edit),
   );
   optionsEl.hidden = false;
+  // Phones: before there is a result, Apply fixes rides the sticky bar above the tab bar, so it is never half-hidden
+  // under the tab bar (where a tap lands on a tab and leaves the page).
+  if (document.querySelector<HTMLElement>('[data-result]')?.hidden !== false) ws.setSticky(anyOn ? apply : null);
 }
 
 const formatSecs = (ms: number) => `${(ms / 1000).toString()} s`;
