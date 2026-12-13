@@ -54,6 +54,8 @@ export interface TimingChanges {
   overlapsUnfixable: number;
   extended: number;
   trimmed: number;
+  /** Cues still under the minimum after the fix, because the next cue starts too soon to extend them. */
+  stillShort: number;
 }
 
 export interface TimingResult {
@@ -93,6 +95,7 @@ export function applyTiming(doc: SubtitleDoc, opts: TimingOptions): TimingResult
     overlapsUnfixable: 0,
     extended: 0,
     trimmed: 0,
+    stillShort: 0,
   };
   type W = Cue & { src: number };
   let cues: W[] = doc.cues.map((c, i) => ({ ...c, src: i }));
@@ -160,6 +163,9 @@ export function applyTiming(doc: SubtitleDoc, opts: TimingOptions): TimingResult
       }
     });
   }
+
+  // Counted last: fixing an overlap can shorten a cue the duration step had just extended.
+  if (opts.duration) changes.stillShort = cues.filter((c) => c.end > c.start && c.end - c.start < opts.duration!.minMs).length;
 
   const changed = cues.map((c) => {
     const o = doc.cues[c.src];

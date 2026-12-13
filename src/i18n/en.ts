@@ -498,6 +498,8 @@ const en: Dict = {
     'warn.skipped.timing_one': 'Skipped 1 block with an invalid timing line (line {lines}). It is not in the output. Check the time on that line.',
     'warn.skipped.text': 'Skipped {count} blocks with no timing line (lines {lines}). They are not in the output.',
     'warn.skipped.text_one': 'Skipped 1 block with no timing line (line {lines}). It is not in the output.',
+    'warn.stillShort': '{count} cues are still shorter than the minimum: the next cue starts too soon to extend them. Shorten the text or move the next cue.',
+    'warn.stillShort_one': '1 cue is still shorter than the minimum: the next cue starts too soon to extend it. Shorten the text or move the next cue.',
     'warn.carry': 'Fixed {count} times that weren’t carried over, such as ,1000 milliseconds (lines {lines}). They were read as the next second and written correctly.',
     'warn.carry_one': 'Fixed 1 time that wasn’t carried over, such as ,1000 milliseconds (line {lines}). It was read as the next second and written correctly.',
     'warn.noheader': 'This file has no WEBVTT header. It was read as VTT anyway.',

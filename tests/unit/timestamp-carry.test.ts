@@ -94,3 +94,11 @@ describe('small fixes from the round-2 test', () => {
     expect(d.overlaps.length).toBe(r.changes.overlapsFixed);
   });
 });
+
+describe('timing fixer reports cues it could not lengthen', () => {
+  it('warns when the next cue blocks the minimum duration', () => {
+    const srt = '1\n00:00:01,000 --> 00:00:01,200\nA\n\n2\n00:00:01,400 --> 00:00:03,000\nB\n';
+    const r = processFile({ name: 'a.srt', bytes: encodeUtf8(srt) }, { kind: 'timing', options: { fixInvalid: true, fixOverlaps: true, duration: { minMs: 833, maxMs: 7000 } } });
+    expect(r.warnings).toContainEqual({ code: 'warn.stillShort', params: { count: 1 } });
+  });
+});

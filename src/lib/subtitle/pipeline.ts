@@ -169,6 +169,7 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       res.outName = suffixedName(input.name, 'retimed', outExt(doc, doc.format));
       res.cueCount = r.doc.cues.length;
       res.timing = { changes: r.changes, changed: r.changed, sourceIndex: r.sourceIndex };
+      if (r.changes.stillShort) res.warnings.push({ code: 'warn.stillShort', params: { count: r.changes.stillShort } });
       break;
     }
     case 'clean': {

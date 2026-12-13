@@ -492,6 +492,7 @@ const zh: Dict = {
     'warn.skipped': '跳过了 {count} 个无法读取的块（第 {lines} 行），输出文件里没有这些内容。',
     'warn.skipped.timing': '跳过了 {count} 个时间行格式不对的块（第 {lines} 行），输出文件里没有这些内容。请检查这几行的时间。',
     'warn.skipped.text': '跳过了 {count} 个没有时间行的块（第 {lines} 行），输出文件里没有这些内容。',
+    'warn.stillShort': '仍有 {count} 条短于最短时长：下一条开始得太早，无法再延长。可以缩短文字或挪后下一条。',
     'warn.carry': '修正了 {count} 处没进位的时间，例如毫秒写成 ,1000（第 {lines} 行）。已按进位读入，输出里写成正确格式。',
     'warn.noheader': '这个文件缺少 WEBVTT 文件头，已按 VTT 读取。',
     'note.settings': '{count} 个位置设置',
