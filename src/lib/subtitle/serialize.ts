@@ -72,7 +72,15 @@ function srtTextToVtt(text: string): string {
 const VTT_TAG = /^<(?:(?:c|i|b|u|ruby|rt)(?:\.[\w-]+)*|v(?:\.[\w-]+)*(?:\s[^<>]*)?|lang(?:\.[\w-]+)*\s[^<>]+|\/(?:c|i|b|u|ruby|rt|v|lang))>$/i;
 const ANY_TAG = /<\/?[a-zA-Z][^<>]*>|\{\\[^{}]*\}/g;
 const isNonVtt = (m: string) => m.startsWith('{') || !VTT_TAG.test(m);
+/** HTML line breaks (<br>, <br/>) in SRT text: WebVTT has no such tag, so they become real line breaks. */
+const BR = /(?:[ \t]*<br\s*\/?>[ \t]*)+/gi;
+function brToNewline(text: string): string {
+  if (!/<br\s*\/?>/i.test(text)) return text;
+  // Never leave an empty line: a blank line would end the cue in WebVTT.
+  return text.replace(BR, '\n').split('\n').filter((l) => l.trim() !== '').join('\n');
+}
 function stripNonVttTags(text: string): string {
+  text = brToNewline(text);
   // A closer is kept only when its opener was kept, so <b class="x">bold</b> never leaves an orphan </b>.
   const open: string[] = [];
   return text.replace(ANY_TAG, (m) => {
@@ -92,7 +100,7 @@ function stripNonVttTags(text: string): string {
 function countNonVttTags(doc: SubtitleDoc): number {
   if (doc.format === 'vtt') return 0;
   // Count each tag once: <font …> and its </font> are one tag.
-  return doc.cues.reduce((n, c) => n + (c.text.match(ANY_TAG)?.filter((m) => isNonVtt(m) && !m.startsWith('</')).length ?? 0), 0);
+  return doc.cues.reduce((n, c) => n + (c.text.match(ANY_TAG)?.filter((m) => isNonVtt(m) && !m.startsWith('</') && !/^<br\b/i.test(m)).length ?? 0), 0);
 }
 
 export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): string {

@@ -94,6 +94,14 @@ export function repairedWarning(repaired: ParseIssue[] | undefined): Msg | null 
   return { code: 'warn.carry', params: { count: repaired.length, lines: lineList(repaired) } };
 }
 
+/** Cues whose times were carried and now end no later than they start: players skip them. */
+export function carryZeroWarning(doc: SubtitleDoc): Msg | null {
+  if (!doc.repaired?.length) return null;
+  const carried = new Set(doc.repaired.map((r) => r.line));
+  const bad: ParseIssue[] = doc.cues.filter((c) => carried.has(c.line) && c.end <= c.start).map((c) => ({ line: c.line, code: 'carry_zero' }));
+  return bad.length ? { code: 'warn.carryZero', params: { count: bad.length, lines: lineList(bad) } } : null;
+}
+
 export function processFile(input: FileInput, op: Operation): FileResult {
   const res: FileResult = { name: input.name, ok: false, warnings: [], notes: [], cueCount: 0 };
   if (input.bytes.length === 0) {
@@ -147,6 +155,8 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       break;
     case 'convert': {
       res.outFormat = op.to;
+      const zw = carryZeroWarning(doc);
+      if (zw) res.warnings.push(zw);
       // YouTube auto-captions repeat every line once (rolling captions). Converting them as-is doubles every
       // sentence, so collapse that pattern first — only when the file shows it (detectRolling).
       const src = collapseYouTubeRolling(doc, res);

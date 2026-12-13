@@ -84,8 +84,8 @@ describe('SRT to VTT drops tags WebVTT does not support', () => {
 
   it('drops non-VTT tags and ASS overrides, lowercases SRT <I>', () => {
     const r = toVttOut('{\\an8}<I>Up</I> <br>x <span class="a">y</span> <u1>z</u1>');
-    expect(r.output).toContain('<i>Up</i> x y z');
-    expect(r.notes).toContainEqual({ code: 'note.vttTags', params: { count: 4 } });
+    expect(r.output).toContain('<i>Up</i>\nx y z');
+    expect(r.notes).toContainEqual({ code: 'note.vttTags', params: { count: 3 } });
   });
 });
 
@@ -132,5 +132,25 @@ describe('timing fixer reports cues it could not lengthen', () => {
     const srt = '1\n00:00:01,000 --> 00:00:01,200\nA\n\n2\n00:00:01,400 --> 00:00:03,000\nB\n';
     const r = processFile({ name: 'a.srt', bytes: encodeUtf8(srt) }, { kind: 'timing', options: { fixInvalid: true, fixOverlaps: true, duration: { minMs: 833, maxMs: 7000 } } });
     expect(r.warnings).toContainEqual({ code: 'warn.stillShort', params: { count: 1 } });
+  });
+});
+
+describe('follow-ups to PR #6', () => {
+  it('warns when a carried time leaves a cue that ends no later than it starts', () => {
+    const r = processFile({ name: 'a.srt', bytes: encodeUtf8(srt('1:00:00,1000 --> 1:00:01,000')) }, { kind: 'convert', to: 'vtt' });
+    expect(r.output).toContain('01:00:01.000 --> 01:00:01.000');
+    expect(r.warnings.find((w) => w.code === 'warn.carryZero')).toEqual({ code: 'warn.carryZero', params: { count: 1, lines: '6' } });
+  });
+
+  it('does not warn when the carried cue still has a length', () => {
+    const r = processFile({ name: 'a.srt', bytes: encodeUtf8(srt('00:01:21,1000 --> 00:01:24,690')) }, { kind: 'convert', to: 'vtt' });
+    expect(r.warnings.some((w) => w.code === 'warn.carryZero')).toBe(false);
+  });
+
+  it('turns <br> into a line break in VTT without leaving blank lines or counting it as removed', () => {
+    const src = '1\n00:00:01,000 --> 00:00:02,000\nHello<br>world <BR/> again<br><br>\n';
+    const r = processFile({ name: 'a.srt', bytes: encodeUtf8(src) }, { kind: 'convert', to: 'vtt' });
+    expect(r.output).toContain('00:00:01.000 --> 00:00:02.000\nHello\nworld\nagain\n');
+    expect(r.notes.some((n) => n.code === 'note.vttTags')).toBe(false);
   });
 });
