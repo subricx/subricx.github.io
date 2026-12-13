@@ -42,7 +42,7 @@ export interface Dict {
   toolsPage: { title: string; meta: string; h1: string; count: string; filterLabel: string; filterPlaceholder: string; empty: string; clear: string; jump: string };
   privacy: { title: string; meta: string; h1: string; updated: string; sections: Section[] };
   about: { title: string; meta: string; h1: string; sections: Section[] };
-  notFound: { title: string; h1: string; body: string; home: string; tools: string };
+  notFound: { title: string; h1: string; body: string; description: string; home: string; tools: string };
   common: {
     tools: string; related: string; howItWorks: string; faq: string; breadcrumb: string; footerNote: string;
     footerTools: string; footerSite: string; ad: string; noscript: string; info: string;

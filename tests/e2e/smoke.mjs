@@ -257,6 +257,21 @@ for (const size of sizes) {
       }
       await page.close();
     }
+    // Missing URL: GitHub Pages serves the root 404.html; under /zh/ it must show the Chinese page.
+    {
+      const label = `${size.tag} ${lang || '/en'} 404`;
+      const page = await ctx.newPage();
+      try {
+        const res = await page.goto(`${BASE}${lang}/no-such-page-xyz/`);
+        if (res.status() !== 404) throw new Error(`status ${res.status()}`);
+        await page.waitForFunction((zh) => document.documentElement.lang === (zh ? 'zh-Hans' : 'en') && getComputedStyle(document.documentElement).visibility !== 'hidden', !!lang, { timeout: 5000 });
+        const r = await page.evaluate(() => ({ h1: document.querySelector('h1')?.textContent?.trim(), tab: document.querySelector('.tabbar .tab span')?.textContent?.trim(), home: document.querySelector('.notfound .btn-primary')?.getAttribute('href') }));
+        const want = lang ? { h1: '页面不存在', tab: '首页', home: '/zh/' } : { h1: 'Page not found', tab: 'Home', home: '/' };
+        for (const k of Object.keys(want)) if (r[k] !== want[k]) throw new Error(`${k}: ${r[k]} ≠ ${want[k]}`);
+        passed++; console.log('PASS', label);
+      } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+      await page.close();
+    }
     // Static screenshots: home + one tool page (idle)
     for (const p of ['/', '/srt-to-vtt/']) {
       const page = await ctx.newPage();

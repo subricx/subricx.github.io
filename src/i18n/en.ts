@@ -435,6 +435,7 @@ const en: Dict = {
     title: 'Page not found – Subrick',
     h1: 'Page not found',
     body: 'The page you were looking for doesn’t exist or has moved.',
+    description: 'The page you were looking for doesn’t exist or has moved. Go back to the Subrick home page or open All tools to clean, convert or fix subtitles.',
     home: 'Go to home',
     tools: 'All tools',
   },

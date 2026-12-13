@@ -41,6 +41,7 @@ const ogAlt = format({ s: t.common.ogImageAlt }, 's', { title: ogImageAlt ?? t.h
 <!doctype html>
 <html lang={t.htmlLang} dir="ltr">
   <head>
+    <slot name="head" />
     <!-- Google tag (gtag.js) for Google Analytics G-XE5SKXBJ68 -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-XE5SKXBJ68" is:inline></script>
     <script is:inline>
