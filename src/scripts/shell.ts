@@ -58,3 +58,13 @@ if (DESKTOP.matches && toggles[0]) {
   setExpanded(open);
   toggles[0].setAttribute('aria-label', (open ? toggles[0].dataset.labelClose : toggles[0].dataset.labelOpen) ?? '');
 }
+// Expanded desktop rail on a short screen: bring the current page's item into the rail's view.
+// Adjusts only the rail's own scrollTop, so the page itself never scrolls.
+if (DESKTOP.matches && rail && body.classList.contains('rail-open')) {
+  const cur = rail.querySelector<HTMLElement>('[aria-current="page"]');
+  if (cur) {
+    const r = cur.getBoundingClientRect();
+    const box = rail.getBoundingClientRect();
+    if (r.top < box.top || r.bottom > box.bottom) rail.scrollTop += r.top - box.top - (box.height - r.height) / 2;
+  }
+}

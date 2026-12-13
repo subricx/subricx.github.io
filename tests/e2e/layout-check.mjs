@@ -22,14 +22,17 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
     const clipped = await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,.btn,.chip,.rail-item,.tab')].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible').map((el) => el.textContent.trim().slice(0, 30)));
     if (ov > 0 || clipped.length) { bad++; console.log('ISSUE', w, p, 'overflow', ov, clipped); }
     if (!mobile && w >= 1280) {
-      // Wide desktop: expanded rail rows keep 44px (the rail scrolls on short screens) and the footer column lines up with the content column.
+      // Wide desktop: rail rows exist (an empty list fails), the current page's item is in the rail's view without scrolling the page, expanded rail rows keep 44px (the rail scrolls on short screens) and the footer column lines up with the content column.
       const d = await page.evaluate(() => {
         const rows = [...document.querySelectorAll('#rail .rail-item')].filter((a) => a.offsetParent).map((a) => a.getBoundingClientRect().height);
         const m = (document.querySelector('#main .container, #main > *') || document.querySelector('#main')).getBoundingClientRect();
         const f = document.querySelector('.footer-inner')?.getBoundingClientRect();
-        return { minRow: Math.min(...rows), dl: f ? Math.abs(f.left - m.left) : 0, dr: f ? Math.abs(f.right - m.right) : 0 };
+        const rail = document.querySelector('#rail').getBoundingClientRect();
+        const cur = document.querySelector('#rail [aria-current="page"]')?.getBoundingClientRect();
+        const curVisible = !cur || (cur.top >= rail.top - 1 && cur.bottom <= rail.bottom + 1);
+        return { curVisible, scrollY: window.scrollY, rows: rows.length, minRow: rows.length ? Math.min(...rows) : 0, dl: f ? Math.abs(f.left - m.left) : 0, dr: f ? Math.abs(f.right - m.right) : 0 };
       });
-      if (d.minRow < 44 || d.dl > 1 || d.dr > 1) { bad++; console.log('DESKNAV', w, p, d); }
+      if (!d.curVisible || d.scrollY !== 0 || !d.rows || d.minRow < 44 || d.dl > 1 || d.dr > 1) { bad++; console.log('DESKNAV', w, p, d); }
     }
     if (p.endsWith('/tools/')) {
       // Tools directory: the jump chips stay on one row and the search box is not squeezed beside them.
