@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:e2e": "node tests/e2e/smoke.mjs",
     "test:seo": "node tests/e2e/seo-check.mjs",
+    "test:noga": "node tests/e2e/noga-check.mjs",
     "images": "node --experimental-strip-types scripts/generate-images.mjs",
     "indexnow": "node scripts/indexnow.mjs"
   },

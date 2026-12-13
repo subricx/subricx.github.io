@@ -51,19 +51,23 @@ const ogAlt = format({ s: t.common.ogImageAlt }, 's', { title: ogImageAlt ?? t.h
       function gtag(){dataLayer.push(arguments);}
       (function () {
         var KEY = 'subrick_noga';
+        var q = null;
+        try { q = new URLSearchParams(location.search).get('noga'); } catch (e) {}
+        // ?noga=1 in the URL switches this page off by itself, even when storage is blocked.
+        var off = q === '1';
         try {
-          var q = new URLSearchParams(location.search).get('noga');
           if (q === '1') {
             var end = new Date(); end.setHours(24, 0, 0, 0);
             localStorage.setItem(KEY, String(end.getTime()));
           } else if (q === '0') localStorage.removeItem(KEY);
         } catch (e) {}
-        var off = false;
-        try {
-          var until = Number(localStorage.getItem(KEY));
-          off = until > Date.now();
-          if (!off) localStorage.removeItem(KEY);
-        } catch (e) {}
+        if (q !== '1' && q !== '0') {
+          try {
+            var until = Number(localStorage.getItem(KEY));
+            off = until > Date.now();
+            if (!off) localStorage.removeItem(KEY);
+          } catch (e) {}
+        }
         var h = location.hostname;
         var live = h === 'subrick.com' || h === 'www.subrick.com';
         window.subrickTestDevice = off || !live;
