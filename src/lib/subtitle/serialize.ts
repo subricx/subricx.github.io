@@ -64,12 +64,22 @@ function srtTextToVtt(text: string): string {
   return text.replace(/-->/g, '--&gt;');
 }
 
-/** WebVTT cue text allows <i>, <b>, <u> but not SRT's <font color/face/size>; players may show those raw. */
-const NON_VTT_TAG = /<\/?(?!(?:i|b|u)>)[a-zA-Z][^<>]*>|\{\\[^{}]*\}/gi;
+/**
+ * WebVTT cue text has its own tags: <c>, <i>, <b>, <u>, <ruby>, <rt> (each may carry .classes),
+ * <v Speaker> and <lang xx> (with an annotation), and </…> closers. Anything else, such as SRT's
+ * <font color/face/size>, is not VTT and players may show it raw, so it is removed (open and close alike).
+ */
+const VTT_TAG = /^<(?:(?:c|i|b|u|ruby|rt)(?:\.[\w-]+)*|v(?:\.[\w-]+)*(?:\s[^<>]*)?|lang(?:\.[\w-]+)*\s[^<>]+|\/(?:c|i|b|u|ruby|rt|v|lang))>$/i;
+const ANY_TAG = /<\/?[a-zA-Z][^<>]*>|\{\\[^{}]*\}/g;
+const isNonVtt = (m: string) => m.startsWith('{') || !VTT_TAG.test(m);
+export function stripNonVttTags(text: string): string {
+  // VTT tag names are lowercase: SRT's <I> becomes <i>.
+  return text.replace(ANY_TAG, (m) => (isNonVtt(m) ? '' : m.replace(/^<(\/?)([a-zA-Z]+)/, (_, sl: string, n: string) => `<${sl}${n.toLowerCase()}`)));
+}
 function countNonVttTags(doc: SubtitleDoc): number {
   if (doc.format === 'vtt') return 0;
   // Count each tag once: <font …> and its </font> are one tag.
-  return doc.cues.reduce((n, c) => n + (c.text.match(NON_VTT_TAG)?.filter((m) => !m.startsWith('</')).length ?? 0), 0);
+  return doc.cues.reduce((n, c) => n + (c.text.match(ANY_TAG)?.filter((m) => isNonVtt(m) && !m.startsWith('</')).length ?? 0), 0);
 }
 
 export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): string {
@@ -85,7 +95,7 @@ export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): stri
     }
     const settings = c.settings ?? (c.top ? 'line:0' : '');
     lines.push(`${formatTime(c.start, '.')} --> ${formatTime(c.end, '.')}${settings ? ' ' + settings : ''}`);
-    lines.push(doc.format === 'vtt' ? c.text : srtTextToVtt(c.text.replace(NON_VTT_TAG, '')));
+    lines.push(doc.format === 'vtt' ? c.text : srtTextToVtt(stripNonVttTags(c.text)));
     out.push(lines.join('\n'));
   });
   for (const b of blocksAt(doc.cues.length)) out.push(b.content);

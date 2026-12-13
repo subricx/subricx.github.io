@@ -55,6 +55,33 @@ describe('SRT to VTT drops tags WebVTT does not support', () => {
     expect(r.output).not.toContain('font');
     expect(r.notes).toContainEqual({ code: 'note.vttTags', params: { count: 1 } });
   });
+
+  const toVttOut = (text: string) =>
+    processFile({ name: 'a.srt', bytes: encodeUtf8(`1\n00:00:01,000 --> 00:00:02,000\n${text}\n`) }, { kind: 'convert', to: 'vtt' });
+
+  it('keeps valid WebVTT tags: voice, class, classed italics, ruby, lang', () => {
+    const text = '<v Alice>Hi</v> <c.loud>there</c> <i.italic>world</i> <ruby>漢<rt>kan</rt></ruby> <lang en-US>ok</lang> <v.a.b Bob>x';
+    const r = toVttOut(text);
+    expect(r.output).toContain(text);
+    expect(r.notes.find((n) => n.code === 'note.vttTags')).toBeUndefined();
+  });
+
+  it('never leaves an orphan closing tag', () => {
+    const r = toVttOut('<i.italic>world</i> <font size="20">big</font> <b>bold</b>');
+    expect(r.output).toContain('<i.italic>world</i> big <b>bold</b>');
+    const body = (r.output ?? '').split('\n').slice(2).join('\n');
+    for (const tag of ['i', 'b', 'u', 'c', 'v', 'ruby', 'rt', 'lang']) {
+      const opens = (body.match(new RegExp(`<${tag}(?=[.\\s>])`, 'g')) ?? []).length;
+      const closes = (body.match(new RegExp(`</${tag}>`, 'g')) ?? []).length;
+      expect(closes, tag).toBeLessThanOrEqual(opens);
+    }
+  });
+
+  it('drops non-VTT tags and ASS overrides, lowercases SRT <I>', () => {
+    const r = toVttOut('{\\an8}<I>Up</I> <br>x <span class="a">y</span> <u1>z</u1>');
+    expect(r.output).toContain('<i>Up</i> x y z');
+    expect(r.notes).toContainEqual({ code: 'note.vttTags', params: { count: 4 } });
+  });
 });
 
 describe('rolling captions whose bridge cue carries both lines', () => {
