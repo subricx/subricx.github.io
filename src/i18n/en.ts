@@ -565,6 +565,7 @@ const en: Dict = {
     // Actions
     'act.download': 'Download {name}',
     'act.downloadAll': 'Download all (.zip)',
+    'act.zipping': 'Preparing ZIP…',
     'act.downloadRow': 'Download {name}',
     'act.copy': 'Copy',
     'act.copyReport': 'Copy report',
@@ -583,6 +584,7 @@ const en: Dict = {
     'act.showAll': 'Show all {count} issues',
     'act.showInPreview': 'Show in preview',
     'toast.downloaded': 'Downloaded {name}',
+    'toast.zipFailed': 'Could not build the ZIP. Download the files one by one below, or try again.',
     'toast.another': 'Process another file',
     // Preview
     'pv.output': 'Output',
