@@ -31,7 +31,8 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
       if (tl.rows !== 1 || tl.searchW < Math.min(300, w - 48) || tl.searchH > 48) { bad++; console.log('TOOLS', w, p, tl); }
       if (mobile) {
         // The chip's 44px touch area must really receive taps (overflow on the scroller must not clip it).
-        const miss = await page.evaluate(() => [...document.querySelectorAll('.chip-link')].slice(0, 3).filter((c) => {
+        const miss = await page.evaluate(() => [...document.querySelectorAll('.chip-link')].filter((c) => {
+          c.scrollIntoView({ block: 'nearest', inline: 'center' });
           const r = c.getBoundingClientRect(); const cx = r.left + Math.min(r.width / 2, 20); const cy = r.top + r.height / 2;
           return [cy - 21, cy + 21].some((y) => !c.contains(document.elementFromPoint(cx, y)));
         }).map((c) => c.textContent.trim()));
@@ -102,3 +103,4 @@ for (const [w, h, tag] of [[390, 844, 'mobile'], [1440, 900, 'desktop']]) {
 await browser.close();
 server.close();
 console.log(bad ? `layout issues: ${bad}` : 'layout OK');
+process.exitCode = bad ? 1 : 0;
