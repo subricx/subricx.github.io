@@ -7,7 +7,7 @@ export interface CleanOptions {
   removeDuplicates: boolean;
   /**
    * YouTube auto-captions ("rolling" captions): drop the line repeated from the previous cue and the
-   * ~10 ms bridge cues between them. Only acts when the file shows that pattern (see detectRolling).
+   * short (≤50 ms, BRIDGE_MS) bridge cues between them. Only acts when the file shows that pattern (see detectRolling).
    */
   collapseRolling: boolean;
   renumber: boolean;
@@ -69,6 +69,12 @@ export function normalizeSpaces(text: string): { text: string; count: number } {
     let l = line.replace(/[ \t\u00a0]{2,}/g, () => {
       count++;
       return ' ';
+    });
+    // A space before full-width Chinese/Japanese punctuation (or after an opening bracket) is never
+    // intended ("之后 ，"); collapsing runs of spaces alone leaves it in.
+    l = l.replace(/[ \t\u00a0]+(?=[，。！？；：、）」』】》〉])|(?<=[（「『【《〈])[ \t\u00a0]+/g, () => {
+      count++;
+      return '';
     });
     if (/^[ \t\u00a0]/.test(l)) count++;
     if (/[ \t\u00a0]$/.test(l)) count++;
@@ -155,6 +161,16 @@ export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResul
       return;
     }
     const prev = out[out.length - 1];
+    // Some exporters write the bridge as the full two-line cue ("A\nB" for a few ms) and then "B" alone.
+    // Once the repeated line is dropped the bridge and the next cue read the same: merge them as part of
+    // the rolling repeat. Only a bridge of ≤50 ms (BRIDGE_MS) qualifies, so a line really said twice is never merged.
+    if (rolling && prev && norm(prev.text) === norm(text) && norm(text) !== '' &&
+        (prev.end - prev.start <= BRIDGE_MS || c.end - c.start <= BRIDGE_MS)) {
+      counts.rolling++;
+      if (c.end > prev.end) prev.end = c.end;
+      changes.push({ index: i, before: c.text, after: null, reason: 'rolling' });
+      return;
+    }
     if (opts.removeDuplicates && prev && norm(prev.text) === norm(text) && norm(text) !== '') {
       counts.duplicates++;
       if (c.end > prev.end) prev.end = c.end;

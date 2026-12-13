@@ -35,9 +35,10 @@ export function suffixedName(name: string, suffix: string, format?: Format | 'ss
   return `${baseName(name)}.${suffix}.${ext}`;
 }
 
-export function zipName(d = new Date()): string {
+/** "subrick-batch-2026-12-13.zip", "subrick-vtt-2026-12-13.zip": the tool in the name keeps two downloads apart. */
+export function zipName(kind = '', d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, '0');
-  return `subrick-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.zip`;
+  return `subrick-${kind ? kind + '-' : ''}${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.zip`;
 }
 
 /** Make names unique inside a ZIP: a.srt, a (2).srt, ... */

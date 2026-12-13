@@ -1,7 +1,22 @@
 const TS = String.raw`(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2})(?:[,.:](\d{1,3}))?`;
 export const TIMESTAMP_RE = new RegExp(`^${TS}$`);
+/**
+ * Timing lines also accept "1000" milliseconds: subtitle generators that forget to carry write
+ * 00:01:21,1000 for 00:01:22,000. Seconds or minutes of exactly 60 are the same mistake one unit up.
+ * Such a time is read as the carried value and reported, never silently dropped.
+ */
+const TS_T = String.raw`(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2})(?:[,.:](1000|\d{1,3}))?`;
 /** Timing line: start --> end [settings]. Tolerates "->" typos? No: only "-->" with optional spaces. */
-export const TIMING_RE = new RegExp(`^\\s*${TS}\\s*-->\\s*${TS}(?:\\s+(.*?))?\\s*$`);
+export const TIMING_RE = new RegExp(`^\\s*${TS_T}\\s*-->\\s*${TS_T}(?:\\s+(.*?))?\\s*$`);
+
+/** One timestamp's fields as matched: [hours, minutes, seconds, fraction]. */
+export function carryState(m: string | undefined, s: string, f: string | undefined): { valid: boolean; carried: boolean } {
+  const mi = Number(m ?? 0);
+  const se = Number(s);
+  const fr = f === '1000';
+  const valid = mi <= 60 && se <= 60;
+  return { valid, carried: valid && (fr || mi === 60 || se === 60) };
+}
 
 function partsToMs(h: string | undefined, m: string, s: string, frac: string | undefined): number {
   const ms = frac ? Number(frac.padEnd(3, '0')) : 0;
@@ -13,13 +28,18 @@ export interface TimingMatch {
   end: number;
   settings?: string;
   valid: boolean;
+  /** A time had to be carried (",1000" milliseconds, or 60 seconds/minutes). */
+  carried?: boolean;
 }
 
 export function matchTiming(line: string): TimingMatch | null {
   const m = TIMING_RE.exec(line);
   if (!m) return null;
-  const valid = Number(m[3]) < 60 && Number(m[2]) < 60 && Number(m[7]) < 60 && Number(m[6]) < 60;
+  const a = carryState(m[2], m[3], m[4]);
+  const b = carryState(m[6], m[7], m[8]);
+  const valid = a.valid && b.valid;
   return {
+    carried: valid && (a.carried || b.carried),
     start: partsToMs(m[1], m[2], m[3], m[4]),
     end: partsToMs(m[5], m[6], m[7], m[8]),
     settings: m[9] ? m[9].trim() : undefined,

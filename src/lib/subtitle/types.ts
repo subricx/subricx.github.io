@@ -75,6 +75,8 @@ export interface SubtitleDoc {
   eol: Eol;
   /** Blocks that could not be read and were skipped. */
   skipped: ParseIssue[];
+  /** Timing lines read after carrying a malformed time (",1000" ms, 60 s/min). */
+  repaired?: ParseIssue[];
   /** ASS/SSA only. */
   ass?: AssInfo;
 }

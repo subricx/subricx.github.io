@@ -175,7 +175,8 @@ describe('file helpers', () => {
   it('builds output names', () => {
     expect(convertedName('lesson.srt', 'vtt')).toBe('lesson.vtt');
     expect(suffixedName('lesson.srt', 'cleaned')).toBe('lesson.cleaned.srt');
-    expect(zipName(new Date(2026, 11, 12))).toBe('subrick-2026-12-12.zip');
+    expect(zipName('', new Date(2026, 11, 12))).toBe('subrick-2026-12-12.zip');
+    expect(zipName('batch', new Date(2026, 11, 12))).toBe('subrick-batch-2026-12-12.zip');
   });
   it('deduplicates names for ZIP', () => expect(uniqueNames(['a.srt', 'A.srt', 'b.srt'])).toEqual(['a.srt', 'A (2).srt', 'b.srt']));
 });

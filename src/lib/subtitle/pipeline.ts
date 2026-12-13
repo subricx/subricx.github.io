@@ -75,10 +75,23 @@ function collapseYouTubeRolling(doc: SubtitleDoc, res: FileResult): SubtitleDoc 
   return { ...c.doc, cues };
 }
 
+const lineList = (issues: ParseIssue[]) => {
+  const shown = issues.slice(0, 5).map((s) => s.line).join(', ');
+  return issues.length > 5 ? `${shown}…` : shown;
+};
+
+/** Skipped blocks, with the reason when they all share one. Skipped text is not in the output, so say so. */
 export function skippedWarning(skipped: ParseIssue[]): Msg | null {
   if (!skipped.length) return null;
-  const shown = skipped.slice(0, 5).map((s) => s.line).join(', ');
-  return { code: 'warn.skipped', params: { count: skipped.length, lines: skipped.length > 5 ? `${shown}…` : shown } };
+  const codes = new Set(skipped.map((s) => s.code));
+  const only = codes.size === 1 ? [...codes][0] : '';
+  const code = only === 'bad_timing' ? 'warn.skipped.timing' : only === 'not_a_cue' ? 'warn.skipped.text' : 'warn.skipped';
+  return { code, params: { count: skipped.length, lines: lineList(skipped) } };
+}
+
+export function repairedWarning(repaired: ParseIssue[] | undefined): Msg | null {
+  if (!repaired?.length) return null;
+  return { code: 'warn.carry', params: { count: repaired.length, lines: lineList(repaired) } };
 }
 
 export function processFile(input: FileInput, op: Operation): FileResult {
@@ -124,6 +137,8 @@ export function processFile(input: FileInput, op: Operation): FileResult {
   if (!isVtt && ext === 'vtt' && doc.format === 'vtt') res.warnings.push({ code: 'warn.noheader' });
   const sw = skippedWarning(doc.skipped);
   if (sw) res.warnings.push(sw);
+  const rw = repairedWarning(doc.repaired);
+  if (rw) res.warnings.push(rw);
 
   switch (op.kind) {
     case 'inspect':
@@ -154,6 +169,7 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       res.outName = suffixedName(input.name, 'retimed', outExt(doc, doc.format));
       res.cueCount = r.doc.cues.length;
       res.timing = { changes: r.changes, changed: r.changed, sourceIndex: r.sourceIndex };
+      if (r.changes.stillShort) res.warnings.push({ code: 'warn.stillShort', params: { count: r.changes.stillShort } });
       break;
     }
     case 'clean': {

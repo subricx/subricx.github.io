@@ -61,6 +61,7 @@ export function parseSubtitle(input: string, opts: ParseOptions = {}): ParseResu
   const cues: Cue[] = [];
   const blocks: VttBlock[] = [];
   const skipped: ParseIssue[] = [];
+  const repaired: ParseIssue[] = [];
   let header: string | undefined;
   let firstBad: { line: number; text: string } | undefined;
 
@@ -128,7 +129,8 @@ export function parseSubtitle(input: string, opts: ParseOptions = {}): ParseResu
         id = line.trim();
         tLine = i + 1;
       } else {
-        const reason = line.includes('-->') ? 'bad_timing' : 'not_a_cue';
+        // "61" followed by a broken "00:01:21,1000 -->" line is a cue with bad timing, not stray text.
+        const reason = line.includes('-->') || (i + 1 < n && lines[i + 1].includes('-->')) ? 'bad_timing' : 'not_a_cue';
         i = skipBlock(i, reason);
         continue;
       }
@@ -139,6 +141,7 @@ export function parseSubtitle(input: string, opts: ParseOptions = {}): ParseResu
       i = skipBlock(tLine, 'bad_timing');
       continue;
     }
+    if (t.carried) repaired.push({ line: tLine + 1, code: 'time_carry' });
     const textLines: string[] = [];
     let k = tLine + 1;
     while (k < n && (!isBlank(k) || keepsSpaceLine(k))) {
@@ -155,7 +158,7 @@ export function parseSubtitle(input: string, opts: ParseOptions = {}): ParseResu
     i = k;
   }
 
-  const doc: SubtitleDoc = { format, cues, blocks, eol, skipped };
+  const doc: SubtitleDoc = { format, cues, blocks, eol, skipped, repaired };
   if (header !== undefined) doc.header = header;
   if (cues.length === 0) {
     const bad = firstBad ?? { line: 1, text: lines[0] ?? '' };

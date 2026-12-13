@@ -64,6 +64,37 @@ function srtTextToVtt(text: string): string {
   return text.replace(/-->/g, '--&gt;');
 }
 
+/**
+ * WebVTT cue text has its own tags: <c>, <i>, <b>, <u>, <ruby>, <rt> (each may carry .classes),
+ * <v Speaker> and <lang xx> (with an annotation), and </…> closers. Anything else, such as SRT's
+ * <font color/face/size>, is not VTT and players may show it raw, so it is removed (open and close alike).
+ */
+const VTT_TAG = /^<(?:(?:c|i|b|u|ruby|rt)(?:\.[\w-]+)*|v(?:\.[\w-]+)*(?:\s[^<>]*)?|lang(?:\.[\w-]+)*\s[^<>]+|\/(?:c|i|b|u|ruby|rt|v|lang))>$/i;
+const ANY_TAG = /<\/?[a-zA-Z][^<>]*>|\{\\[^{}]*\}/g;
+const isNonVtt = (m: string) => m.startsWith('{') || !VTT_TAG.test(m);
+function stripNonVttTags(text: string): string {
+  // A closer is kept only when its opener was kept, so <b class="x">bold</b> never leaves an orphan </b>.
+  const open: string[] = [];
+  return text.replace(ANY_TAG, (m) => {
+    if (isNonVtt(m)) return '';
+    const name = /^<\/?([a-zA-Z]+)/.exec(m)![1].toLowerCase();
+    if (m.startsWith('</')) {
+      const at = open.lastIndexOf(name);
+      if (at < 0) return '';
+      open.length = at;
+      return `</${name}>`;
+    }
+    open.push(name);
+    // VTT tag names are lowercase: SRT's <I> becomes <i>.
+    return m.replace(/^<[a-zA-Z]+/, `<${name}`);
+  });
+}
+function countNonVttTags(doc: SubtitleDoc): number {
+  if (doc.format === 'vtt') return 0;
+  // Count each tag once: <font …> and its </font> are one tag.
+  return doc.cues.reduce((n, c) => n + (c.text.match(ANY_TAG)?.filter((m) => isNonVtt(m) && !m.startsWith('</')).length ?? 0), 0);
+}
+
 export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): string {
   const out: string[] = [];
   out.push(doc.format === 'vtt' && doc.header ? `WEBVTT ${doc.header}`.replace(/^WEBVTT (\n|$)/, 'WEBVTT$1') : 'WEBVTT');
@@ -77,7 +108,7 @@ export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): stri
     }
     const settings = c.settings ?? (c.top ? 'line:0' : '');
     lines.push(`${formatTime(c.start, '.')} --> ${formatTime(c.end, '.')}${settings ? ' ' + settings : ''}`);
-    lines.push(doc.format === 'vtt' ? c.text : srtTextToVtt(c.text));
+    lines.push(doc.format === 'vtt' ? c.text : srtTextToVtt(stripNonVttTags(c.text)));
     out.push(lines.join('\n'));
   });
   for (const b of blocksAt(doc.cues.length)) out.push(b.content);
@@ -147,7 +178,10 @@ export function convertDoc(doc: SubtitleDoc, to: Format, opts: { renumber?: bool
     const r = toSrt(doc, { renumber: opts.renumber ?? true });
     text = r.text;
     srtStats = r.stats;
-  } else if (to === 'vtt') text = toVtt(doc, opts);
+  } else if (to === 'vtt') {
+    text = toVtt(doc, opts);
+    add('note.vttTags', countNonVttTags(doc));
+  }
   else if (to === 'sbv') {
     const r = toSbv(doc);
     text = r.text;

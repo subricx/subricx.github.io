@@ -1,18 +1,23 @@
 /** YouTube SubViewer (.sbv): "0:00:01.000,0:00:03.000" timing lines, text below, blank line between cues. */
 import type { Cue, ParseIssue, SubtitleDoc } from './types';
+import { carryState } from './time';
 
-const T = String.raw`(\d{1,3}):(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?`;
+const T = String.raw`(\d{1,3}):(\d{1,2}):(\d{1,2})(?:[.,](1000|\d{1,3}))?`;
 export const SBV_TIMING_RE = new RegExp(`^\\s*${T}\\s*,\\s*${T}\\s*$`);
 
 const ms = (h: string, m: string, s: string, f?: string) => ((Number(h) * 60 + Number(m)) * 60 + Number(s)) * 1000 + (f ? Number(f.padEnd(3, '0')) : 0);
 
-export function matchSbvTiming(line: string): { start: number; end: number; valid: boolean } | null {
+export function matchSbvTiming(line: string): { start: number; end: number; valid: boolean; carried: boolean } | null {
   const m = SBV_TIMING_RE.exec(line);
   if (!m) return null;
+  const a = carryState(m[2], m[3], m[4]);
+  const b = carryState(m[6], m[7], m[8]);
+  const valid = a.valid && b.valid;
   return {
     start: ms(m[1], m[2], m[3], m[4]),
     end: ms(m[5], m[6], m[7], m[8]),
-    valid: Number(m[2]) < 60 && Number(m[3]) < 60 && Number(m[6]) < 60 && Number(m[7]) < 60,
+    valid,
+    carried: valid && (a.carried || b.carried),
   };
 }
 
@@ -36,6 +41,7 @@ export function formatSbvTime(v: number): string {
 export function parseSbvLines(lines: string[], eol: SubtitleDoc['eol']): { doc: SubtitleDoc; firstBad?: { line: number; text: string } } {
   const cues: Cue[] = [];
   const skipped: ParseIssue[] = [];
+  const repaired: ParseIssue[] = [];
   let firstBad: { line: number; text: string } | undefined;
   const n = lines.length;
   let i = 0;
@@ -59,8 +65,9 @@ export function parseSbvLines(lines: string[], eol: SubtitleDoc['eol']): { doc: 
       text.push(lines[k]);
       k++;
     }
+    if (t.carried) repaired.push({ line: i + 1, code: 'time_carry' });
     cues.push({ start: t.start, end: t.end, text: text.join('\n'), line: i + 1 });
     i = k;
   }
-  return { doc: { format: 'sbv', cues, blocks: [], eol, skipped }, firstBad };
+  return { doc: { format: 'sbv', cues, blocks: [], eol, skipped, repaired }, firstBad };
 }
