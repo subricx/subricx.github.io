@@ -77,6 +77,11 @@ describe('SRT to VTT drops tags WebVTT does not support', () => {
     }
   });
 
+  it('drops a closer whose opener was not VTT (HTML attributes, bare <lang>)', () => {
+    const r = toVttOut('<b class="x">bold</b> <lang>no</lang> <i>ok</i> </u>stray');
+    expect(r.output).toContain('bold no <i>ok</i> stray');
+  });
+
   it('drops non-VTT tags and ASS overrides, lowercases SRT <I>', () => {
     const r = toVttOut('{\\an8}<I>Up</I> <br>x <span class="a">y</span> <u1>z</u1>');
     expect(r.output).toContain('<i>Up</i> x y z');

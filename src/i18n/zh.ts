@@ -502,7 +502,7 @@ const zh: Dict = {
     'note.tags': '{count} 个说话人或类标签',
     'note.removedNeg': '{count} 条字幕因结束时间早于 0:00 被删除',
     'note.clampedZero': '{count} 条字幕改为从 0:00 开始（原本会早于 0:00），显示时间变短',
-    'note.vttTags': '{count} 个字体标签，如颜色或字体（WebVTT 不支持；斜体、粗体、下划线已保留）',
+    'note.vttTags': '{count} 个 WebVTT 不支持的标签，如字体颜色或字体（斜体、粗体、下划线已保留）',
     'note.formatting': '{count} 个格式标签（SBV 只支持纯文本）',
     'note.assStyles': '{count} 个 ASS 样式（字体、字号、颜色、描边和边距）',
     'note.assTags': '{count} 个特效标签，如位置、颜色、淡入淡出和卡拉 OK',

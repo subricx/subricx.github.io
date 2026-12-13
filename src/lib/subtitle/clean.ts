@@ -7,7 +7,7 @@ export interface CleanOptions {
   removeDuplicates: boolean;
   /**
    * YouTube auto-captions ("rolling" captions): drop the line repeated from the previous cue and the
-   * ~10 ms bridge cues between them. Only acts when the file shows that pattern (see detectRolling).
+   * short (≤50 ms, BRIDGE_MS) bridge cues between them. Only acts when the file shows that pattern (see detectRolling).
    */
   collapseRolling: boolean;
   renumber: boolean;
@@ -161,9 +161,9 @@ export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResul
       return;
     }
     const prev = out[out.length - 1];
-    // Some exporters write the bridge as the full two-line cue ("A\nB" for 10 ms) and then "B" alone.
+    // Some exporters write the bridge as the full two-line cue ("A\nB" for a few ms) and then "B" alone.
     // Once the repeated line is dropped the bridge and the next cue read the same: merge them as part of
-    // the rolling repeat. Only a ~10 ms bridge qualifies, so a line really said twice is never merged.
+    // the rolling repeat. Only a bridge of ≤50 ms (BRIDGE_MS) qualifies, so a line really said twice is never merged.
     if (rolling && prev && norm(prev.text) === norm(text) && norm(text) !== '' &&
         (prev.end - prev.start <= BRIDGE_MS || c.end - c.start <= BRIDGE_MS)) {
       counts.rolling++;

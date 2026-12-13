@@ -72,9 +72,22 @@ function srtTextToVtt(text: string): string {
 const VTT_TAG = /^<(?:(?:c|i|b|u|ruby|rt)(?:\.[\w-]+)*|v(?:\.[\w-]+)*(?:\s[^<>]*)?|lang(?:\.[\w-]+)*\s[^<>]+|\/(?:c|i|b|u|ruby|rt|v|lang))>$/i;
 const ANY_TAG = /<\/?[a-zA-Z][^<>]*>|\{\\[^{}]*\}/g;
 const isNonVtt = (m: string) => m.startsWith('{') || !VTT_TAG.test(m);
-export function stripNonVttTags(text: string): string {
-  // VTT tag names are lowercase: SRT's <I> becomes <i>.
-  return text.replace(ANY_TAG, (m) => (isNonVtt(m) ? '' : m.replace(/^<(\/?)([a-zA-Z]+)/, (_, sl: string, n: string) => `<${sl}${n.toLowerCase()}`)));
+function stripNonVttTags(text: string): string {
+  // A closer is kept only when its opener was kept, so <b class="x">bold</b> never leaves an orphan </b>.
+  const open: string[] = [];
+  return text.replace(ANY_TAG, (m) => {
+    if (isNonVtt(m)) return '';
+    const name = /^<\/?([a-zA-Z]+)/.exec(m)![1].toLowerCase();
+    if (m.startsWith('</')) {
+      const at = open.lastIndexOf(name);
+      if (at < 0) return '';
+      open.length = at;
+      return `</${name}>`;
+    }
+    open.push(name);
+    // VTT tag names are lowercase: SRT's <I> becomes <i>.
+    return m.replace(/^<[a-zA-Z]+/, `<${name}`);
+  });
 }
 function countNonVttTags(doc: SubtitleDoc): number {
   if (doc.format === 'vtt') return 0;
