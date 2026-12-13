@@ -105,7 +105,15 @@ describe('pipeline: convert', () => {
   });
   it('fails files without cues and points at the line', () => {
     const r = processFile({ name: 'n.srt', bytes: fixtureBytes('no-cues.srt') }, { kind: 'convert', to: 'vtt' });
-    expect(r.error).toMatchObject({ code: 'err.nocues', line: 1 });
+    expect(r.error).toMatchObject({ code: 'err.nocues', line: 1, params: { example: '00:00:01,000 --> 00:00:03,000' } });
+  });
+  it('shows a timing example in the file\'s own format when no cues are found', () => {
+    const bytes = (s: string) => new TextEncoder().encode(s);
+    const ex = (name: string, text: string) => processFile({ name, bytes: bytes(text) }, { kind: 'inspect' }).error?.params?.example;
+    expect(ex('a.vtt', 'WEBVTT\n\nhello\n')).toBe('00:00:01.000 --> 00:00:03.000');
+    expect(ex('a.sbv', 'hello\nworld\n')).toBe('0:00:01.000,0:00:03.000');
+    expect(ex('a.ass', '[Script Info]\nTitle: x\n')).toMatch(/^Dialogue: 0,0:00:01\.00,0:00:03\.00/);
+    expect(ex('a.srt', 'hello\n')).toBe('00:00:01,000 --> 00:00:03,000');
   });
   it('outputs no BOM even when the input had one', () => {
     const r = processFile({ name: 'a.srt', bytes: fixtureBytes('crlf-bom.srt') }, { kind: 'convert', to: 'vtt' });

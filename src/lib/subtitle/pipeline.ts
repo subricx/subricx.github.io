@@ -44,6 +44,18 @@ export interface FileResult {
   clean?: { counts: CleanCounts; changes: Array<{ index: number; before: string; after: string | null; reason?: string }> };
 }
 
+/** A valid timing line in the file's own format, shown in the "no subtitles found" message. */
+export const TIMESTAMP_EXAMPLE: Record<Format, string> = {
+  srt: '00:00:01,000 --> 00:00:03,000',
+  vtt: '00:00:01.000 --> 00:00:03.000',
+  sbv: '0:00:01.000,0:00:03.000',
+  ass: 'Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,…',
+};
+
+function formatFromExt(ext: string): Format {
+  return ext === 'vtt' ? 'vtt' : ext === 'sbv' ? 'sbv' : ext === 'ass' || ext === 'ssa' ? 'ass' : 'srt';
+}
+
 export function skippedWarning(skipped: ParseIssue[]): Msg | null {
   if (!skipped.length) return null;
   const shown = skipped.slice(0, 5).map((s) => s.line).join(', ');
@@ -63,7 +75,7 @@ export function processFile(input: FileInput, op: Operation): FileResult {
     return res;
   }
   if (/\u0000/.test(dec.text)) {
-    res.error = { code: 'err.nocues', params: { line: 1 }, line: 1, snippet: '' };
+    res.error = { code: 'err.nocues', params: { line: 1, example: TIMESTAMP_EXAMPLE[formatFromExt(extOf(input.name))] }, line: 1, snippet: '' };
     return res;
   }
   res.original = dec.text;
@@ -83,7 +95,7 @@ export function processFile(input: FileInput, op: Operation): FileResult {
 
   const parsed = parseSubtitle(dec.text, { fileName: input.name });
   if (parsed.fatal) {
-    res.error = { code: 'err.nocues', params: { line: parsed.fatal.line }, line: parsed.fatal.line, snippet: parsed.fatal.snippet };
+    res.error = { code: 'err.nocues', params: { line: parsed.fatal.line, example: TIMESTAMP_EXAMPLE[parsed.doc.format] }, line: parsed.fatal.line, snippet: parsed.fatal.snippet };
     res.inFormat = parsed.doc.format;
     return res;
   }

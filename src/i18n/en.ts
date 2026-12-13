@@ -479,7 +479,7 @@ const en: Dict = {
     'err.type': '{name} isn’t a subtitle file. Choose an .srt, .vtt, .sbv, .ass or .ssa file.',
     'err.size': '{name} is {size} MB. The limit is 10 MB per file.',
     'err.empty': '{name} is empty.',
-    'err.nocues': 'We couldn’t find any subtitles. Line {line} should be a timestamp like 00:00:01,000 --> 00:00:03,000.',
+    'err.nocues': 'We couldn’t find any subtitles. Line {line} should be a timing line like {example}.',
     'err.mismatch.vtt': 'This looks like a VTT file.',
     'err.mismatch.srt': 'This looks like an SRT file.',
     'err.mismatch.sbv': 'This looks like an SBV file.',

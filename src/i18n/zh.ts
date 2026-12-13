@@ -476,7 +476,7 @@ const zh: Dict = {
     'err.type': '{name} 不是字幕文件，请选择 .srt、.vtt、.sbv、.ass 或 .ssa 文件。',
     'err.size': '{name} 有 {size} MB，每个文件最大 10 MB。',
     'err.empty': '{name} 是空文件。',
-    'err.nocues': '没有找到任何字幕。第 {line} 行应该是类似 00:00:01,000 --> 00:00:03,000 的时间码。',
+    'err.nocues': '没有找到任何字幕。第 {line} 行应该是类似 {example} 的时间码。',
     'err.mismatch.vtt': '这看起来是一个 VTT 文件。',
     'err.mismatch.srt': '这看起来是一个 SRT 文件。',
     'err.mismatch.sbv': '这看起来是一个 SBV 文件。',
