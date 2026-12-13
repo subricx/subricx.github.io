@@ -139,3 +139,24 @@ describe('rolling clean-up does not touch ordinary subtitles', () => {
     expect(r.counts.rolling).toBe(0);
   });
 });
+
+describe('timing fixer on YouTube auto-captions', () => {
+  const file = { name: 'youtube-rolling.vtt', bytes: fixtureBytes('youtube-rolling.vtt') };
+  it('merges rolling repeats before diagnosing and fixing', () => {
+    const ins = processFile(file, { kind: 'inspect', collapseRolling: true });
+    expect(ins.doc!.cues).toHaveLength(12);
+    expect(ins.notes).toContainEqual({ code: 'note.rolling', params: { count: 23 } });
+    const r = processFile(file, { kind: 'timing', options: { shiftMs: 1000 } });
+    expect(r.ok).toBe(true);
+    expect(r.cueCount).toBe(12);
+    expect(r.notes.map((n) => n.code)).toContain('note.rolling');
+    expect(r.output).toContain('00:00:01.400 --> 00:00:04.090');
+    expect(r.output!.match(/hi everyone, welcome back to the channel/g)).toHaveLength(1);
+  });
+  it('leaves ordinary files alone', () => {
+    const r = processFile({ name: 'basic.srt', bytes: fixtureBytes('basic.srt') }, { kind: 'timing', options: { shiftMs: 0 } });
+    expect(r.notes.map((n) => n.code)).not.toContain('note.rolling');
+    const ins = processFile({ name: 'basic.srt', bytes: fixtureBytes('basic.srt') }, { kind: 'inspect', collapseRolling: true });
+    expect(ins.notes).toEqual([]);
+  });
+});

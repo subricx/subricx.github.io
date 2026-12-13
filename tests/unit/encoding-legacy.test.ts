@@ -55,8 +55,11 @@ describe('converters on YouTube auto-captions', () => {
     expect(r.ok !== false).toBe(true);
     expect(r.notes.some((n) => n.code === 'note.rolling')).toBe(true);
     const texts = r.outDoc!.cues.map((c) => c.text.trim());
-    for (let i = 1; i < texts.length; i++) expect(texts[i].split('\n')[0]).not.toBe(texts[i - 1].split('\n').at(-1));
-    expect(r.cueCount).toBeLessThan(24);
+    // The fixture says "it's worth it" twice on purpose (a real repeat by the speaker); every other line once.
+    expect(r.cueCount).toBe(12);
+    expect(texts.filter((t) => t === "it's worth it")).toHaveLength(2);
+    expect(texts.filter((t) => t.startsWith('hi everyone'))).toHaveLength(1);
+    expect(r.output).not.toMatch(/<c>|<\d\d:\d\d/);
   });
   it('leaves ordinary files alone', () => {
     const srt = new TextEncoder().encode('WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nhello\n\n00:00:02.000 --> 00:00:03.000\nhello\n');

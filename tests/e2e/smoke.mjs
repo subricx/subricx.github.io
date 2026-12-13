@@ -259,6 +259,22 @@ for (const size of sizes) {
       }
       await page.close();
     }
+    // YouTube auto-captions in the timing fixer → repeats merged first (12 cues), info panel shown, shift downloads clean VTT
+    {
+      const page = await ctx.newPage();
+      const label = `${size.tag} ${lang || '/en'} /subtitle-timing-fixer/ (YouTube auto-captions)`;
+      try {
+        await page.goto(`${BASE}${lang}/subtitle-timing-fixer/`);
+        await page.setInputFiles('[data-input]', FX + 'youtube-rolling.vtt');
+        await page.waitForSelector('.diag .metric-value');
+        const info = (await page.locator('[data-options] .panel-info strong').first().textContent()) || '';
+        if (!(lang ? /YouTube/.test(info) && /重复/.test(info) : /YouTube auto-caption repeats/.test(info))) throw new Error(`info panel "${info}"`);
+        const overlaps = await page.locator('.diag .metric-value').first().textContent();
+        if (overlaps?.trim() !== '0') throw new Error(`overlaps after merge ${overlaps}`);
+        passed++; console.log('PASS', label);
+      } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+      await page.close();
+    }
     // Missing URL: GitHub Pages serves the root 404.html; under /zh/ it must show the Chinese page.
     {
       const label = `${size.tag} ${lang || '/en'} 404`;
