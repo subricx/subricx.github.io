@@ -28,6 +28,7 @@ toggles.forEach((b) =>
     if (DESKTOP.matches) {
       const open = body.classList.toggle('rail-open');
       setExpanded(open);
+      try { localStorage.setItem('subrick.rail', open ? 'open' : 'closed'); } catch { /* storage blocked: choice lasts this page only */ }
       b.setAttribute('aria-label', open ? b.dataset.labelClose ?? '' : b.dataset.labelOpen ?? '');
     } else if (body.classList.contains('drawer-open')) closeDrawer();
     else openDrawer();
@@ -52,4 +53,8 @@ DESKTOP.addEventListener('change', () => {
   const b = toggles[0];
   if (b) b.setAttribute('aria-label', DESKTOP.matches ? (body.classList.contains('rail-open') ? b.dataset.labelClose! : b.dataset.labelOpen!) : b.dataset.labelDrawer!);
 });
-if (DESKTOP.matches && toggles[0]) toggles[0].setAttribute('aria-label', toggles[0].dataset.labelOpen ?? '');
+if (DESKTOP.matches && toggles[0]) {
+  const open = body.classList.contains('rail-open');
+  setExpanded(open);
+  toggles[0].setAttribute('aria-label', (open ? toggles[0].dataset.labelClose : toggles[0].dataset.labelOpen) ?? '');
+}

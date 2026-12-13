@@ -133,6 +133,8 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 
 /* ---------- Content ---------- */
 .main { flex: 1; width: 100%; max-width: calc(var(--content-max) + 2 * var(--pad-x)); padding: 24px var(--pad-x) 48px; margin: 0; min-width: 0; }
+/* Desktop: centre the column in the space beside the rail instead of leaving a gap on the right. */
+@media (min-width: 1024px) { .main { margin-inline: auto; } }
 .page-head { margin-bottom: 20px; }
 .page-title { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
 .page-desc { margin-top: 8px; color: var(--text-muted); max-width: 68ch; font-size: 15px; line-height: 22px; }
