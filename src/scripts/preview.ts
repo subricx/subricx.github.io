@@ -1,6 +1,6 @@
 /** Preview: tabs, code view with line numbers, timing table, cue diff, line-length view. */
 import type { SubtitleDoc } from '../lib/subtitle/types';
-import { formatTime, formatSeconds } from '../lib/subtitle/time';
+import { formatTime, formatTimeFor, formatSeconds } from '../lib/subtitle/time';
 import type { LineLimits, LineReport } from '../lib/subtitle/lines';
 import { button, h, num, t } from './ui';
 
@@ -154,7 +154,7 @@ export function diffView(
     const items = idx.slice(0, limit).map((i) => {
       const c = original.cues[i];
       const ch = byIndex.get(i);
-      const head = h('div', { class: 'diff-head mono' }, h('span', {}, `#${i + 1}`), h('span', {}, `${formatTime(c.start)} → ${formatTime(c.end)}`));
+      const head = h('div', { class: 'diff-head mono' }, h('span', {}, `#${i + 1}`), h('span', {}, `${formatTimeFor(c.start, original.format)} → ${formatTimeFor(c.end, original.format)}`));
       let body: HTMLElement;
       if (!ch) body = h('div', { class: 'diff-same' }, c.text);
       else if (ch.after === null)
@@ -193,7 +193,7 @@ export function lineView(doc: SubtitleDoc, report: LineReport, limits: LineLimit
             h('span', { class: 'cue-line-len mono', 'aria-label': t('pv.lineChars', { line: k + 1, len: chars.length }) }, String(chars.length)));
         });
         return h('li', { class: `cue${bad.has(i) ? ' has-issue' : ''}`, id: `cue-${i}`, tabindex: -1 },
-          h('div', { class: 'diff-head mono' }, h('span', {}, `#${i + 1}`), h('span', {}, `${formatTime(c.start)} → ${formatTime(c.end)}`)), ...lines);
+          h('div', { class: 'diff-head mono' }, h('span', {}, `#${i + 1}`), h('span', {}, `${formatTimeFor(c.start, doc.format)} → ${formatTimeFor(c.end, doc.format)}`)), ...lines);
       }),
     );
     empty.hidden = idx.length > 0;

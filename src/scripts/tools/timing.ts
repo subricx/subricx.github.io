@@ -2,7 +2,7 @@
 import type { SubtitleDoc } from '../../lib/subtitle/types';
 import type { FileResult } from '../../lib/subtitle/pipeline';
 import { diagnoseTiming, DEFAULT_GAP_MS, DEFAULT_MAX_MS, DEFAULT_MIN_MS, type TimingChanges, type TimingOptions } from '../../lib/subtitle/timing';
-import { formatTime, parseOffset } from '../../lib/subtitle/time';
+import { formatTimeFor, parseOffset } from '../../lib/subtitle/time';
 import { Workspace } from '../workspace';
 import { runFiles } from '../runner';
 import { announce, button, copyText, downloadFile, h, icon, nextFrame, num, setLoading, t, toast } from '../ui';
@@ -218,7 +218,7 @@ function updateShiftPreview() {
   }
   const c = doc.cues[0];
   const delta = Math.abs(ms) * dir * (ms < 0 ? -1 : 1);
-  p.textContent = t('tf.firstCue', { before: formatTime(c.start), after: formatTime(Math.max(0, c.start + delta)) });
+  p.textContent = t('tf.firstCue', { before: formatTimeFor(c.start, doc.format), after: formatTimeFor(Math.max(0, c.start + delta), doc.format) });
   p.hidden = false;
 }
 

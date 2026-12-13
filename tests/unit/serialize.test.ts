@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeBytes, parseSubtitle, toSrt, toVtt, serialize, formatTime, parseTimestamp, parseOffset, processFile, vttTextToSrt } from '../../src/lib/subtitle';
+import { decodeBytes, parseSubtitle, toSrt, toVtt, serialize, formatTime, formatTimeFor, parseTimestamp, parseOffset, processFile, vttTextToSrt } from '../../src/lib/subtitle';
 import { fixtureBytes } from './helpers';
 
 const doc = (name: string) => parseSubtitle(decodeBytes(fixtureBytes(name)).text, { fileName: name }).doc;
@@ -10,6 +10,11 @@ describe('time helpers', () => {
     expect(formatTime(5, '.')).toBe('00:00:00.005');
   });
   it('clamps negative times to zero', () => expect(formatTime(-50)).toBe('00:00:00,000'));
+  it('writes times in the source file\'s notation', () => {
+    expect(formatTimeFor(400, 'srt')).toBe('00:00:00,400');
+    expect(formatTimeFor(400, 'vtt')).toBe('00:00:00.400');
+    expect(formatTimeFor(400, 'sbv')).toBe('00:00:00.400');
+  });
   it('parses timestamps', () => {
     expect(parseTimestamp('00:01:02,500')).toBe(62500);
     expect(parseTimestamp('01:02.5')).toBe(62500);

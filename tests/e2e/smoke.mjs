@@ -240,6 +240,8 @@ for (const size of sizes) {
         await page.locator('[data-options] [data-run]').click();
         await page.waitForSelector('[data-result] [data-download-btn]');
         await page.screenshot({ path: `${SCREENS}/${size.tag}-${lang ? 'zh' : 'en'}-cleaner-youtube-result.png`, fullPage: false });
+        const diffHead = await page.locator('[data-result] .diff-head span:nth-child(2)').first().textContent({ timeout: 3000 }).catch(() => null);
+        if (diffHead === null) throw new Error('no change list'); if (diffHead.trim() !== '00:00:00.400 → 00:00:03.090') throw new Error(`VTT change list time ${diffHead}`);
         await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
           const out = buf.toString('utf8').replace(/\r\n/g, '\n');
           if (name !== 'youtube-rolling.cleaned.vtt') throw new Error(`name ${name}`);
