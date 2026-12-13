@@ -100,6 +100,8 @@ function render(r: FileResult, opts: CleanOptions) {
       { label: t('m.changes'), value: changed },
       { label: t('m.removed'), value: removed },
     ]),
+    // Download sits right under the numbers so it is on screen after Clean on desktop too.
+    actionsBar(dl, [copy, again]),
     messages(warn) ?? '',
     ops,
     tabs([
@@ -107,7 +109,6 @@ function render(r: FileResult, opts: CleanOptions) {
       { id: 'output', label: t('pv.output'), render: () => codeView(r.output!) },
       { id: 'original', label: t('pv.original'), render: () => codeView(r.original!) },
     ], 'changes'),
-    actionsBar(dl, [copy, again]),
   );
   ws.setSticky(dl);
   announce(headline);

@@ -365,3 +365,38 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
 
 /* Heading text sits next to its info tip, outside the heading, so the tip text stays out of the outline. */
 .block-title > .head-text, .opt-head > .head-text { font: inherit; margin: 0; }
+
+/* ---------- Visual hierarchy (2026-12) ----------
+   1. Options are toggles: outlined when off, tinted with the accent when on.
+   2. One primary action at a time: before a result the Run button is primary; once a result with a
+      download is on screen (and the options have not changed since), Run drops to a secondary style. */
+.chip-radio span, .chip-check-ui {
+  background: var(--surface); border: 1px solid var(--border-strong); color: var(--text);
+  white-space: normal; text-align: left; line-height: 18px; padding-top: 6px; padding-bottom: 6px;
+}
+.chip-radio:hover span, .chip-check:hover .chip-check-ui { background: var(--fill); }
+.chip-radio input:checked + span, .chip-check input:checked + .chip-check-ui {
+  background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent);
+}
+.chip-radio:hover input:checked + span, .chip-check:hover input:checked + .chip-check-ui { background: #fbe4da; }
+.chip-check input:checked + .chip-check-ui::before { border-color: var(--accent); flex: none; }
+.chip-check input:not(:checked) + .chip-check-ui::before {
+  content: ""; width: 12px; height: 12px; border: 1.5px solid var(--text-disabled); border-radius: 3px; flex: none;
+}
+.chip-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ws:has(.ws-result:not([hidden]) [data-download-btn]):not(:has([data-stale] > *)) [data-run].btn-primary {
+  background: var(--surface); color: var(--text); border-color: var(--border-strong);
+}
+.ws:has(.ws-result:not([hidden]) [data-download-btn]):not(:has([data-stale] > *)) [data-run].btn-primary:hover { background: var(--fill); }
+
+/* Long file names: wrap to two lines instead of hiding the extension. */
+.file-name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 20px; }
+.file-row-actions { gap: 8px; }
+
+/* Buttons never overflow their row: long labels (file names, English copy) truncate. */
+.btn { max-width: 100%; }
+.btn .btn-label, .btn > span:not(.ic) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.file-row-actions .btn { padding: 0 12px; }
+.ws-result > .result-actions, .ws-result > .op-list { margin-top: 16px; }

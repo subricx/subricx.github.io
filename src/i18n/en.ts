@@ -537,7 +537,7 @@ const en: Dict = {
     'res.fixed': 'Applied {count} timing changes',
     'res.fixed_one': 'Applied 1 timing change',
     'res.noChanges': 'No changes were needed',
-    'res.cleaned': 'Cleaned {count} cues',
+    'res.cleaned': 'Made {count} changes',
     'res.cleaned_one': 'Cleaned 1 cue',
     'res.checkFail': '{count} cues exceed the limits',
     'res.checkFail_one': '1 cue exceeds the limits',

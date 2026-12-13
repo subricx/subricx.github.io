@@ -515,7 +515,7 @@ const zh: Dict = {
     'res.batchAllDone': '已处理 {done} 个文件',
     'res.fixed': '已应用 {count} 处时间轴修改',
     'res.noChanges': '无需修改',
-    'res.cleaned': '已清理 {count} 条字幕',
+    'res.cleaned': '完成 {count} 处修改',
     'res.checkFail': '{count} 条字幕超出上限',
     'res.checkPass': '所有字幕都在上限之内',
     'res.withWarnings': '{count} 条提醒',
