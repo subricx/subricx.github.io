@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../Icon.astro';
+import { getDict, localPath, type Lang } from '../../i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const other = getDict(lang === 'en' ? 'zh' : 'en');
+const otherLang: Lang = lang === 'en' ? 'zh' : 'en';
+// The root 404.html is what GitHub Pages serves for every missing URL. It leads with English and
+// carries a Chinese section; a script in it swaps in the Chinese page for missing /zh/ URLs.
+const bilingual = lang === 'en';
+---
+<BaseLayout lang={lang} path="/404/" title={bilingual ? `${t.notFound.title} · ${other.notFound.h1}` : t.notFound.title} description={t.notFound.description} noindex alternates={false}>
+  {bilingual && (
+    <script is:inline slot="head">
+      if (/^\/zh(\/|$)/.test(location.pathname)) {
+        document.documentElement.style.visibility = 'hidden';
+        fetch('/zh/404/').then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (h) {
+          document.open(); document.write(h); document.close();
+        }).catch(function () { document.documentElement.style.visibility = ''; });
+      }
+    </script>
+  )}
+  <section class="notfound">
+    <div class="ill"><Icon name="search" size={48} /></div>
+    <h1 class="page-title">{t.notFound.h1}</h1>
+    <p class="page-desc" style="margin-inline:auto">{t.notFound.body}</p>
+    <div class="btn-row">
+      <a class="btn btn-primary" href={localPath('/', lang)}>{t.notFound.home}</a>
+      <a class="btn btn-secondary" href={localPath('/tools/', lang)}>{t.notFound.tools}</a>
+    </div>
+    {bilingual && (
+      <div lang={other.htmlLang} class="notfound-zh">
+        <h2 class="section-title">{other.notFound.h1}</h2>
+        <p class="page-desc" style="margin-inline:auto">{other.notFound.body}</p>
+        <div class="btn-row">
+          <a class="btn btn-primary" href={localPath('/', otherLang)}>{other.notFound.home}</a>
+          <a class="btn btn-secondary" href={localPath('/tools/', otherLang)}>{other.notFound.tools}</a>
+        </div>
+      </div>
+    )}
+  </section>
+</BaseLayout>

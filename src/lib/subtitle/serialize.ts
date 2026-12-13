@@ -46,7 +46,9 @@ export function toSrt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): { te
     let text = c.text;
     if (doc.format === 'vtt') {
       if (c.settings) stats.settingsRemoved += c.settings.split(/\s+/).filter(Boolean).length;
-      const r = vttTextToSrt(text);
+      // SRT ends a cue at any blank-looking line, so drop VTT's whitespace-only lines (YouTube's " " line)
+      // or the converted file loses text after them.
+      const r = vttTextToSrt(text.split('\n').filter((l) => l.trim() !== '').join('\n'));
       text = r.text;
       stats.tagsRemoved += r.removed;
     }

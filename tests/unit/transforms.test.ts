@@ -110,7 +110,7 @@ describe('cleaner', () => {
     expect(r.changes.find((c) => c.index === 1)).toMatchObject({ after: null, reason: 'empty' });
   });
   it('does nothing when every option is off', () => {
-    const r = cleanSubtitles(doc('dirty.srt'), { removeTags: false, extraSpaces: false, removeEmpty: false, removeDuplicates: false, renumber: false });
+    const r = cleanSubtitles(doc('dirty.srt'), { collapseRolling: false, removeTags: false, extraSpaces: false, removeEmpty: false, removeDuplicates: false, renumber: false });
     expect(r.changes).toHaveLength(0);
     expect(serialize(r.doc, 'srt', { renumber: false })).toContain('\n10\n');
   });
@@ -146,7 +146,7 @@ describe('batch pipeline', () => {
   it('shifts, cleans, renumbers and converts to VTT', () => {
     const r = processFile(
       { name: 'dirty.srt', bytes: fixtureBytes('dirty.srt') },
-      { kind: 'batch', format: 'vtt', shiftMs: 1000, clean: { removeTags: true, extraSpaces: true, removeEmpty: true, removeDuplicates: false }, renumber: true },
+      { kind: 'batch', format: 'vtt', shiftMs: 1000, clean: { collapseRolling: true, removeTags: true, extraSpaces: true, removeEmpty: true, removeDuplicates: false }, renumber: true },
     );
     expect(r.ok).toBe(true);
     expect(r.outName).toBe('dirty.vtt');

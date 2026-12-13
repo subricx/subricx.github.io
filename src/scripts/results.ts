@@ -55,9 +55,15 @@ export function warningsOf(r: FileResult): { status: Status; text: string }[] {
 }
 
 export function unsupportedNotes(r: FileResult): HTMLElement | null {
-  if (!r.notes.length) return null;
+  const rolling = r.notes.find((n) => n.code === 'note.rolling');
+  const rest = r.notes.filter((n) => n.code !== 'note.rolling');
   const sep = t('list.and');
-  return infoPanel(t('note.unsupported', { format: (r.outFormat ?? 'srt').toUpperCase() }), t('note.removed', { list: r.notes.map((n) => msgText(n)).join(sep) }));
+  const panels: HTMLElement[] = [];
+  // YouTube repeats are a fix we made, not something the target format lacks: say so on its own.
+  if (rolling) panels.push(infoPanel(t('note.rollingTitle'), msgText(rolling)));
+  if (rest.length) panels.push(infoPanel(t('note.unsupported', { format: (r.outFormat ?? 'srt').toUpperCase() }), t('note.removed', { list: rest.map((n) => msgText(n)).join(sep) })));
+  if (!panels.length) return null;
+  return panels.length === 1 ? panels[0] : h('div', { class: 'panel-stack' }, ...panels);
 }
 
 export function actionsBar(primary: HTMLButtonElement | null, secondary: HTMLButtonElement[]): HTMLElement {
@@ -143,7 +149,10 @@ export function resultsTable(names: string[]): ResultsTable {
         const notes: string[] = [];
         if (r.error) notes.push(r.error.code === 'err.mismatch' ? t(`err.mismatch.${r.error.params?.detected}`) : msgText(r.error));
         notes.push(...r.warnings.map(msgText));
-        if (r.ok && r.notes.length) notes.push(t('note.removed', { list: r.notes.map(msgText).join(t('list.and')) }));
+        const roll = r.notes.find((n) => n.code === 'note.rolling');
+        const rest = r.notes.filter((n) => n.code !== 'note.rolling');
+        if (r.ok && roll) notes.push(t('note.rollingTitle'));
+        if (r.ok && rest.length) notes.push(t('note.removed', { list: rest.map(msgText).join(t('list.and')) }));
         (tr.children[3] as HTMLElement).textContent = notes.join(' ');
       }
       const dl = tr.children[4] as HTMLElement;

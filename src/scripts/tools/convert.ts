@@ -92,13 +92,14 @@ function renderSingle(r: FileResult) {
       { label: t('m.cues'), value: r.cueCount },
       { label: t('m.warnings'), value: warn.length },
     ], sub),
+    // Download sits right under the numbers so it is on screen without scrolling on desktop too.
+    actionsBar(dl, [copy, again]),
     messages(warn) ?? document.createTextNode(''),
     unsupportedNotes(r) ?? document.createTextNode(''),
     tabs([
       { id: 'output', label: t('pv.output'), render: () => codeView(r.output!) },
       { id: 'original', label: t('pv.original'), render: () => codeView(r.original!) },
     ]),
-    actionsBar(dl, [copy, again]),
   );
   ws.setSticky(dl);
   announce(head);
@@ -168,8 +169,8 @@ function renderMultiDone(results: (FileResult | null)[], tableEl: HTMLElement, c
       { label: t('m.done'), value: ok.length },
       { label: t('m.failed'), value: failed },
     ]),
-    tableEl,
     actionsBar(zip, [again]),
+    tableEl,
   );
   ws.setSticky(ok.length ? zip : null);
   announce(head);

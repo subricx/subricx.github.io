@@ -42,7 +42,7 @@ button { cursor: pointer; }
 }
 .icon-btn:hover { background: var(--fill); }
 .icon-btn:active { background: var(--fill-hover); }
-.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; padding: 6px 4px; border-radius: 8px; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; color: var(--text); font-weight: 700; font-size: 20px; letter-spacing: -0.02em; padding: 6px 4px; border-radius: 8px; }
 .brand:hover { text-decoration: none; }
 .appbar-end { margin-left: auto; display: flex; align-items: center; gap: 4px; }
 .lang-switch {
@@ -200,7 +200,7 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 @media (max-width: 639.98px) {
   .btn { --h: 44px; font-size: 15px; }
   .btn-lg { --h: 48px; }
-  .btn-sm { --h: 40px; }
+  .btn-sm { --h: 44px; }
 }
 .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .btn-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
@@ -301,3 +301,6 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 /* Explanatory copy below each tool */
 .tool-about p + p { margin-top: 12px; }
 .tool-about a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Home hero buttons: same layout in every language (stacked on phones, side by side on wider screens). */
+@media (max-width: 639.98px) { .hero .btn-row { flex-direction: column; align-items: stretch; } .hero .btn-row .btn { flex: none; width: 100%; } }

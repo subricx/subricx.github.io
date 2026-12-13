@@ -5,6 +5,11 @@ export interface CleanOptions {
   extraSpaces: boolean;
   removeEmpty: boolean;
   removeDuplicates: boolean;
+  /**
+   * YouTube auto-captions ("rolling" captions): drop the line repeated from the previous cue and the
+   * ~10 ms bridge cues between them. Only acts when the file shows that pattern (see detectRolling).
+   */
+  collapseRolling: boolean;
   renumber: boolean;
 }
 
@@ -13,6 +18,7 @@ export const DEFAULT_CLEAN: CleanOptions = {
   extraSpaces: true,
   removeEmpty: true,
   removeDuplicates: false,
+  collapseRolling: true,
   renumber: true,
 };
 
@@ -21,6 +27,8 @@ export interface CleanCounts {
   spaces: number;
   empty: number;
   duplicates: number;
+  /** Repeated rolling lines and bridge cues removed. */
+  rolling: number;
   renumbered: number;
 }
 
@@ -30,7 +38,7 @@ export interface CueChange {
   before: string;
   /** null when the cue was removed. */
   after: string | null;
-  reason?: 'empty' | 'duplicate';
+  reason?: 'empty' | 'duplicate' | 'rolling';
 }
 
 export interface CleanResult {
@@ -75,14 +83,62 @@ export function normalizeSpaces(text: string): { text: string; count: number } {
 
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
+/** Visible lines of a cue: tags removed, blank lines dropped, spaces collapsed. */
+const visibleLines = (text: string) =>
+  stripTags(text).text.split('\n').map((l) => l.replace(/[ \t\u00a0]+/g, ' ').trim()).filter((l) => l !== '');
+
+/** Cues this short that only repeat what is on screen are YouTube's rolling "bridge" cues. */
+export const BRIDGE_MS = 50;
+
+/**
+ * True when the file looks like YouTube auto-captions: at least 3 cues, and in at least 30% of
+ * them, the first visible line repeats the previous cue's last line. Ordinary subtitles almost never
+ * do this, so the rolling clean-up is a no-op for them (and for repeated lyrics in separate cues).
+ */
+export function detectRolling(cues: Cue[]): boolean {
+  if (cues.length < 3) return false;
+  let hits = 0;
+  let prevLast = '';
+  for (const c of cues) {
+    const lines = visibleLines(c.text);
+    if (prevLast && lines.length && norm(lines[0]) === prevLast) hits++;
+    if (lines.length) prevLast = norm(lines[lines.length - 1]);
+  }
+  return hits >= 3 && hits / cues.length >= 0.3;
+}
+
 export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResult {
-  const counts: CleanCounts = { tags: 0, spaces: 0, empty: 0, duplicates: 0, renumbered: 0 };
+  const counts: CleanCounts = { tags: 0, spaces: 0, empty: 0, duplicates: 0, rolling: 0, renumbered: 0 };
   const changes: CueChange[] = [];
   const out: Cue[] = [];
   const outSrc: number[] = [];
+  const rolling = opts.collapseRolling && detectRolling(doc.cues);
+  /** Last visible line of the last cue kept (rolling mode). */
+  let shown = '';
 
   doc.cues.forEach((c, i) => {
     let text = c.text;
+    if (rolling) {
+      const lines = visibleLines(text);
+      if (lines.length === 0) {
+        // Leave it to removeEmpty.
+      } else if (c.end - c.start <= BRIDGE_MS && lines.every((l) => norm(l) === shown)) {
+        counts.rolling++;
+        changes.push({ index: i, before: c.text, after: null, reason: 'rolling' });
+        return;
+      } else {
+        // Drop the leading line that repeats what is already on screen; keep everything after it,
+        // even if it happens to read the same (a word said twice is real speech).
+        const raw = text.split('\n');
+        const first = raw.findIndex((l) => stripTags(l).text.trim() !== '');
+        if (lines.length > 1 && norm(lines[0]) === shown) {
+          raw.splice(0, first + 1);
+          text = raw.join('\n');
+          counts.rolling++;
+        }
+        shown = norm(lines[lines.length - 1]);
+      }
+    }
     if (opts.removeTags) {
       const r = stripTags(text, true);
       text = r.text;

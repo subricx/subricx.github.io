@@ -81,7 +81,7 @@ export interface SubtitleDoc {
 
 export interface DecodeResult {
   text: string;
-  encoding: 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1252';
+  encoding: 'utf-8' | 'utf-16le' | 'utf-16be' | 'windows-1252' | 'gb18030' | 'big5' | 'shift_jis';
   /** True when the bytes were not valid UTF-8/UTF-16 and a fallback was used. */
   fallback: boolean;
 }

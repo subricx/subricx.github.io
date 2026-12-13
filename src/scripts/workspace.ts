@@ -257,10 +257,19 @@ export class Workspace {
   focusResult() {
     const head = this.result.querySelector<HTMLElement>('[data-result-heading]');
     (head ?? this.result).focus({ preventScroll: false });
+    // Wide screens have no sticky download bar: when the result's main action is below the fold (the timing fixer
+    // keeps its settings above the result), bring the result heading to the top so the action is on screen.
+    const action = this.result.querySelector<HTMLElement>('.result-actions .btn-primary');
+    if (head && action && matchMedia('(min-width: 640px)').matches && action.getBoundingClientRect().bottom > innerHeight) {
+      head.scrollIntoView({ block: 'start' });
+    }
   }
 
   /** Mobile sticky action bar (above the tab bar). Mirrors a primary action. */
+  private stickyObs?: IntersectionObserver;
   setSticky(btn: HTMLButtonElement | null) {
+    this.stickyObs?.disconnect();
+    this.sticky.classList.remove('is-redundant');
     if (!btn) {
       this.sticky.hidden = true;
       this.sticky.replaceChildren();
@@ -273,6 +282,11 @@ export class Workspace {
     this.sticky.replaceChildren(clone);
     this.sticky.hidden = false;
     document.body.classList.add('has-sticky');
+    // Only one download button on screen: the bar steps aside while the in-page button is visible.
+    if ('IntersectionObserver' in window) {
+      this.stickyObs = new IntersectionObserver(([e]) => this.sticky.classList.toggle('is-redundant', e.isIntersecting), { rootMargin: '0px 0px -150px 0px' });
+      this.stickyObs.observe(btn);
+    }
   }
 
   touchCopy() {

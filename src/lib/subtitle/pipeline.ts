@@ -3,11 +3,11 @@ import { decodeBytes } from './encoding';
 import { detectFormat, looksLikeVtt, parseSubtitle } from './parse';
 import { convertDoc, outExt, serialize, type SrtStats } from './serialize';
 import { applyTiming, type TimingChanges, type TimingOptions } from './timing';
-import { cleanSubtitles, type CleanCounts, type CleanOptions } from './clean';
+import { cleanSubtitles, detectRolling, type CleanCounts, type CleanOptions } from './clean';
 import { convertedName, extOf, suffixedName } from './files';
 
 export type Operation =
-  | { kind: 'inspect' }
+  | { kind: 'inspect'; /** Merge YouTube rolling-caption repeats first, as the timing fixer will. */ collapseRolling?: boolean }
   | { kind: 'convert'; to: Format; /** Expected input format; other formats are refused with err.mismatch. */ from?: Format }
   | { kind: 'timing'; options: TimingOptions }
   | { kind: 'clean'; options: CleanOptions }
@@ -44,6 +44,37 @@ export interface FileResult {
   clean?: { counts: CleanCounts; changes: Array<{ index: number; before: string; after: string | null; reason?: string }> };
 }
 
+/** A valid timing line in the file's own format, shown in the "no subtitles found" message. */
+export const TIMESTAMP_EXAMPLE: Record<Format, string> = {
+  srt: '00:00:01,000 --> 00:00:03,000',
+  vtt: '00:00:01.000 --> 00:00:03.000',
+  sbv: '0:00:01.000,0:00:03.000',
+  ass: 'Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,…',
+};
+
+function formatFromExt(ext: string): Format {
+  return ext === 'vtt' ? 'vtt' : ext === 'sbv' ? 'sbv' : ext === 'ass' || ext === 'ssa' ? 'ass' : 'srt';
+}
+
+/** YouTube auto-captions repeat every line once (rolling captions); merge them when the file shows that pattern. */
+function collapseYouTubeRolling(doc: SubtitleDoc, res: FileResult): SubtitleDoc {
+  if (!detectRolling(doc.cues)) return doc;
+  const c = cleanSubtitles(doc, { collapseRolling: true, removeTags: false, extraSpaces: false, removeEmpty: true, removeDuplicates: false, renumber: true });
+  res.notes.push({ code: 'note.rolling', params: { count: c.counts.rolling } });
+  // Word-timing tags (<00:00:01.168><c> word</c>) belong to the repeats just merged and would go stale
+  // after a shift; the " " line YouTube puts before each cue is padding. Drop both, keep the words.
+  const cues = c.doc.cues.map((q) => ({
+    ...q,
+    text: q.text
+      .replace(/<\d{1,2}:\d{2}(?::\d{2})?\.\d{3}>/g, '')
+      .replace(/<\/?c(?:\.[\w.-]+)?>/g, '')
+      .split('\n')
+      .filter((l) => l.trim() !== '')
+      .join('\n'),
+  }));
+  return { ...c.doc, cues };
+}
+
 export function skippedWarning(skipped: ParseIssue[]): Msg | null {
   if (!skipped.length) return null;
   const shown = skipped.slice(0, 5).map((s) => s.line).join(', ');
@@ -63,7 +94,7 @@ export function processFile(input: FileInput, op: Operation): FileResult {
     return res;
   }
   if (/\u0000/.test(dec.text)) {
-    res.error = { code: 'err.nocues', params: { line: 1 }, line: 1, snippet: '' };
+    res.error = { code: 'err.nocues', params: { line: 1, example: TIMESTAMP_EXAMPLE[formatFromExt(extOf(input.name))] }, line: 1, snippet: '' };
     return res;
   }
   res.original = dec.text;
@@ -83,7 +114,7 @@ export function processFile(input: FileInput, op: Operation): FileResult {
 
   const parsed = parseSubtitle(dec.text, { fileName: input.name });
   if (parsed.fatal) {
-    res.error = { code: 'err.nocues', params: { line: parsed.fatal.line }, line: parsed.fatal.line, snippet: parsed.fatal.snippet };
+    res.error = { code: 'err.nocues', params: { line: parsed.fatal.line, example: TIMESTAMP_EXAMPLE[parsed.doc.format] }, line: parsed.fatal.line, snippet: parsed.fatal.snippet };
     res.inFormat = parsed.doc.format;
     return res;
   }
@@ -96,21 +127,27 @@ export function processFile(input: FileInput, op: Operation): FileResult {
 
   switch (op.kind) {
     case 'inspect':
-      res.cueCount = doc.cues.length;
+      if (op.collapseRolling) res.doc = collapseYouTubeRolling(doc, res);
+      res.cueCount = res.doc!.cues.length;
       break;
     case 'convert': {
       res.outFormat = op.to;
-      const r = convertDoc(doc, op.to);
+      // YouTube auto-captions repeat every line once (rolling captions). Converting them as-is doubles every
+      // sentence, so collapse that pattern first — only when the file shows it (detectRolling).
+      const src = collapseYouTubeRolling(doc, res);
+      const r = convertDoc(src, op.to);
       res.output = r.text;
       res.srtStats = r.srtStats;
       res.notes.push(...r.notes);
-      res.outDoc = doc;
+      res.outDoc = src;
       res.outName = convertedName(input.name, outExt(doc, op.to));
-      res.cueCount = doc.cues.length;
+      res.cueCount = src.cues.length;
       break;
     }
     case 'timing': {
-      const r = applyTiming(doc, op.options);
+      // Rolling captions overlap by design and carry 10 ms bridge cues; fixing their timing as-is would
+      // stretch every repeat. Merge them first, as the converters do.
+      const r = applyTiming(collapseYouTubeRolling(doc, res), op.options);
       res.outDoc = r.doc;
       res.outFormat = doc.format;
       res.output = serialize(r.doc, doc.format, { renumber: true });

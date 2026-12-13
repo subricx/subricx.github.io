@@ -2,7 +2,7 @@
 import type { SubtitleDoc } from '../../lib/subtitle/types';
 import type { FileResult } from '../../lib/subtitle/pipeline';
 import { checkLines, formatReport, DEFAULT_LIMITS, type LineLimits } from '../../lib/subtitle/lines';
-import { formatTime } from '../../lib/subtitle/time';
+import { formatTimeFor } from '../../lib/subtitle/time';
 import { Workspace } from '../workspace';
 import { runFiles } from '../runner';
 import { announce, button, copyText, debounce, h, icon, nextFrame, t, toast } from '../ui';
@@ -115,7 +115,7 @@ function render(focus: boolean) {
       const msg = is.kind === 'chars' ? t('lc.issueChars', { line: is.lineNo ?? 1, len: is.length, max: is.limit }) : t('lc.issueLines', { len: is.length, max: is.limit });
       return h('li', { class: 'issue' },
         h('span', { class: 'status-ic st-error' }, icon('error', 18)),
-        h('span', { class: 'issue-where mono' }, `#${is.cue + 1} · ${formatTime(c.start)}`),
+        h('span', { class: 'issue-where mono' }, `#${is.cue + 1} · ${formatTimeFor(c.start, doc!.format)}`),
         h('span', { class: 'issue-msg' }, msg),
         h('button', { type: 'button', class: 'btn btn-text btn-sm', onclick: () => view.reveal(is.cue) }, t('act.showInPreview')));
     }));
@@ -140,10 +140,10 @@ function render(focus: boolean) {
       { label: t('m.linesOver'), value: report.linesOver },
       { label: t('m.cuesOverLines'), value: report.cuesOverLines },
     ]),
+    actionsBar(copy, [again]),
     messages(warningsOf(inspected)) ?? '',
     issues.length ? issueList : '',
     h('div', { class: 'preview' }, view.el),
-    actionsBar(copy, [again]),
   );
   ws.setSticky(copy);
   announce(headline);

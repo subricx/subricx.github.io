@@ -68,6 +68,14 @@ export function parseSubtitle(input: string, opts: ParseOptions = {}): ParseResu
   const n = lines.length;
   const isBlank = (k: number) => k >= n || lines[k].trim() === '';
   const isTimingAt = (k: number) => k < n && lines[k].includes('-->') && matchTiming(lines[k]) !== null;
+  /**
+   * WebVTT ends a cue only at an empty line; a line of spaces is cue text. YouTube auto-captions
+   * start each cue with a " " line, so treating it as blank lost the first sentence of every file.
+   * Keep such a line when real text follows that is not the start of the next cue.
+   */
+  const keepsSpaceLine = (k: number) =>
+    format === 'vtt' && k + 1 < n && lines[k] !== '' && lines[k].trim() === '' &&
+    lines[k + 1].trim() !== '' && !isTimingAt(k + 1) && !isTimingAt(k + 2);
 
   // WEBVTT header (and any header lines up to the first blank line)
   if (n > 0 && /^WEBVTT(?:[ \t]|$)/.test(lines[0])) {
@@ -77,7 +85,8 @@ export function parseSubtitle(input: string, opts: ParseOptions = {}): ParseResu
       h.push(lines[i]);
       i++;
     }
-    header = h.filter((x, idx) => idx > 0 || x).join('\n');
+    // Keep an empty first entry so "WEBVTT\nKind: captions" is written back on two lines, not as "WEBVTT Kind: captions".
+    header = h.length === 1 ? h[0] : h.join('\n');
   }
 
   const skipBlock = (start: number, reason: string) => {
@@ -132,7 +141,7 @@ export function parseSubtitle(input: string, opts: ParseOptions = {}): ParseResu
     }
     const textLines: string[] = [];
     let k = tLine + 1;
-    while (k < n && !isBlank(k)) {
+    while (k < n && (!isBlank(k) || keepsSpaceLine(k))) {
       // Missing blank line: the next cue starts here.
       if (isTimingAt(k)) break;
       if (isTimingAt(k + 1) && /^\d+$/.test(lines[k].trim()) && textLines.length > 0) break;

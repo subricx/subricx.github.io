@@ -21,8 +21,9 @@ let failed = 0;
 const failures = [];
 
 async function clickPrimary(page, selector) {
-  // On mobile the sticky bar mirrors the primary action; use it when visible.
-  const sticky = page.locator('[data-sticky]:not([hidden]) button');
+  // On mobile the sticky bar mirrors the primary action; it steps aside while the in-page button is on screen.
+  await page.waitForTimeout(400); // let the bar's visibility settle (IntersectionObserver + transition)
+  const sticky = page.locator('[data-sticky]:not([hidden]):not(.is-redundant) button');
   if (await sticky.count() && await sticky.first().isVisible()) return sticky.first().click();
   return page.locator(selector).first().click();
 }
@@ -227,6 +228,84 @@ for (const size of sizes) {
         failures.push(`${label}: ${e.message}`);
         console.log('FAIL', label, e.message);
       }
+      await page.close();
+    }
+    // YouTube auto-captions through the Cleaner with default options → one line per cue, first sentence kept
+    {
+      const page = await ctx.newPage();
+      const label = `${size.tag} ${lang || '/en'} /subtitle-cleaner/ (YouTube auto-captions)`;
+      try {
+        await page.goto(`${BASE}${lang}/subtitle-cleaner/`);
+        await page.setInputFiles('[data-input]', FX + 'youtube-rolling.vtt');
+        await page.locator('[data-options] [data-run]').click();
+        await page.waitForSelector('[data-result] [data-download-btn]');
+        await page.screenshot({ path: `${SCREENS}/${size.tag}-${lang ? 'zh' : 'en'}-cleaner-youtube-result.png`, fullPage: false });
+        const diffHead = await page.locator('[data-result] .diff-head span:nth-child(2)').first().textContent({ timeout: 3000 }).catch(() => null);
+        if (diffHead === null) throw new Error('no change list'); if (diffHead.trim() !== '00:00:00.400 → 00:00:03.090') throw new Error(`VTT change list time ${diffHead}`);
+        await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+          const out = buf.toString('utf8').replace(/\r\n/g, '\n');
+          if (name !== 'youtube-rolling.cleaned.vtt') throw new Error(`name ${name}`);
+          if (!out.startsWith('WEBVTT\nKind: captions\n')) throw new Error('header');
+          if (!out.includes('00:00:00.400 --> 00:00:03.090 align:start position:0%\nhi everyone, welcome back to the channel\n')) throw new Error('first sentence missing');
+          if (/<c>|<\d\d:\d\d/.test(out)) throw new Error('timing tags left');
+          if ((out.match(/-->/g) || []).length !== 12) throw new Error(`cue count ${(out.match(/-->/g) || []).length}`);
+        });
+        passed++;
+        console.log('PASS', label);
+      } catch (e) {
+        failed++;
+        failures.push(`${label}: ${e.message}`);
+        console.log('FAIL', label, e.message);
+      }
+      await page.close();
+    }
+    // YouTube auto-captions in the timing fixer → repeats merged first (12 cues), info panel shown, shift downloads clean VTT
+    {
+      const page = await ctx.newPage();
+      const label = `${size.tag} ${lang || '/en'} /subtitle-timing-fixer/ (YouTube auto-captions)`;
+      try {
+        await page.goto(`${BASE}${lang}/subtitle-timing-fixer/`);
+        await page.setInputFiles('[data-input]', FX + 'youtube-rolling.vtt');
+        await page.waitForSelector('.diag .metric-value');
+        const info = (await page.locator('[data-options] .panel-info strong').first().textContent()) || '';
+        if (!(lang ? /YouTube/.test(info) && /重复/.test(info) : /YouTube auto-caption repeats/.test(info))) throw new Error(`info panel "${info}"`);
+        const overlaps = await page.locator('.diag .metric-value').first().textContent();
+        if (overlaps?.trim() !== '0') throw new Error(`overlaps after merge ${overlaps}`);
+        passed++; console.log('PASS', label);
+      } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+      await page.close();
+    }
+    // Desktop: after the run, the result's main action (download / copy report) is on screen without scrolling.
+    if (size.tag === 'desktop') {
+      for (const [tool, file, run] of [['srt-to-vtt', 'basic.srt'], ['vtt-to-srt', 'lesson.vtt'], ['subtitle-timing-fixer', 'overlaps.srt', '[data-options] .options-actions .btn-primary'], ['subtitle-cleaner', 'dirty.srt', '[data-options] [data-run]'], ['subtitle-line-checker', 'long-lines.srt']]) {
+        const label = `${size.tag} ${lang || '/en'} /${tool}/ result action above the fold`;
+        const page = await ctx.newPage();
+        try {
+          await page.goto(`${BASE}${lang}/${tool}/`);
+          await page.setInputFiles('[data-input]', FX + file);
+          if (run) { await page.waitForTimeout(400); await page.locator(run).first().click(); }
+          await page.waitForSelector('[data-result] .result-actions .btn-primary');
+          await page.waitForTimeout(300);
+          const b = await page.evaluate(() => { const r = document.querySelector('[data-result] .result-actions .btn-primary').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
+          if (b.top < 0 || b.bottom > b.vh) throw new Error(`action at ${Math.round(b.top)}–${Math.round(b.bottom)} of ${b.vh}`);
+          passed++; console.log('PASS', label);
+        } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+        await page.close();
+      }
+    }
+    // Missing URL: GitHub Pages serves the root 404.html; under /zh/ it must show the Chinese page.
+    {
+      const label = `${size.tag} ${lang || '/en'} 404`;
+      const page = await ctx.newPage();
+      try {
+        const res = await page.goto(`${BASE}${lang}/no-such-page-xyz/`);
+        if (res.status() !== 404) throw new Error(`status ${res.status()}`);
+        await page.waitForFunction((zh) => document.documentElement.lang === (zh ? 'zh-Hans' : 'en') && getComputedStyle(document.documentElement).visibility !== 'hidden', !!lang, { timeout: 5000 });
+        const r = await page.evaluate(() => ({ h1: document.querySelector('h1')?.textContent?.trim(), tab: document.querySelector('.tabbar .tab span')?.textContent?.trim(), home: document.querySelector('.notfound .btn-primary')?.getAttribute('href') }));
+        const want = lang ? { h1: '页面不存在', tab: '首页', home: '/zh/' } : { h1: 'Page not found', tab: 'Home', home: '/' };
+        for (const k of Object.keys(want)) if (r[k] !== want[k]) throw new Error(`${k}: ${r[k]} ≠ ${want[k]}`);
+        passed++; console.log('PASS', label);
+      } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
       await page.close();
     }
     // Static screenshots: home + one tool page (idle)

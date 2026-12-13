@@ -13,7 +13,7 @@ const root = document.querySelector<HTMLElement>('[data-workspace]')!;
 const optionsEl = root.querySelector<HTMLElement>('[data-options]')!;
 const dialog = document.querySelector<HTMLDialogElement>('[data-modal="batch"]')!;
 const $ = <T extends HTMLElement>(id: string) => dialog.querySelector<T>(`#${id}`)!;
-const CLEAN_KEYS = ['removeTags', 'extraSpaces', 'removeEmpty', 'removeDuplicates'] as const;
+const CLEAN_KEYS = ['collapseRolling', 'removeTags', 'extraSpaces', 'removeEmpty', 'removeDuplicates'] as const;
 type CleanKey = (typeof CLEAN_KEYS)[number];
 
 interface Settings {
@@ -25,7 +25,7 @@ interface Settings {
 let settings: Settings = {
   format: 'keep',
   shift: { on: false, dir: 1, amount: '1.5' },
-  clean: { on: true, removeTags: true, extraSpaces: true, removeEmpty: true, removeDuplicates: false },
+  clean: { on: true, collapseRolling: true, removeTags: true, extraSpaces: true, removeEmpty: true, removeDuplicates: false },
   renumber: true,
 };
 let abort: AbortController | null = null;
@@ -54,7 +54,7 @@ function pipelineSentence(s: Settings): string {
   const ms = shiftMs(s);
   if (ms) parts.push(t('bp.s.shift', { amount: `${ms > 0 ? '+' : '−'}${Math.abs(ms) / 1000} s` }));
   if (s.clean.on) {
-    const list = CLEAN_KEYS.filter((k) => s.clean[k]).map((k) => t(`bp.s.${k === 'removeTags' ? 'tags' : k === 'extraSpaces' ? 'spaces' : k === 'removeEmpty' ? 'empty' : 'duplicates'}`));
+    const list = CLEAN_KEYS.filter((k) => s.clean[k]).map((k) => t(`bp.s.${k === 'collapseRolling' ? 'rolling' : k === 'removeTags' ? 'tags' : k === 'extraSpaces' ? 'spaces' : k === 'removeEmpty' ? 'empty' : 'duplicates'}`));
     if (list.length) {
       const joined = list.length > 1 ? `${list.slice(0, -1).join(t('list.and'))} ${t('bp.s.and')} ${list[list.length - 1]}` : list[0];
       parts.push(t('bp.s.clean', { list: document.documentElement.lang.startsWith('zh') ? joined.replace(/ /g, '') : ` ${joined}`.replace(/^ /, '') }));
@@ -90,7 +90,7 @@ function toOp(s: Settings): Operation {
     kind: 'batch',
     format: s.format,
     shiftMs: shiftMs(s),
-    clean: s.clean.on ? { removeTags: s.clean.removeTags, extraSpaces: s.clean.extraSpaces, removeEmpty: s.clean.removeEmpty, removeDuplicates: s.clean.removeDuplicates } : null,
+    clean: s.clean.on ? { collapseRolling: s.clean.collapseRolling, removeTags: s.clean.removeTags, extraSpaces: s.clean.extraSpaces, removeEmpty: s.clean.removeEmpty, removeDuplicates: s.clean.removeDuplicates } : null,
     renumber: s.renumber,
   };
 }
@@ -153,8 +153,8 @@ async function processAll(btn: HTMLButtonElement) {
       { label: t('m.done'), value: ok.length },
       { label: t('m.failed'), value: failed },
     ], pipelineSentence(settings)),
-    table.el,
     actionsBar(zip, [button({ label: t('act.startOver'), variant: 'tonal', icon: 'refresh', onClick: () => ws.clear() })]),
+    table.el,
   );
   ws.setSticky(ok.length ? zip : null);
   announce(head);

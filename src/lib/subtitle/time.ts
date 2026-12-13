@@ -70,3 +70,8 @@ export function formatSeconds(ms: number): string {
   const v = Math.round(ms) / 1000;
   return `${Number.isInteger(v) ? v : v.toFixed(3).replace(/0+$/, '')} s`;
 }
+
+/** Timestamp in the notation of the file it came from: comma for SRT, dot for everything else. */
+export function formatTimeFor(ms: number, format: string): string {
+  return formatTime(ms, format === 'srt' ? ',' : '.');
+}

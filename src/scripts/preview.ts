@@ -1,6 +1,6 @@
 /** Preview: tabs, code view with line numbers, timing table, cue diff, line-length view. */
 import type { SubtitleDoc } from '../lib/subtitle/types';
-import { formatTime, formatSeconds } from '../lib/subtitle/time';
+import { formatTime, formatTimeFor, formatSeconds } from '../lib/subtitle/time';
 import type { LineLimits, LineReport } from '../lib/subtitle/lines';
 import { button, h, num, t } from './ui';
 
@@ -141,9 +141,10 @@ export function toggle(label: string, on: boolean, onChange: (v: boolean) => voi
 export function diffView(
   original: SubtitleDoc,
   changes: Array<{ index: number; before: string; after: string | null; reason?: string }>,
+  initial = CUE_LIMIT,
 ): HTMLElement {
   let changedOnly = true;
-  let limit = CUE_LIMIT;
+  let limit = initial;
   const byIndex = new Map(changes.map((c) => [c.index, c]));
   const list = h('ol', { class: 'diff-list' });
   const empty = h('p', { class: 'empty-note' }, t('pv.noChanges'));
@@ -153,18 +154,18 @@ export function diffView(
     const items = idx.slice(0, limit).map((i) => {
       const c = original.cues[i];
       const ch = byIndex.get(i);
-      const head = h('div', { class: 'diff-head mono' }, h('span', {}, `#${i + 1}`), h('span', {}, `${formatTime(c.start)} → ${formatTime(c.end)}`));
+      const head = h('div', { class: 'diff-head mono' }, h('span', {}, `#${i + 1}`), h('span', {}, `${formatTimeFor(c.start, original.format)} → ${formatTimeFor(c.end, original.format)}`));
       let body: HTMLElement;
       if (!ch) body = h('div', { class: 'diff-same' }, c.text);
       else if (ch.after === null)
-        body = h('div', {}, h('del', { class: 'diff-del' }, ch.before || ' '), h('div', { class: 'diff-reason' }, ch.reason === 'duplicate' ? t('pv.removedDup') : t('pv.removedEmpty')));
+        body = h('div', {}, h('del', { class: 'diff-del' }, ch.before || ' '), h('div', { class: 'diff-reason' }, ch.reason === 'duplicate' ? t('pv.removedDup') : ch.reason === 'rolling' ? t('pv.removedRolling') : t('pv.removedEmpty')));
       else body = h('div', {}, h('del', { class: 'diff-del' }, ch.before), h('ins', { class: 'diff-add' }, ch.after));
       return h('li', { class: `diff-item${ch ? ' is-changed' : ''}` }, head, body);
     });
     list.replaceChildren(...items);
     empty.hidden = idx.length > 0;
     moreWrap.replaceChildren();
-    if (idx.length > limit) moreWrap.append(button({ label: t('pv.showAllCues', { count: num(idx.length) as unknown as number }), variant: 'text', onClick: () => { limit = Infinity; draw(); } }));
+    if (idx.length > limit) moreWrap.append(button({ label: t('pv.showAllCues', { count: num(idx.length) as unknown as number }), variant: 'text', onClick: () => { limit = limit < CUE_LIMIT ? CUE_LIMIT : Infinity; draw(); } }));
   };
   draw();
   return h('div', { class: 'diff' }, toggle(t('pv.changedOnly'), true, (v) => { changedOnly = v; draw(); }), h('div', { class: 'scroll-y' }, list, empty), moreWrap);
@@ -192,7 +193,7 @@ export function lineView(doc: SubtitleDoc, report: LineReport, limits: LineLimit
             h('span', { class: 'cue-line-len mono', 'aria-label': t('pv.lineChars', { line: k + 1, len: chars.length }) }, String(chars.length)));
         });
         return h('li', { class: `cue${bad.has(i) ? ' has-issue' : ''}`, id: `cue-${i}`, tabindex: -1 },
-          h('div', { class: 'diff-head mono' }, h('span', {}, `#${i + 1}`), h('span', {}, `${formatTime(c.start)} → ${formatTime(c.end)}`)), ...lines);
+          h('div', { class: 'diff-head mono' }, h('span', {}, `#${i + 1}`), h('span', {}, `${formatTimeFor(c.start, doc.format)} → ${formatTimeFor(c.end, doc.format)}`)), ...lines);
       }),
     );
     empty.hidden = idx.length > 0;

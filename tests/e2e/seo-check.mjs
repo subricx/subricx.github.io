@@ -73,9 +73,9 @@ for (const f of files) {
     if (d['@type'] === 'BreadcrumbList') for (const it of d.itemListElement) check(`${L} breadcrumb name visible`, text.includes(it.name), it.name);
   }
   const noindex = /<meta name="robots" content="noindex"/.test(html);
-  if (url === '/404.html') {
-    check('404 is noindex', noindex);
-    check('404 has no canonical', !/rel="canonical"/.test(html));
+  if (url === '/404.html' || url === '/zh/404/') {
+    check(`${L} 404 is noindex`, noindex);
+    check(`${L} 404 has no canonical`, !/rel="canonical"/.test(html));
     continue;
   }
   check(`${L} indexable (no noindex)`, !noindex);

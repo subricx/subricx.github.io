@@ -2,11 +2,11 @@
 import type { SubtitleDoc } from '../../lib/subtitle/types';
 import type { FileResult } from '../../lib/subtitle/pipeline';
 import { diagnoseTiming, DEFAULT_GAP_MS, DEFAULT_MAX_MS, DEFAULT_MIN_MS, type TimingChanges, type TimingOptions } from '../../lib/subtitle/timing';
-import { formatTime, parseOffset } from '../../lib/subtitle/time';
+import { formatTimeFor, parseOffset } from '../../lib/subtitle/time';
 import { Workspace } from '../workspace';
 import { runFiles } from '../runner';
 import { announce, button, copyText, downloadFile, h, icon, nextFrame, num, setLoading, t, toast } from '../ui';
-import { actionsBar, errorPanel, messages, optionsChangedBanner, skeleton, summary, warningsOf, type Status } from '../results';
+import { actionsBar, errorPanel, messages, optionsChangedBanner, skeleton, summary, unsupportedNotes, warningsOf, type Status } from '../results';
 import { codeView, tabs, timingTable } from '../preview';
 import { SettingsModal, setFieldError } from '../modal';
 
@@ -69,7 +69,7 @@ async function inspect(file: File) {
   optionsEl.hidden = false;
   optionsEl.replaceChildren(skeleton(2));
   await nextFrame();
-  const [r] = await runFiles([file], { kind: 'inspect' });
+  const [r] = await runFiles([file], { kind: 'inspect', collapseRolling: true });
   stop();
   ws.setBusy(false);
   if (id !== runId || !r) return;
@@ -123,6 +123,7 @@ function renderOptions(r: FileResult | null = inspected) {
       h('div', { class: 'diag-head' }, h('h2', { class: 'block-title', id: 'set-title' }, t('tf.settingsTitle'))), list,
       anyOn ? null : h('p', { class: 'field-help' }, t('tf.summary.none'))),
     r ? messages(warningsOf(r)) ?? '' : '',
+    r ? unsupportedNotes(r) ?? '' : '',
     h('div', { class: 'btn-row options-actions' }, apply, edit),
   );
   optionsEl.hidden = false;
@@ -184,13 +185,14 @@ function renderResult(r: FileResult) {
       { label: t('m.changes'), value: changedCues },
       { label: t('m.warnings'), value: warn.length + (tm.changes.overlapsUnfixable ? 1 : 0) },
     ]),
+    actionsBar(dl, [copy, again]),
     messages([...warn, ...items]) ?? '',
+    unsupportedNotes(r) ?? '',
     tabs([
       { id: 'output', label: t('pv.output'), render: () => timingTable(r.outDoc!, tm.changed, false) },
       { id: 'changes', label: t('pv.changes'), render: () => timingTable(r.outDoc!, tm.changed, true) },
       { id: 'original', label: t('pv.original'), render: () => codeView(r.original!) },
     ]),
-    actionsBar(dl, [copy, again]),
   );
   ws.setSticky(dl);
   announce(headline);
@@ -218,7 +220,7 @@ function updateShiftPreview() {
   }
   const c = doc.cues[0];
   const delta = Math.abs(ms) * dir * (ms < 0 ? -1 : 1);
-  p.textContent = t('tf.firstCue', { before: formatTime(c.start), after: formatTime(Math.max(0, c.start + delta)) });
+  p.textContent = t('tf.firstCue', { before: formatTimeFor(c.start, doc.format), after: formatTimeFor(Math.max(0, c.start + delta), doc.format) });
   p.hidden = false;
 }
 

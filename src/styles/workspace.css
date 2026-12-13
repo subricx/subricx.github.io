@@ -127,12 +127,18 @@ input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 .tip-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--text); padding: 0; }
 .tip-btn:hover { background: var(--fill); }
 .tip-bubble {
-  position: absolute; z-index: 30; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); width: max-content; max-width: 260px;
+  position: absolute; z-index: 30; left: -8px; bottom: calc(100% + 4px); width: max-content; max-width: min(260px, calc(100vw - 32px));
   background: #606060; color: #fff; font-size: 12px; line-height: 16px; font-weight: 400; padding: 6px 8px; border-radius: 4px;
   opacity: 0; pointer-events: none; transition: opacity var(--t);
 }
 .tip:hover .tip-bubble, .tip-btn:focus-visible + .tip-bubble { opacity: 1; }
-@media (max-width: 639.98px) { .tip-bubble { left: auto; right: -8px; transform: none; max-width: 70vw; } }
+/* Info icons sit right after a left-aligned label, so the bubble opens to the right and never leaves the screen. */
+@media (max-width: 639.98px) {
+  /* Phones: anchor the bubble to the whole label row instead of the icon, so long text wraps inside the screen. */
+  :has(> .tip) { position: relative; }
+  .tip { position: static; }
+  .tip-bubble { left: 0; right: 0; width: auto; max-width: none; }
+}
 
 /* Modal (Studio settings) */
 .modal { border: 0; padding: 0; border-radius: var(--r-card); width: min(860px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 48px)); background: var(--surface); color: var(--text); overflow: hidden; }
@@ -365,3 +371,130 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
 
 /* Heading text sits next to its info tip, outside the heading, so the tip text stays out of the outline. */
 .block-title > .head-text, .opt-head > .head-text { font: inherit; margin: 0; }
+
+/* ---------- Visual hierarchy (2026-12) ----------
+   1. Options are toggles: outlined when off, tinted with the accent when on.
+   2. One primary action at a time: before a result the Run button is primary; once a result with a
+      download is on screen (and the options have not changed since), Run drops to a secondary style. */
+.chip-radio span, .chip-check-ui {
+  background: var(--surface); border: 1px solid var(--border-strong); color: var(--text);
+  white-space: normal; text-align: left; line-height: 18px; padding-top: 6px; padding-bottom: 6px;
+}
+.chip-radio:hover span, .chip-check:hover .chip-check-ui { background: var(--fill); }
+.chip-radio input:checked + span, .chip-check input:checked + .chip-check-ui {
+  background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent);
+}
+.chip-radio:hover input:checked + span, .chip-check:hover input:checked + .chip-check-ui { background: #fbe4da; }
+.chip-check input:checked + .chip-check-ui::before { border-color: var(--accent); flex: none; }
+.chip-check input:not(:checked) + .chip-check-ui::before {
+  content: ""; width: 12px; height: 12px; border: 1.5px solid var(--text-disabled); border-radius: 3px; flex: none;
+}
+.chip-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ws:has(.ws-result:not([hidden]) [data-download-btn]):not(:has([data-stale] > *)) [data-run].btn-primary {
+  background: var(--surface); color: var(--text); border-color: var(--border-strong);
+}
+.ws:has(.ws-result:not([hidden]) [data-download-btn]):not(:has([data-stale] > *)) [data-run].btn-primary:hover { background: var(--fill); }
+
+/* Long file names: wrap to two lines instead of hiding the extension. */
+.file-name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 20px; }
+.file-row-actions { gap: 8px; }
+
+/* Buttons never overflow their row: long labels (file names, English copy) truncate. */
+.btn { max-width: 100%; }
+.btn .btn-label, .btn > span:not(.ic) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+.file-row-actions .btn { padding: 0 12px; }
+.ws-result > .result-actions, .ws-result > .op-list { margin-top: 16px; }
+
+/* Phone length: fold the Cleaner options into one summary line; desktop keeps them open with no summary. */
+.opts-fold > summary { list-style: none; }
+.opts-fold > summary::-webkit-details-marker { display: none; }
+@media (min-width: 640px) { .opts-fold > summary { display: none; } }
+@media (max-width: 639.98px) {
+  .opts-fold-sum { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 4px; cursor: pointer; color: var(--text-muted); font-size: 15px; }
+  .opts-fold-edit { color: var(--link); font-weight: 500; flex: none; }
+  .opts-fold[open] .opts-fold-edit { visibility: hidden; }
+  .opts-fold[open] .opts-fold-sum { display: none; }
+  .settings-card { padding: 12px 16px; }
+  .chip-checks { margin-top: 8px; }
+  /* Once a file is picked, the intro has done its job: drop the long description. */
+  .page:has([data-workspace] .file-row) .page-desc { display: none; }
+  .page:has([data-workspace] .file-row) .page-head { margin-bottom: 12px; }
+  .page-title { font-size: 24px; line-height: 32px; }
+  .breadcrumb ol { margin-bottom: 8px; }
+}
+@media (max-width: 639.98px) {
+  /* Three numbers fit on one row on a phone. */
+  .metrics:not(.metrics-4) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .metrics:not(.metrics-4) > .metric:nth-child(3):last-child { grid-column: auto; }
+  .metrics:not(.metrics-4) .metric { padding: 10px 12px; }
+  .metrics:not(.metrics-4) .metric-value { font-size: 22px; line-height: 28px; }
+  .metrics:not(.metrics-4) .metric-label { font-size: 12px; line-height: 16px; }
+  .opts-fold-sum { margin-top: 0; min-height: 44px; }
+  /* With a fresh result the download bar is the action; Run comes back when options change. */
+  .ws:has(.ws-result:not([hidden]) [data-download-btn]):not(:has([data-stale] > *)) .options-actions:has([data-run]) { display: none; }
+}
+
+/* ---------- Mobile: core task first (2026-12) ---------- */
+.paste-fold { margin-top: 0; }
+.paste-sum { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--link); font-weight: 500; cursor: pointer; list-style: none; }
+.paste-sum::-webkit-details-marker { display: none; }
+.paste-area { display: block; width: 100%; margin: 4px 0 8px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--r-fill); font-size: 13px; line-height: 18px; resize: vertical; background: var(--surface); }
+.paste-area:focus { outline: 2px solid var(--focus); outline-offset: 0; }
+.ws-options > * + * { margin-top: 12px; }
+.ops-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--link); font-weight: 500; }
+.ops-fold > .op-list { margin-top: 4px; }
+@media (max-width: 639.98px) {
+  .tool-page .page-desc { display: none; }
+  .tool-page .page-head { margin-bottom: 12px; }
+  .tool-page .privacy-line { margin-top: 4px; }
+  .tool-page .breadcrumb { display: none; }
+  .dropzone { min-height: 0; padding: 20px 16px; gap: 6px; }
+  .dropzone .dz-ill { display: none; }
+  .dz-title { font-size: 17px; line-height: 24px; }
+  .dz-body .dz-copy { display: none; }
+  .ws > * + * { margin-top: 12px; }
+}
+
+@media (max-width: 639.98px) {
+  .sticky-bar:not([hidden]) { transition: transform var(--t), opacity var(--t), visibility 0s; }
+  /* visibility (not just opacity) so the hidden copy is also gone for screen readers and taps. */
+  .sticky-bar.is-redundant { transform: translateY(100%); opacity: 0; visibility: hidden; transition: transform var(--t), opacity var(--t), visibility 0s var(--t); }
+}
+
+/* Cleaner options as settings rows with switches (YouTube Studio settings pattern): a switch reads as a setting, never as an action. */
+.opt-rows { display: grid; grid-template-columns: 1fr; margin-top: 4px; }
+.opt-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--border); cursor: pointer; font-size: 15px; line-height: 20px; }
+.opt-row:first-child { border-top: 0; }
+.opt-row-label { min-width: 0; }
+@media (min-width: 640px) { .opt-rows { grid-template-columns: 1fr 1fr; column-gap: 32px; } .opt-row:nth-child(2) { border-top: 0; } }
+
+/* Cleaner on wide screens: two columns like YouTube Studio editors — file and result on the left, settings + Clean on the right,
+   so the main action and Download are visible without scrolling. */
+@media (min-width: 960px) {
+  .ws-container:has(.ws[data-tool="subtitle-cleaner"]) { max-width: var(--content-max); }
+  .ws[data-tool="subtitle-cleaner"] { display: grid; grid-template-columns: minmax(0, 1fr) 360px; column-gap: 24px; align-items: start; }
+  .ws[data-tool="subtitle-cleaner"] > * { grid-column: 1 / -1; margin-top: 0; }
+  .ws[data-tool="subtitle-cleaner"] > .ws-upload { grid-column: 1; grid-row: 1; }
+  .ws[data-tool="subtitle-cleaner"] > .ws-options { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; position: sticky; top: 88px; }
+  /* Result sits right under the file in the left column, so Download is next to where the user is looking. */
+  .ws[data-tool="subtitle-cleaner"] > .ws-result:not([hidden]) { grid-column: 1; grid-row: 2; margin-top: 16px; }
+  .ws[data-tool="subtitle-cleaner"] .opt-rows { grid-template-columns: 1fr; }
+  .ws[data-tool="subtitle-cleaner"] .opt-row:nth-child(2) { border-top: 1px solid var(--border); }
+  .ws[data-tool="subtitle-cleaner"] .dropzone { min-height: 0; }
+}
+
+.panel-stack { display: grid; gap: 8px; }
+
+/* Touch targets: at least 44×44 px where a finger is the pointer. Small controls keep their look and get an
+   invisible hit area around them instead of growing. */
+@media (pointer: coarse) {
+  .tip-btn, .chip-link, .footer li a, .breadcrumb a { position: relative; }
+  .tip-btn::after, .chip-link::after, .footer li a::after, .breadcrumb a::after {
+    content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: max(100%, 44px); height: max(100%, 44px);
+  }
+}
+[data-result-heading] { scroll-margin-top: 80px; }
+.ws-result > .result-actions + * { margin-top: 16px; }

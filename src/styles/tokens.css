@@ -33,7 +33,12 @@
   --diff-add: #e6f4ea;
   --diff-del: #fbe9e7;
 
-  --brand: #c2502e; /* logo mark only */
+  --brand: #c2502e; /* logo mark */
+  /* Selected options (chips, radios): tint + accent border, never the solid primary fill,
+     so a chosen setting never looks like the main action. */
+  --accent: #b3431f;          /* brand, darkened for 4.5:1 text contrast on white and on --accent-bg */
+  --accent-bg: #fdf0eb;
+  --accent-border: #e3a58f;
 
   /* Type */
   --font: Roboto, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
