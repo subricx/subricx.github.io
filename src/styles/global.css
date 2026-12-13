@@ -84,7 +84,12 @@ body.rail-open .rail { width: var(--rail-w-open); }
 body.rail-open .rail-group, body.rail-open .rail-sep { display: block; }
 /* Desktop expanded rail: keep rows at 44px and scroll the rail instead of squeezing rows on short screens. */
 @media (min-width: 1024px) { body.rail-open .rail > * { flex: 0 0 auto; } }
-.rail-foot a { display: inline-block; font-size: 12px; color: var(--text-muted); padding: 8px 12px 8px 24px; }
+.rail-foot a { display: inline-block; font-size: 12px; color: var(--text-muted); padding: 8px 12px 8px 24px; border-radius: 10px; }
+/* Privacy / About are rail items too. On an expanded desktop rail they sit as rows like the items above, and the
+   current page gets the same highlight, so on a short screen (where the rail now scrolls them into view) they
+   read as "you are here". The phone/tablet drawer keeps its compact inline pair. */
+body.rail-open .rail-foot a { display: block; margin: 2px 12px; padding: 0 12px; line-height: 36px; }
+.rail-foot a[aria-current="page"] { background: var(--fill); color: var(--text); font-weight: 700; }
 
 .page { margin-left: var(--rail-w); padding-top: var(--appbar-h); min-height: 100vh; display: flex; flex-direction: column; }
 body.rail-open .page { margin-left: var(--rail-w-open); }

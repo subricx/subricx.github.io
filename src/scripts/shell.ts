@@ -1,4 +1,5 @@
 /** App shell: rail expand/collapse (desktop) and drawer (tablet/mobile). */
+import { revealCurrent } from './rail-reveal';
 const DESKTOP = window.matchMedia('(min-width: 1024px)');
 const body = document.body;
 const rail = document.getElementById('rail');
@@ -30,6 +31,9 @@ toggles.forEach((b) =>
       setExpanded(open);
       try { localStorage.setItem('subrick.rail', open ? 'open' : 'closed'); } catch { /* storage blocked: choice lasts this page only */ }
       b.setAttribute('aria-label', open ? b.dataset.labelClose ?? '' : b.dataset.labelOpen ?? '');
+      // Growing the rail (a remembered "closed" state at ≥1280, or any manual expand at 1024–1279) puts the
+      // current page's item in view again; the page itself stays put.
+      if (open) revealCurrent(rail);
     } else if (body.classList.contains('drawer-open')) closeDrawer();
     else openDrawer();
   }),
@@ -57,14 +61,4 @@ if (DESKTOP.matches && toggles[0]) {
   const open = body.classList.contains('rail-open');
   setExpanded(open);
   toggles[0].setAttribute('aria-label', (open ? toggles[0].dataset.labelClose : toggles[0].dataset.labelOpen) ?? '');
-}
-// Expanded desktop rail on a short screen: bring the current page's item into the rail's view.
-// Adjusts only the rail's own scrollTop, so the page itself never scrolls.
-if (DESKTOP.matches && rail && body.classList.contains('rail-open')) {
-  const cur = rail.querySelector<HTMLElement>('[aria-current="page"]');
-  if (cur) {
-    const r = cur.getBoundingClientRect();
-    const box = rail.getBoundingClientRect();
-    if (r.top < box.top || r.bottom > box.bottom) rail.scrollTop += r.top - box.top - (box.height - r.height) / 2;
-  }
 }

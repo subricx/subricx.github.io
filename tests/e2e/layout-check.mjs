@@ -11,7 +11,8 @@ const all = [...pages, ...pages.map((p) => `/zh${p}`), '/does-not-exist/'];
 const server = await serve(ROOT, PORT);
 const browser = await chromium.launch();
 let bad = 0;
-for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, true], [980, 1700, true], [1024, 768, false], [1280, 600, false], [1440, 900, false], [1920, 1080, false]]) {
+// 1279/1280 is the rail's breakpoint, and 1280×720/800 are the most common 13" laptop heights.
+for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, true], [980, 1700, true], [1024, 768, false], [1279, 900, false], [1280, 600, false], [1280, 720, false], [1280, 800, false], [1440, 900, false], [1920, 1080, false]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile && w < 700, hasTouch: mobile });
   const page = await ctx.newPage();
   const errs = [];
@@ -21,18 +22,59 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     const clipped = await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,.btn,.chip,.rail-item,.tab')].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible').map((el) => el.textContent.trim().slice(0, 30)));
     if (ov > 0 || clipped.length) { bad++; console.log('ISSUE', w, p, 'overflow', ov, clipped); }
+    const noCur = p === '/does-not-exist/';
     if (!mobile && w >= 1280) {
-      // Wide desktop: rail rows exist (an empty list fails), the current page's item is in the rail's view without scrolling the page, expanded rail rows keep 44px (the rail scrolls on short screens) and the footer column lines up with the content column.
+      // Wide desktop: the rail really is expanded (240px, every item labelled, toggle agrees), every page that has a
+      // current page marks it exactly once and it sits in the rail's view without scrolling the page, rows keep 44px
+      // (the rail scrolls on short screens), and the footer column lines up with the content column. An empty rail
+      // row list, a missing current item or a scrolled page all fail.
       const d = await page.evaluate(() => {
-        const rows = [...document.querySelectorAll('#rail .rail-item')].filter((a) => a.offsetParent).map((a) => a.getBoundingClientRect().height);
-        const m = (document.querySelector('#main .container, #main > *') || document.querySelector('#main')).getBoundingClientRect();
+        const railEl = document.querySelector('#rail');
+        const box = railEl.getBoundingClientRect();
+        const rows = [...railEl.querySelectorAll('.rail-item')].filter((a) => a.offsetParent).map((a) => a.getBoundingClientRect().height);
+        const labels = [...railEl.querySelectorAll('.rail-label')].filter((l) => l.offsetParent && getComputedStyle(l).opacity !== '0').length;
+        const curs = railEl.querySelectorAll('[aria-current="page"]');
+        const cur = curs[0]?.getBoundingClientRect();
+        const main = document.querySelector('#main');
+        const mr = main.getBoundingClientRect();
+        const mc = getComputedStyle(main);
         const f = document.querySelector('.footer-inner')?.getBoundingClientRect();
-        const rail = document.querySelector('#rail').getBoundingClientRect();
-        const cur = document.querySelector('#rail [aria-current="page"]')?.getBoundingClientRect();
-        const curVisible = !cur || (cur.top >= rail.top - 1 && cur.bottom <= rail.bottom + 1);
-        return { curVisible, scrollY: window.scrollY, rows: rows.length, minRow: rows.length ? Math.min(...rows) : 0, dl: f ? Math.abs(f.left - m.left) : 0, dr: f ? Math.abs(f.right - m.right) : 0 };
+        const footCur = railEl.querySelector('.rail-foot a[aria-current="page"]');
+        return {
+          railW: Math.round(box.width),
+          open: document.body.classList.contains('rail-open'),
+          expanded: document.querySelector('[data-menu-toggle]')?.getAttribute('aria-expanded'),
+          rows: rows.length,
+          minRow: rows.length ? Math.min(...rows) : 0,
+          labels,
+          curCount: curs.length,
+          curVisible: cur ? cur.top >= box.top - 1 && cur.bottom <= box.bottom + 1 : null,
+          footCur: footCur ? getComputedStyle(footCur).backgroundColor : null,
+          footCurWeight: footCur ? getComputedStyle(footCur).fontWeight : null,
+          scrollY: window.scrollY,
+          dl: f ? Math.abs(f.left - (mr.left + parseFloat(mc.paddingLeft))) : 999,
+          dr: f ? Math.abs(f.right - (mr.right - parseFloat(mc.paddingRight))) : 999,
+        };
       });
-      if (!d.curVisible || d.scrollY !== 0 || !d.rows || d.minRow < 44 || d.dl > 1 || d.dr > 1) { bad++; console.log('DESKNAV', w, p, d); }
+      const footUnmarked = d.footCur !== null && (d.footCur === 'rgba(0, 0, 0, 0)' || d.footCurWeight !== '700');
+      if (!d.open || d.expanded !== 'true' || d.railW !== 240 || d.rows < 14 || d.labels !== d.rows || d.curCount !== (noCur ? 0 : 1) || (!noCur && d.curVisible !== true) || footUnmarked || d.scrollY !== 0 || d.minRow < 44 || d.dl > 1 || d.dr > 1) { bad++; console.log('DESKNAV', w, p, d); }
+    } else if (!mobile && w >= 1024) {
+      // 1024–1279: icon rail, no labels, no group headings, still one current item, page never scrolled by the shell.
+      const d = await page.evaluate(() => {
+        const railEl = document.querySelector('#rail');
+        const labels = [...railEl.querySelectorAll('.rail-label')].filter((l) => l.offsetParent && getComputedStyle(l).opacity !== '0').length;
+        const groups = [...railEl.querySelectorAll('.rail-group')].filter((g) => g.offsetParent).length;
+        return {
+          railW: Math.round(railEl.getBoundingClientRect().width),
+          open: document.body.classList.contains('rail-open'),
+          expanded: document.querySelector('[data-menu-toggle]')?.getAttribute('aria-expanded'),
+          curCount: railEl.querySelectorAll('[aria-current="page"]').length,
+          labels,
+          groups,
+          scrollY: window.scrollY,
+        };
+      });
+      if (d.open || d.expanded !== 'false' || d.railW !== 72 || d.curCount !== (noCur ? 0 : 1) || d.labels !== 0 || d.groups !== 0 || d.scrollY !== 0) { bad++; console.log('RAIL-ICON', w, p, d); }
     }
     if (p.endsWith('/tools/')) {
       // Tools directory: the jump chips stay on one row and the search box is not squeezed beside them.
@@ -80,6 +122,89 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
     }
   }
   if (errs.length) { bad++; console.log('ERR', w, errs); }
+  await ctx.close();
+}
+// Desktop rail behaviour a single page load cannot show: expanding by hand brings the current item back into view
+// (both a remembered "closed" rail at ≥1280 and any expand at 1024–1279), the early reveal does not depend on the
+// deferred module script, it is already in place in the first painted frame, and the phone drawer is untouched.
+for (const [w, h, remembered] of [[1280, 600, true], [1100, 700, false]]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+  const page = await ctx.newPage();
+  await page.goto(`http://localhost:${PORT}/zh/subtitle-line-checker/`);
+  if (remembered) {
+    // A rail the user collapsed before: collapse is remembered, so the page opens with the icon rail only.
+    await page.evaluate(() => localStorage.setItem('subrick.rail', 'closed'));
+    await page.reload();
+  }
+  const probe = () => page.evaluate(() => {
+    const rail = document.querySelector('#rail');
+    const box = rail.getBoundingClientRect();
+    const cur = rail.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+    return {
+      railW: Math.round(box.width),
+      open: document.body.classList.contains('rail-open'),
+      expanded: document.querySelector('[data-menu-toggle]')?.getAttribute('aria-expanded'),
+      inView: !!cur && cur.top >= box.top - 1 && cur.bottom <= box.bottom + 1,
+      scrollTop: Math.round(rail.scrollTop),
+      scrollY: window.scrollY,
+    };
+  });
+  const before = await probe();
+  await page.locator('[data-menu-toggle]').first().click();
+  const after = await probe();
+  if (before.open || before.railW !== 72 || !after.open || after.railW !== 240 || after.expanded !== 'true' || !after.inView || after.scrollTop <= 0 || after.scrollY !== 0) { bad++; console.log('RAIL-EXPAND', w, { before, after }); }
+  if (remembered) {
+    await page.reload();
+    const again = await probe();
+    if (!again.open || again.railW !== 240 || !again.inView || again.scrollY !== 0) { bad++; console.log('RAIL-RELOAD', w, again); }
+  }
+  await ctx.close();
+}
+{
+  // The reveal must come from the inline script next to the rail, not from the module bundle at the end of the body.
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 600 } });
+  const page = await ctx.newPage();
+  await page.route('**/*.js', (r) => r.abort());
+  await page.goto(`http://localhost:${PORT}/zh/subtitle-line-checker/`);
+  const d = await page.evaluate(() => {
+    const rail = document.querySelector('#rail');
+    const box = rail.getBoundingClientRect();
+    const cur = rail.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+    return { open: document.body.classList.contains('rail-open'), inView: !!cur && cur.top >= box.top - 1 && cur.bottom <= box.bottom + 1, scrollTop: Math.round(rail.scrollTop), scrollY: window.scrollY };
+  });
+  if (!d.open || !d.inView || d.scrollTop <= 0 || d.scrollY !== 0) { bad++; console.log('RAIL-INLINE', d); }
+  await ctx.close();
+}
+{
+  // On a slow device the rail must already be scrolled in the first frame that gets painted (no visible jump later).
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 600 } });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    window.__railFrames = [];
+    const tick = () => {
+      const rail = document.getElementById('rail');
+      window.__railFrames.push(rail ? Math.round(rail.scrollTop) : -1);
+      if (window.__railFrames.length < 12) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  await page.goto(`http://localhost:${PORT}/zh/privacy/`);
+  const frames = await page.evaluate(() => window.__railFrames);
+  const firstPainted = frames.find((v) => v >= 0);
+  if (firstPainted === undefined || firstPainted <= 0) { bad++; console.log('RAIL-PAINT', frames); }
+  await ctx.close();
+}
+{
+  // Phone drawer: the desktop rail never opens, and opening the drawer does not scroll the page.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.goto(`http://localhost:${PORT}/zh/batch-subtitle-processor/`);
+  await page.locator('[data-menu-toggle]:visible').first().click();
+  await page.waitForTimeout(250);
+  const d = await page.evaluate(() => ({ drawer: document.body.classList.contains('drawer-open'), railOpen: document.body.classList.contains('rail-open'), scrollY: window.scrollY }));
+  if (!d.drawer || d.railOpen || d.scrollY !== 0) { bad++; console.log('RAIL-DRAWER', d); }
   await ctx.close();
 }
 // Modal + drawer screenshots
