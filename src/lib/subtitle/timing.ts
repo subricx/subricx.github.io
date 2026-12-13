@@ -27,7 +27,7 @@ export function diagnoseTiming(doc: SubtitleDoc, limits: DurationLimits = { minM
       return;
     }
     const next = doc.cues[i + 1];
-    if (next && !isInvalid(next) && next.start < c.end) d.overlaps.push(i);
+    if (next && next.start < c.end) d.overlaps.push(i);
     const dur = c.end - c.start;
     if (dur < limits.minMs) d.tooShort.push(i);
     else if (dur > limits.maxMs) d.tooLong.push(i);

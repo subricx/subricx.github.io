@@ -169,7 +169,7 @@ const tests = {
     await page.waitForSelector('[data-result] [data-download-btn]');
     if (!(await page.locator('.results-table tr.row-failed').count())) throw new Error('failed row not shown');
     await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
-      if (!/^subrick-\d{4}-\d{2}-\d{2}\.zip$/.test(name)) throw new Error(`name ${name}`);
+      if (!/^subrick-batch-\d{4}-\d{2}-\d{2}\.zip$/.test(name)) throw new Error(`name ${name}`);
       if (buf[0] !== 0x50 || buf[1] !== 0x4b) throw new Error('not a zip');
     });
   },

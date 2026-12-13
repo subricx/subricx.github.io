@@ -64,6 +64,14 @@ function srtTextToVtt(text: string): string {
   return text.replace(/-->/g, '--&gt;');
 }
 
+/** WebVTT cue text allows <i>, <b>, <u> but not SRT's <font color/face/size>; players may show those raw. */
+const NON_VTT_TAG = /<\/?(?!(?:i|b|u)>)[a-zA-Z][^<>]*>|\{\\[^{}]*\}/gi;
+function countNonVttTags(doc: SubtitleDoc): number {
+  if (doc.format === 'vtt') return 0;
+  // Count each tag once: <font …> and its </font> are one tag.
+  return doc.cues.reduce((n, c) => n + (c.text.match(NON_VTT_TAG)?.filter((m) => !m.startsWith('</')).length ?? 0), 0);
+}
+
 export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): string {
   const out: string[] = [];
   out.push(doc.format === 'vtt' && doc.header ? `WEBVTT ${doc.header}`.replace(/^WEBVTT (\n|$)/, 'WEBVTT$1') : 'WEBVTT');
@@ -77,7 +85,7 @@ export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): stri
     }
     const settings = c.settings ?? (c.top ? 'line:0' : '');
     lines.push(`${formatTime(c.start, '.')} --> ${formatTime(c.end, '.')}${settings ? ' ' + settings : ''}`);
-    lines.push(doc.format === 'vtt' ? c.text : srtTextToVtt(c.text));
+    lines.push(doc.format === 'vtt' ? c.text : srtTextToVtt(c.text.replace(NON_VTT_TAG, '')));
     out.push(lines.join('\n'));
   });
   for (const b of blocksAt(doc.cues.length)) out.push(b.content);
@@ -147,7 +155,10 @@ export function convertDoc(doc: SubtitleDoc, to: Format, opts: { renumber?: bool
     const r = toSrt(doc, { renumber: opts.renumber ?? true });
     text = r.text;
     srtStats = r.stats;
-  } else if (to === 'vtt') text = toVtt(doc, opts);
+  } else if (to === 'vtt') {
+    text = toVtt(doc, opts);
+    add('note.vttTags', countNonVttTags(doc));
+  }
   else if (to === 'sbv') {
     const r = toSbv(doc);
     text = r.text;

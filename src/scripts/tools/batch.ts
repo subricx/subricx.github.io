@@ -141,7 +141,7 @@ async function processAll(btn: HTMLButtonElement) {
       const names = uniqueNames(ok.map((r) => r.outName!));
       const entries: Record<string, Uint8Array> = {};
       ok.forEach((r, i) => (entries[names[i]] = strToU8(r.output!)));
-      const name = zipName();
+      const name = zipName('batch');
       if (downloadZip(zip, () => zipSync(entries, { level: 6 }), name)) toast(t('toast.downloaded', { name }), { label: t('toast.another'), onClick: () => ws.clear() });
     },
   });
