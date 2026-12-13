@@ -273,8 +273,11 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .tools-search input:hover { border-color: var(--border-strong); }
 .tools-search input:focus { border-color: var(--link); box-shadow: 0 0 0 1px var(--link); }
 .tools-search-ic { position: absolute; left: 14px; top: 12px; color: var(--text-muted); pointer-events: none; }
-.chips-bar { position: sticky; top: var(--appbar-h); z-index: 20; background: var(--bg); padding: 8px 0; margin: 0 0 8px; }
-.chip-nav { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.chips-bar { position: sticky; top: var(--appbar-h); z-index: 20; background: var(--bg); padding: 4px 0; margin: 0 0 8px; }
+/* 4px vertical padding inside the scroller so the 44px touch area of a 36px chip is not clipped by overflow. */
+.chip-nav { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
+/* Jumping to a category lands its heading below the sticky chips bar (52px tall), not under it. */
+.cat-section { scroll-margin-top: 64px; }
 .chip-nav::-webkit-scrollbar { display: none; }
 .chip-link { flex: none; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 8px; background: var(--fill); color: var(--text); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .chip-link:hover { background: var(--fill-hover); text-decoration: none; }
