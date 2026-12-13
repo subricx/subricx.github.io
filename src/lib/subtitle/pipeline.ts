@@ -172,6 +172,7 @@ export function processFile(input: FileInput, op: Operation): FileResult {
         const r = applyTiming(cur, { shiftMs: op.shiftMs });
         cur = r.doc;
         if (r.changes.removedBeforeZero) res.notes.push({ code: 'note.removedNeg', params: { count: r.changes.removedBeforeZero } });
+        if (r.changes.clampedToZero) res.notes.push({ code: 'note.clampedZero', params: { count: r.changes.clampedToZero } });
       }
       if (op.clean) {
         const r = cleanSubtitles(cur, { ...op.clean, renumber: false });

@@ -54,13 +54,19 @@ export function warningsOf(r: FileResult): { status: Status; text: string }[] {
   return r.warnings.map((w) => ({ status: 'warning' as Status, text: msgText(w) }));
 }
 
+/** Notes about time changes we made (shift past 0:00), shown as adjustments rather than as removed content. */
+const TIMING_NOTES = new Set(['note.removedNeg', 'note.clampedZero']);
+
 export function unsupportedNotes(r: FileResult): HTMLElement | null {
   const rolling = r.notes.find((n) => n.code === 'note.rolling');
-  const rest = r.notes.filter((n) => n.code !== 'note.rolling');
+  const timing = r.notes.filter((n) => TIMING_NOTES.has(n.code));
+  const rest = r.notes.filter((n) => n.code !== 'note.rolling' && !TIMING_NOTES.has(n.code));
   const sep = t('list.and');
   const panels: HTMLElement[] = [];
   // YouTube repeats are a fix we made, not something the target format lacks: say so on its own.
   if (rolling) panels.push(infoPanel(t('note.rollingTitle'), msgText(rolling)));
+  // Timing shifts are changes we made to the times, not content the format lacks: own panel, stated as-is.
+  if (timing.length) panels.push(infoPanel(t('note.timingTitle'), timing.map((n) => msgText(n)).join(t('list.sentenceSep'))));
   if (rest.length) panels.push(infoPanel(t('note.unsupported', { format: (r.outFormat ?? 'srt').toUpperCase() }), t('note.removed', { list: rest.map((n) => msgText(n)).join(sep) })));
   if (!panels.length) return null;
   return panels.length === 1 ? panels[0] : h('div', { class: 'panel-stack' }, ...panels);
@@ -150,8 +156,10 @@ export function resultsTable(names: string[]): ResultsTable {
         if (r.error) notes.push(r.error.code === 'err.mismatch' ? t(`err.mismatch.${r.error.params?.detected}`) : msgText(r.error));
         notes.push(...r.warnings.map(msgText));
         const roll = r.notes.find((n) => n.code === 'note.rolling');
-        const rest = r.notes.filter((n) => n.code !== 'note.rolling');
+        const timing = r.notes.filter((n) => TIMING_NOTES.has(n.code));
+        const rest = r.notes.filter((n) => n.code !== 'note.rolling' && !TIMING_NOTES.has(n.code));
         if (r.ok && roll) notes.push(t('note.rollingTitle'));
+        if (r.ok && timing.length) notes.push(...timing.map(msgText));
         if (r.ok && rest.length) notes.push(t('note.removed', { list: rest.map(msgText).join(t('list.and')) }));
         (tr.children[3] as HTMLElement).textContent = notes.join(' ');
       }

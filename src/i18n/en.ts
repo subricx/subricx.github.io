@@ -507,6 +507,8 @@ const en: Dict = {
     'note.tags_one': '1 voice or class tag',
     'note.removedNeg': '{count} cues dropped because they ended before 0:00',
     'note.removedNeg_one': '1 cue dropped because it ended before 0:00',
+    'note.clampedZero': '{count} cues now start at 0:00 instead of before it, so they are shorter',
+    'note.clampedZero_one': '1 cue now starts at 0:00 instead of before it, so it is shorter',
     'note.formatting': '{count} formatting tags (SBV is plain text)',
     'note.formatting_one': '1 formatting tag (SBV is plain text)',
     'note.assStyles': '{count} ASS styles (fonts, sizes, colours, outlines and margins)',
@@ -520,6 +522,8 @@ const en: Dict = {
     'note.rollingTitle': 'YouTube auto-caption repeats fixed',
     'note.rolling': 'Each line appeared twice; merged {count} repeats so every sentence shows once.',
     'note.rolling_one': 'Merged 1 repeated line so every sentence shows once.',
+    'note.timingTitle': 'Timing adjusted',
+    'list.sentenceSep': '. ',
     'note.unsupported': 'Not supported in {format}',
     'note.removed': 'Removed: {list}.',
     // Processing
@@ -563,6 +567,7 @@ const en: Dict = {
     // Actions
     'act.download': 'Download {name}',
     'act.downloadAll': 'Download all (.zip)',
+    'act.zipping': 'Preparing ZIP…',
     'act.downloadRow': 'Download {name}',
     'act.copy': 'Copy',
     'act.copyReport': 'Copy report',
@@ -581,6 +586,7 @@ const en: Dict = {
     'act.showAll': 'Show all {count} issues',
     'act.showInPreview': 'Show in preview',
     'toast.downloaded': 'Downloaded {name}',
+    'toast.zipFailed': 'Could not build the ZIP. Download the files one by one below, or try again.',
     'toast.another': 'Process another file',
     // Preview
     'pv.output': 'Output',
@@ -663,6 +669,8 @@ const en: Dict = {
     'tf.c.shifted_one': 'Shifted 1 cue',
     'tf.c.removedBeforeZero': 'Dropped {count} cues that ended before 0:00',
     'tf.c.removedBeforeZero_one': 'Dropped 1 cue that ended before 0:00',
+    'tf.c.clampedToZero': '{count} cues would start before 0:00, so they now start at 0:00 and are shorter',
+    'tf.c.clampedToZero_one': '1 cue would start before 0:00, so it now starts at 0:00 and is shorter',
     'tf.c.invalidFixed': 'Fixed {count} invalid timestamps',
     'tf.c.invalidFixed_one': 'Fixed 1 invalid timestamp',
     'tf.c.reordered': 'Put cues back in time order',

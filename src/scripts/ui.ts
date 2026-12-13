@@ -118,6 +118,32 @@ export function downloadFile(data: string | Uint8Array, name: string) {
   }, 30000);
 }
 
+/**
+ * Build a ZIP and download it from a button tap. Runs synchronously inside the tap (phones may block a download that
+ * starts after an await), shows a short "Preparing" state, ignores repeat taps while busy, and reports a failure
+ * instead of failing silently. Returns true when the download was handed to the browser.
+ */
+export function downloadZip(btn: HTMLButtonElement, build: () => Uint8Array, name: string): boolean {
+  if (btn.dataset.busy) return false;
+  btn.dataset.busy = '1';
+  setLoading(btn, true, t('act.zipping'));
+  let ok = false;
+  try {
+    const bytes = build();
+    if (!bytes.length) throw new Error('empty zip');
+    downloadFile(bytes, name);
+    ok = true;
+  } catch (e) {
+    console.error('[subrick] zip download failed', e);
+    toast(t('toast.zipFailed'));
+  }
+  window.setTimeout(() => {
+    setLoading(btn, false);
+    delete btn.dataset.busy;
+  }, 800);
+  return ok;
+}
+
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);

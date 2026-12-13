@@ -5,7 +5,7 @@ import { uniqueNames, zipName } from '../../lib/subtitle/files';
 import { parseOffset } from '../../lib/subtitle/time';
 import { Workspace } from '../workspace';
 import { runFiles } from '../runner';
-import { announce, button, downloadFile, h, setLoading, t, toast } from '../ui';
+import { announce, button, downloadFile, downloadZip, h, setLoading, t, toast } from '../ui';
 import { actionsBar, progress, resultsTable, rowStatusOf, summary } from '../results';
 import { SettingsModal, setFieldError } from '../modal';
 
@@ -142,8 +142,7 @@ async function processAll(btn: HTMLButtonElement) {
       const entries: Record<string, Uint8Array> = {};
       ok.forEach((r, i) => (entries[names[i]] = strToU8(r.output!)));
       const name = zipName();
-      downloadFile(zipSync(entries, { level: 6 }), name);
-      toast(t('toast.downloaded', { name }), { label: t('toast.another'), onClick: () => ws.clear() });
+      if (downloadZip(zip, () => zipSync(entries, { level: 6 }), name)) toast(t('toast.downloaded', { name }), { label: t('toast.another'), onClick: () => ws.clear() });
     },
   });
   zip.disabled = ok.length === 0;

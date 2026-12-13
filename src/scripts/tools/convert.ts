@@ -5,7 +5,7 @@ import type { FileResult } from '../../lib/subtitle/pipeline';
 import { uniqueNames, zipName } from '../../lib/subtitle/files';
 import { Workspace } from '../workspace';
 import { runFiles } from '../runner';
-import { announce, button, downloadFile, copyText, h, nextFrame, num, t, toast, PATHS, setLoading } from '../ui';
+import { announce, button, downloadFile, downloadZip, copyText, h, nextFrame, num, t, toast, PATHS, setLoading } from '../ui';
 import { actionsBar, errorPanel, messages, progress, resultsTable, rowStatusOf, skeleton, summary, unsupportedNotes, warningsOf } from '../results';
 import { codeView, tabs } from '../preview';
 
@@ -157,8 +157,7 @@ function renderMultiDone(results: (FileResult | null)[], tableEl: HTMLElement, c
       const entries: Record<string, Uint8Array> = {};
       ok.forEach((r, i) => (entries[names[i]] = strToU8(r.output!)));
       const name = zipName();
-      downloadFile(zipSync(entries, { level: 6 }), name);
-      toast(t('toast.downloaded', { name }), { label: t('toast.another'), onClick: startOver });
+      if (downloadZip(zip, () => zipSync(entries, { level: 6 }), name)) toast(t('toast.downloaded', { name }), { label: t('toast.another'), onClick: startOver });
     },
   });
   zip.disabled = ok.length === 0;
