@@ -147,7 +147,7 @@ async function applyFixes(btn?: HTMLButtonElement) {
   renderResult(r);
 }
 
-const CHANGE_KEYS: (keyof TimingChanges)[] = ['shifted', 'removedBeforeZero', 'invalidFixed', 'reordered', 'overlapsFixed', 'overlapsUnfixable', 'extended', 'trimmed'];
+const CHANGE_KEYS: (keyof TimingChanges)[] = ['shifted', 'removedBeforeZero', 'clampedToZero', 'invalidFixed', 'reordered', 'overlapsFixed', 'overlapsUnfixable', 'extended', 'trimmed'];
 
 function renderResult(r: FileResult) {
   if (!r.ok) {
@@ -161,7 +161,7 @@ function renderResult(r: FileResult) {
   for (const k of CHANGE_KEYS) {
     const v = tm.changes[k];
     if (!v) continue;
-    items.push({ status: k === 'overlapsUnfixable' ? 'warning' : 'success', text: k === 'reordered' ? t('tf.c.reordered') : t(`tf.c.${k}`, { count: v as number }) });
+    items.push({ status: k === 'overlapsUnfixable' || k === 'clampedToZero' ? 'warning' : 'success', text: k === 'reordered' ? t('tf.c.reordered') : t(`tf.c.${k}`, { count: v as number }) });
   }
   const warn = warningsOf(r);
   const headline = changedCues ? t('res.fixed', { count: changedCues }) : t('res.noChanges');
@@ -180,10 +180,10 @@ function renderResult(r: FileResult) {
   const again = button({ label: t('act.startOver'), variant: 'tonal', icon: 'refresh', onClick: () => ws.clear() });
   ws.showResult(
     h('div', { 'data-stale': '' }),
-    summary(warn.length || tm.changes.overlapsUnfixable ? 'warning' : 'success', headline, [
+    summary(warn.length || tm.changes.overlapsUnfixable || tm.changes.clampedToZero ? 'warning' : 'success', headline, [
       { label: t('m.cues'), value: r.cueCount },
       { label: t('m.changes'), value: changedCues },
-      { label: t('m.warnings'), value: warn.length + (tm.changes.overlapsUnfixable ? 1 : 0) },
+      { label: t('m.warnings'), value: warn.length + (tm.changes.overlapsUnfixable ? 1 : 0) + (tm.changes.clampedToZero ? 1 : 0) },
     ]),
     actionsBar(dl, [copy, again]),
     messages([...warn, ...items]) ?? '',

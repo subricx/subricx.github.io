@@ -46,6 +46,8 @@ export interface TimingOptions {
 export interface TimingChanges {
   shifted: number;
   removedBeforeZero: number;
+  /** Cues whose start moved before 0:00 and was clamped to 0:00, so they got shorter. */
+  clampedToZero: number;
   invalidFixed: number;
   reordered: boolean;
   overlapsFixed: number;
@@ -84,6 +86,7 @@ export function applyTiming(doc: SubtitleDoc, opts: TimingOptions): TimingResult
   const changes: TimingChanges = {
     shifted: 0,
     removedBeforeZero: 0,
+    clampedToZero: 0,
     invalidFixed: 0,
     reordered: false,
     overlapsFixed: 0,
@@ -102,6 +105,7 @@ export function applyTiming(doc: SubtitleDoc, opts: TimingOptions): TimingResult
         changes.removedBeforeZero++;
         continue;
       }
+      if (c.start + opts.shiftMs < 0) changes.clampedToZero++;
       kept.push({ ...c, start: Math.max(0, c.start + opts.shiftMs), end });
     }
     changes.shifted = kept.length;

@@ -31,6 +31,12 @@ describe('timing fixes', () => {
     expect(r.cues[0]).toMatchObject({ start: 300, end: 2050 });
     const r2 = applyTiming(doc('basic.srt'), { shiftMs: -2000 });
     expect(r2.doc.cues[0]).toMatchObject({ start: 0, end: 1000 });
+    expect(r2.changes.clampedToZero).toBe(1);
+    expect(r2.doc.cues[1]).toMatchObject({ start: 1500, end: 3250 });
+  });
+  it('reports no clamp for a forward shift or a shift that stays at or after zero', () => {
+    expect(applyTiming(doc('basic.srt'), { shiftMs: 2000 }).changes.clampedToZero).toBe(0);
+    expect(applyTiming(doc('basic.srt'), { shiftMs: -1000 }).changes.clampedToZero).toBe(0);
   });
   it('fixes overlaps with a 1 ms gap', () => {
     const r = applyTiming(doc('overlaps.srt'), { fixOverlaps: true });
