@@ -11,7 +11,7 @@ const all = [...pages, ...pages.map((p) => `/zh${p}`), '/does-not-exist/'];
 const server = await serve(ROOT, PORT);
 const browser = await chromium.launch();
 let bad = 0;
-for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, true], [980, 1700, true], [1024, 768, false], [1440, 900, false], [1920, 1080, false]]) {
+for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, true], [980, 1700, true], [1024, 768, false], [1280, 600, false], [1440, 900, false], [1920, 1080, false]]) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile && w < 700, hasTouch: mobile });
   const page = await ctx.newPage();
   const errs = [];
@@ -21,6 +21,16 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     const clipped = await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,.btn,.chip,.rail-item,.tab')].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible').map((el) => el.textContent.trim().slice(0, 30)));
     if (ov > 0 || clipped.length) { bad++; console.log('ISSUE', w, p, 'overflow', ov, clipped); }
+    if (!mobile && w >= 1280) {
+      // Wide desktop: expanded rail rows keep 44px (the rail scrolls on short screens) and the footer column lines up with the content column.
+      const d = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll('#rail .rail-item')].filter((a) => a.offsetParent).map((a) => a.getBoundingClientRect().height);
+        const m = (document.querySelector('#main .container, #main > *') || document.querySelector('#main')).getBoundingClientRect();
+        const f = document.querySelector('.footer-inner')?.getBoundingClientRect();
+        return { minRow: Math.min(...rows), dl: f ? Math.abs(f.left - m.left) : 0, dr: f ? Math.abs(f.right - m.right) : 0 };
+      });
+      if (d.minRow < 44 || d.dl > 1 || d.dr > 1) { bad++; console.log('DESKNAV', w, p, d); }
+    }
     if (p.endsWith('/tools/')) {
       // Tools directory: the jump chips stay on one row and the search box is not squeezed beside them.
       const tl = await page.evaluate(() => {
