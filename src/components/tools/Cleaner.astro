@@ -8,6 +8,7 @@ interface Props { t: Dict }
 const { t } = Astro.props;
 const u = t.ui;
 const opts = [
+  { k: 'collapseRolling', on: true },
   { k: 'removeTags', on: true },
   { k: 'extraSpaces', on: true },
   { k: 'removeEmpty', on: true },
@@ -17,7 +18,7 @@ const opts = [
 ---
 <Workspace t={t} tool="subtitle-cleaner" multiple={false}>
   <section class="settings-card" aria-labelledby="cl-title">
-    <div class="block-title"><h2 class="head-text" id="cl-title">{u['cl.options']}</h2><InfoTip text={u['cl.dupTip']} label={u['cl.removeDuplicates']} /></div>
+    <div class="block-title"><h2 class="head-text" id="cl-title">{u['cl.options']}</h2><InfoTip text={u['cl.rollingTip']} label={u['cl.collapseRolling']} /><InfoTip text={u['cl.dupTip']} label={u['cl.removeDuplicates']} /></div>
     <div class="chip-row chip-checks" role="group" aria-labelledby="cl-title">
       {opts.map((o) => <Check chip name={`cl-${o.k}`} label={u[`cl.${o.k}`]} checked={o.on} />)}
     </div>

@@ -229,6 +229,33 @@ for (const size of sizes) {
       }
       await page.close();
     }
+    // YouTube auto-captions through the Cleaner with default options → one line per cue, first sentence kept
+    {
+      const page = await ctx.newPage();
+      const label = `${size.tag} ${lang || '/en'} /subtitle-cleaner/ (YouTube auto-captions)`;
+      try {
+        await page.goto(`${BASE}${lang}/subtitle-cleaner/`);
+        await page.setInputFiles('[data-input]', FX + 'youtube-rolling.vtt');
+        await page.locator('[data-options] [data-run]').click();
+        await page.waitForSelector('[data-result] [data-download-btn]');
+        await page.screenshot({ path: `${SCREENS}/${size.tag}-${lang ? 'zh' : 'en'}-cleaner-youtube-result.png`, fullPage: false });
+        await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+          const out = buf.toString('utf8').replace(/\r\n/g, '\n');
+          if (name !== 'youtube-rolling.cleaned.vtt') throw new Error(`name ${name}`);
+          if (!out.startsWith('WEBVTT\nKind: captions\n')) throw new Error('header');
+          if (!out.includes('00:00:00.400 --> 00:00:03.090 align:start position:0%\nhi everyone, welcome back to the channel\n')) throw new Error('first sentence missing');
+          if (/<c>|<\d\d:\d\d/.test(out)) throw new Error('timing tags left');
+          if ((out.match(/-->/g) || []).length !== 12) throw new Error(`cue count ${(out.match(/-->/g) || []).length}`);
+        });
+        passed++;
+        console.log('PASS', label);
+      } catch (e) {
+        failed++;
+        failures.push(`${label}: ${e.message}`);
+        console.log('FAIL', label, e.message);
+      }
+      await page.close();
+    }
     // Static screenshots: home + one tool page (idle)
     for (const p of ['/', '/srt-to-vtt/']) {
       const page = await ctx.newPage();

@@ -157,7 +157,7 @@ export function diffView(
       let body: HTMLElement;
       if (!ch) body = h('div', { class: 'diff-same' }, c.text);
       else if (ch.after === null)
-        body = h('div', {}, h('del', { class: 'diff-del' }, ch.before || ' '), h('div', { class: 'diff-reason' }, ch.reason === 'duplicate' ? t('pv.removedDup') : t('pv.removedEmpty')));
+        body = h('div', {}, h('del', { class: 'diff-del' }, ch.before || ' '), h('div', { class: 'diff-reason' }, ch.reason === 'duplicate' ? t('pv.removedDup') : ch.reason === 'rolling' ? t('pv.removedRolling') : t('pv.removedEmpty')));
       else body = h('div', {}, h('del', { class: 'diff-del' }, ch.before), h('ins', { class: 'diff-add' }, ch.after));
       return h('li', { class: `diff-item${ch ? ' is-changed' : ''}` }, head, body);
     });

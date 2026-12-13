@@ -11,8 +11,8 @@ const root = document.querySelector<HTMLElement>('[data-workspace]')!;
 const optionsEl = root.querySelector<HTMLElement>('[data-options]')!;
 const runBtn = optionsEl.querySelector<HTMLButtonElement>('[data-run]')!;
 const noneMsg = optionsEl.querySelector<HTMLElement>('[data-none]')!;
-const KEYS: (keyof CleanOptions)[] = ['removeTags', 'extraSpaces', 'removeEmpty', 'removeDuplicates', 'renumber'];
-const COUNT_KEY: Record<keyof CleanOptions, string> = { removeTags: 'tags', extraSpaces: 'spaces', removeEmpty: 'empty', removeDuplicates: 'duplicates', renumber: 'renumbered' };
+const KEYS: (keyof CleanOptions)[] = ['collapseRolling', 'removeTags', 'extraSpaces', 'removeEmpty', 'removeDuplicates', 'renumber'];
+const COUNT_KEY: Record<keyof CleanOptions, string> = { collapseRolling: 'rolling', removeTags: 'tags', extraSpaces: 'spaces', removeEmpty: 'empty', removeDuplicates: 'duplicates', renumber: 'renumbered' };
 let lastKey = '';
 let runId = 0;
 
@@ -75,7 +75,7 @@ function render(r: FileResult, opts: CleanOptions) {
   }
   const c = r.clean!;
   const changed = c.changes.length;
-  const removed = c.counts.empty + c.counts.duplicates;
+  const removed = c.changes.filter((x) => x.after === null).length;
   const ops = h('ul', { class: 'op-list' }, ...KEYS.map((k) => {
     const n = c.counts[COUNT_KEY[k] as keyof typeof c.counts];
     const on = opts[k];
