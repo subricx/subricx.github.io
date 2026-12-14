@@ -39,6 +39,8 @@ src/
                           cue settings, STYLE/NOTE/REGION, missing blank lines, skipped blocks w/ line numbers)
     serialize.ts          SRT/VTT writers (UTF-8, no BOM, original line endings)
     timing.ts clean.ts lines.ts   transforms (shift/fix/durations, cleaner, line checker)
+    reflow.ts             Shorts/CJK caption split (grapheme-safe, estimated times)
+    preflight.ts          one pass over an SRT/VTT: clean, repair, merge, line/CPS check, optional split
     files.ts              limits (10 MB/file, 50 files), names, validation
     pipeline.ts           processFile(input, operation): the one entry point used by UI and worker
     worker.ts             Web Worker wrapper around pipeline
@@ -63,7 +65,7 @@ public/                   favicon.svg/.ico, icon-48/192/512, apple-touch-icon, s
 tests/
   fixtures/               real-world and malformed subtitle files
   unit/                   Vitest suites
-  e2e/                    Playwright smoke + layout checks, seo-check.mjs (static), tiny static server
+  e2e/                    Playwright smoke, layout and a11y checks, seo-check.mjs (static), tiny static server
 ```
 
 ## How to add a tool

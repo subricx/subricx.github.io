@@ -2,6 +2,7 @@ import type { Cue, Format, Msg, SubtitleDoc } from './types';
 import { formatTime } from './time';
 import { formatSbvTime } from './sbv';
 import { toAssText } from './ass';
+import { escapeVttText } from './reflow';
 
 export interface SrtStats {
   settingsRemoved: number;
@@ -172,7 +173,7 @@ function countNonVttTags(doc: SubtitleDoc): number {
   return doc.cues.reduce((n, c) => n + vttCueText(c.text).removed, 0);
 }
 
-export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): string {
+export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean; /** Escape cue text as WebVTT even when the source is VTT (bare &, <, > including -->). */ escape?: boolean } = {}): string {
   const out: string[] = [];
   out.push(doc.format === 'vtt' && doc.header ? `WEBVTT ${doc.header}`.replace(/^WEBVTT (\n|$)/, 'WEBVTT$1') : 'WEBVTT');
   const blocksAt = (k: number) => (doc.format === 'vtt' ? doc.blocks.filter((b) => b.beforeCue === k) : []);
@@ -185,7 +186,7 @@ export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): stri
     }
     const settings = c.settings ?? (c.top ? 'line:0' : '');
     lines.push(`${formatTime(c.start, '.')} --> ${formatTime(c.end, '.')}${settings ? ' ' + settings : ''}`);
-    lines.push(doc.format === 'vtt' ? c.text : vttCueText(c.text).text);
+    lines.push(doc.format === 'vtt' ? (opts.escape ? escapeVttText(c.text) : c.text) : vttCueText(c.text).text);
     out.push(lines.join('\n'));
   });
   for (const b of blocksAt(doc.cues.length)) out.push(b.content);
@@ -224,7 +225,7 @@ export function toAss(doc: SubtitleDoc): string {
   return withEol(toAssText(doc, (c) => portableText(doc, c)), doc.eol);
 }
 
-export function serialize(doc: SubtitleDoc, format = doc.format, opts: { renumber?: boolean } = {}): string {
+export function serialize(doc: SubtitleDoc, format = doc.format, opts: { renumber?: boolean; escape?: boolean } = {}): string {
   if (format === 'srt') return toSrt(doc, opts).text;
   if (format === 'sbv') return toSbv(doc).text;
   if (format === 'ass') return toAss(doc);

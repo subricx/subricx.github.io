@@ -1,0 +1,93 @@
+---
+import Workspace from '../Workspace.astro';
+import Field from '../Field.astro';
+import Check from '../Check.astro';
+import ChipRadio from '../ChipRadio.astro';
+import InfoTip from '../InfoTip.astro';
+import Icon from '../Icon.astro';
+import type { Dict } from '../../i18n';
+import { format } from '../../i18n/format';
+interface Props { t: Dict }
+const { t } = Astro.props;
+const u = t.ui;
+---
+<Workspace t={t} tool="subtitle-preflight" multiple={false} accept=".srt,.vtt,application/x-subrip,text/vtt">
+  <details class="paste-fold" data-paste>
+    <summary class="paste-sum"><Icon name="copy" size={18} /><span>{u['paste.toggle']}</span></summary>
+    <label class="sr-only" for="pf-paste">{u['paste.label']}</label>
+    <textarea id="pf-paste" class="paste-area mono" rows="6" spellcheck="false" placeholder={'00:00:00,000 --> 00:00:03,060\nOne sentence that should be cleaned, retimed and checked.'}></textarea>
+    <p class="field-err" data-paste-err hidden>{u['paste.empty']}</p>
+    <button type="button" class="btn btn-secondary" data-paste-use>{u['paste.use']}</button>
+  </details>
+  <section class="settings-card" aria-labelledby="pf-title">
+    <div class="block-title">
+      <h2 class="head-text" id="pf-title">{u['pf.options']}</h2>
+      <InfoTip text={u['pf.cpsTip']} label={t.common.info} />
+    </div>
+    <div class="field-grid">
+      <Field id="pf-preset" label={u['pf.preset']} value="common" select={[
+        { value: 'common', label: u['pf.presetCommon'] },
+        { value: 'custom', label: u['pf.presetCustom'] },
+      ]} />
+      <Field id="pf-chars" label={u['pf.maxChars']} value="42" help={format(u, 'pf.maxCharsHelp', { count: 42 })} inputmode="numeric" />
+      <Field id="pf-lines" label={u['pf.maxLines']} value="2" help={format(u, 'pf.maxLinesHelp', { count: 2 })} inputmode="numeric" />
+    </div>
+    <div class="field-grid">
+      <Field id="pf-cps" label={u['pf.cps']} value="en20" select={[
+        { value: 'off', label: u['pf.cpsOff'] },
+        { value: 'en20', label: u['pf.cpsEn20'] },
+        { value: 'en17', label: u['pf.cpsEn17'] },
+        { value: 'zh9', label: u['pf.cpsZh9'] },
+        { value: 'ko12', label: u['pf.cpsKo12'] },
+        { value: 'ja4', label: u['pf.cpsJa4'] },
+        { value: 'custom', label: u['pf.cpsCustom'] },
+      ]} help={u['pf.cpsCharsNote']} />
+      <Field id="pf-cps-custom" label={u['pf.cpsCustomLabel']} value="20" help={u['pf.cpsCustomHelp']} inputmode="numeric" />
+      <Field id="pf-gap" label={u['pf.mergeGap']} value="300" help={u['pf.mergeGapHelp']} inputmode="numeric" />
+    </div>
+    <p class="pf-note pf-source">
+      <Icon name="info" size={18} />
+      <span>
+        {u['pf.cpsSourceNote']}
+        <a href="https://studiopartner.netflix.net/studio/us-english-timed-text-style-guide" rel="noopener">English (US)</a> ·
+        <a href="https://studiopartner.netflix.net/studio/chinese-simplified-timed-text-style-guide" rel="noopener">中文（简体）</a> ·
+        <a href="https://studiopartner.netflix.net/studio/korean-timed-text-style-guide" rel="noopener">한국어</a> ·
+        <a href="https://studiopartner.netflix.net/studio/japanese-timed-text-style-guide" rel="noopener">日本語</a>
+      </span>
+    </p>
+    <Check id="pf-clean" label={u['pf.clean']} help={u['pf.cleanHelp']} checked />
+    <Check id="pf-repair" label={u['pf.repair']} help={u['pf.repairHelp']} checked />
+    <Check id="pf-merge" label={u['pf.merge']} help={u['pf.mergeHelp']} checked />
+    <Check id="pf-reflow" label={u['pf.reflow']} help={u['pf.reflowHelp']} />
+    <div class="pf-sub" data-reflow-opts hidden>
+      <ChipRadio name="pf-reflow-preset" legend={u['pf.reflowWords']} value="1-3" options={[
+        { value: '1-3', label: u['pf.reflowP1'] },
+        { value: '3-4', label: u['pf.reflowP2'] },
+        { value: 'custom', label: u['pf.reflowCustom'] },
+      ]} />
+      <div class="field-pair" data-reflow-custom hidden>
+        <Field id="pf-reflow-words" label={u['pf.reflowWords']} value="4" help={u['pf.reflowCustomHelp']} inputmode="numeric" />
+        <Field id="pf-reflow-chars" label={u['pf.reflowChars']} value="0" inputmode="numeric" />
+      </div>
+      <p class="pf-note"><Icon name="info" size={18} /><span>{u['pf.estimated']}</span></p>
+    </div>
+    <p class="pf-order"><strong>{u['pf.order']}</strong><span>{u['pf.orderList']}</span></p>
+  </section>
+  <div class="btn-row options-actions">
+    <button type="button" class="btn btn-primary btn-lg" data-run><Icon name="check" size={20} /><span class="btn-label">{u['pf.run']}</span></button>
+  </div>
+</Workspace>
+<script>import '../../scripts/tools/preflight';</script>
+<style>
+  .pf-note { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; padding: 10px 12px; border-radius: var(--r-fill); background: var(--fill); color: var(--text-muted); font-size: 13px; line-height: 19px; }
+  .pf-note .ic { flex: none; margin-top: 1px; }
+  .pf-note a { color: inherit; }
+  .pf-source { margin-top: 12px; }
+  .pf-order { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; color: var(--text-muted); font-size: 13px; line-height: 19px; }
+  .pf-order strong { color: var(--text); font-weight: 600; }
+  .pf-sub { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; padding-left: 32px; }
+  @media (max-width: 639.98px) { .pf-sub { padding-left: 0; } }
+  :global(.ws-result .code:focus-visible), :global(.ws-result .table-wrap:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+  :global(.pf-h3) { margin: 18px 0 6px; font-size: 15px; line-height: 22px; font-weight: 600; }
+  :global(.pf-badge) { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--fill); color: var(--text-muted); font-size: 12px; font-weight: 500; }
+</style>

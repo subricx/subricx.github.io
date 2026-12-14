@@ -47,19 +47,57 @@ export interface CleanResult {
   changes: CueChange[];
 }
 
-const TAG_RE = /<\/?[a-zA-Z][^<>]*>|<\d{1,3}:\d{2}(?::\d{2})?[.,]\d{3}>|\{\\[^{}]*\}/g;
+const TIMESTAMP_TAG = /<\d{1,3}:\d{2}(?::\d{2})?[.,]\d{3}>/g;
+const ASS_OVERRIDE = /\{\\[^{}]*\}/g;
+
+/** Names that are real subtitle/HTML markup. Anything else inside angle brackets is text. */
+const MARKUP_NAMES = new Set([
+  'i', 'b', 'u', 'c', 'font', 'v', 'lang', 'ruby', 'rt', 'br', 'span', 'div', 'p', 'strong', 'em', 's',
+  'strike', 'sup', 'sub', 'small', 'big', 'tt', 'mark', 'a', 'img', 'nobr', 'blink', 'marquee', 'center',
+  'hr', 'ul', 'ol', 'li', 'table', 'tr', 'td', 'th', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+]);
+
+/**
+ * Whether `<name rest>` is markup rather than text that happens to contain angle brackets.
+ * A known name with no attributes, a class (`.loud`), a speaker/language annotation (`<v Ann>`),
+ * or attributes that carry a value (`color="red"`) is a tag. `a<b and c>d` and `1 < 2 and 3 > 2`
+ * are prose: the name runs straight into bare words, so they stay as text (never silently deleted).
+ */
+export function isSubtitleMarkup(name: string, rest = ''): boolean {
+  const n = name.toLowerCase();
+  if (!MARKUP_NAMES.has(n)) return false;
+  let r = rest.trim();
+  if (r.endsWith('/')) r = r.slice(0, -1).trim();
+  if (r === '') return true;
+  if (/^\.[\w-]+/.test(r)) return true;
+  if (n === 'v' || n === 'lang') return true;
+  return r.includes('=');
+}
+
+const TAG_CANDIDATE = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^<>]*)>/g;
 
 /** Basic formatting that SRT and VTT players both render; kept by the cleaner. */
 const BASIC_RE = /^<\/?[ibu]>$/i;
 
-/** Remove tags. With keepBasic, plain <i>, <b>, <u> (and closers) stay. */
+/** Remove tags. With keepBasic, plain <i>, <b>, <u> (and closers) stay. Text with bare angle brackets stays. */
 export function stripTags(text: string, keepBasic = false): { text: string; count: number } {
   let count = 0;
-  const out = text.replace(TAG_RE, (m) => {
+  let out = text.replace(TAG_CANDIDATE, (m, name: string, rest: string) => {
+    if (!isSubtitleMarkup(name, rest)) return m;
     if (keepBasic && BASIC_RE.test(m)) return m;
     count++;
-    return '';
+    // <br> is a line break, not nothing: joining the words on either side would invent a new word.
+    return name.toLowerCase() === 'br' && !m.startsWith('</') ? '\n' : '';
   });
+  out = out
+    .replace(TIMESTAMP_TAG, () => {
+      count++;
+      return '';
+    })
+    .replace(ASS_OVERRIDE, () => {
+      count++;
+      return '';
+    });
   return { text: out, count };
 }
 

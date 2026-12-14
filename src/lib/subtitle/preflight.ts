@@ -1,0 +1,451 @@
+import type { Cue, Format, Msg, SubtitleDoc, VttBlock } from './types';
+import { cleanSubtitles, stripTags } from './clean';
+import { applyTiming, DEFAULT_MAX_MS, DEFAULT_MIN_MS } from './timing';
+import { checkLines, visibleLength, type LineLimits } from './lines';
+import { reflowSubtitles, writeVtt, type ReflowOptions, type ReflowStats } from './reflow';
+import { serialize } from './serialize';
+
+/**
+ * Subtitle Preflight: one pass over an SRT or VTT file that cleans it, repairs its timing,
+ * merges fragments and checks line length and reading speed (CPS), with an optional split into
+ * short captions for vertical video.
+ *
+ * The steps always run in this order, and every step is composed from the library the single-purpose
+ * tools already use (clean.ts, timing.ts, lines.ts, reflow.ts, serialize.ts):
+ *
+ *   1. decode + parse                     (pipeline.ts, before this module is called)
+ *   2. safe clean + YouTube rolling merge (clean.ts)
+ *   3. timing repair                      (timing.ts: invalid ends, overlaps)
+ *   4. fragment merge                     (this module, after timing so the gaps are real)
+ *   5. line width + CPS check             (lines.ts + this module)
+ *   6. optional Shorts/CJK re-split       (reflow.ts)
+ *   7. output + download                  (serialize.ts / writeVtt)
+ *
+ * The checks (5) describe the cues after repair and merge, before an optional split: the split's
+ * times are estimated from text length, so checking them as if they were spoken would be misleading.
+ * Nothing is ever dropped silently: every removal, repair, trim and merge has a count here, and the
+ * UI shows each count with its reason.
+ */
+
+export interface PreflightOptions {
+  /** Safe clean: tags, extra spaces, empty cues and YouTube rolling repeats. */
+  clean: boolean;
+  limits: LineLimits;
+  /** Characters-per-second ceiling; 0 turns the CPS check off. */
+  cps: number;
+  /** Repair cues that end before they start and trim overlaps. */
+  repairTiming: boolean;
+  /** Merge neighbouring cues when one utterance was split into fragments. */
+  merge: boolean;
+  /** Largest gap between two cues that can still be one utterance. */
+  mergeGapMs: number;
+  /** Optional Shorts/CJK split of every cue into short captions. */
+  reflow: ReflowOptions | null;
+}
+
+/** Longest cue a fragment merge may produce: the same 7 s ceiling the timing fixer uses. */
+export const MAX_MERGED_MS = DEFAULT_MAX_MS;
+/** Shortest cue before the check suggests extending it: 5/6 s, the timing fixer's default. */
+export const MIN_CUE_MS = DEFAULT_MIN_MS;
+
+export const DEFAULT_PREFLIGHT: PreflightOptions = {
+  clean: true,
+  limits: { maxChars: 42, maxLines: 2 },
+  cps: 20,
+  repairTiming: true,
+  merge: true,
+  mergeGapMs: 300,
+  reflow: null,
+};
+
+/**
+ * Reading-speed presets. Every number is the ceiling Netflix publishes for its own timed-text
+ * deliveries in that language, not a rule for YouTube (YouTube publishes no CPS standard).
+ * Sources checked 2026-12-15:
+ *   English (US)        20 adult / 17 children  https://studiopartner.netflix.net/studio/us-english-timed-text-style-guide
+ *   Chinese (Simplified) 9 adult /  7 children  https://studiopartner.netflix.net/studio/chinese-simplified-timed-text-style-guide
+ *   Korean              12 adult /  9 children  https://studiopartner.netflix.net/studio/korean-timed-text-style-guide
+ *   Japanese             4 all programs         https://studiopartner.netflix.net/studio/japanese-timed-text-style-guide
+ * The guide hub: https://studiopartner.netflix.net/studio/timed-text-style-guides
+ */
+export interface CpsPreset {
+  id: 'off' | 'en20' | 'en17' | 'zh9' | 'ko12' | 'ja4' | 'custom';
+  limit: number;
+  source?: string;
+}
+
+export const CPS_PRESETS: CpsPreset[] = [
+  { id: 'off', limit: 0 },
+  { id: 'en20', limit: 20, source: 'https://studiopartner.netflix.net/studio/us-english-timed-text-style-guide' },
+  { id: 'en17', limit: 17, source: 'https://studiopartner.netflix.net/studio/us-english-timed-text-style-guide' },
+  { id: 'zh9', limit: 9, source: 'https://studiopartner.netflix.net/studio/chinese-simplified-timed-text-style-guide' },
+  { id: 'ko12', limit: 12, source: 'https://studiopartner.netflix.net/studio/korean-timed-text-style-guide' },
+  { id: 'ja4', limit: 4, source: 'https://studiopartner.netflix.net/studio/japanese-timed-text-style-guide' },
+  { id: 'custom', limit: 0 },
+];
+
+export interface PreflightIssue {
+  severity: 'error' | 'suggestion';
+  code: string;
+  params: Record<string, string | number>;
+  /** 0-based index into `checkedCues` (the cues the checks describe). */
+  cue: number;
+  /** 1-based line of the cue's timing line in the source file. */
+  line: number;
+}
+
+export interface PreflightCounts {
+  tagsRemoved: number;
+  spacesFixed: number;
+  emptyRemoved: number;
+  rollingMerged: number;
+  invalidFixed: number;
+  overlapsFixed: number;
+  overlapsUnfixable: number;
+  reordered: boolean;
+  fragmentsMerged: number;
+}
+
+export interface PreflightCueRef {
+  start: number;
+  end: number;
+  text: string;
+  /** 1-based source line of the timing line. */
+  line: number;
+  /** 0-based index of the first source cue this cue came from. */
+  src: number;
+  /** 0-based index of the last source cue this cue came from (same as src unless merged). */
+  srcEnd: number;
+}
+
+export interface PreflightCueStat {
+  ms: number;
+  chars: number;
+  /** null when the cue has no positive duration (CPS is undefined). */
+  cps: number | null;
+  lines: number;
+  maxLineChars: number;
+}
+
+export interface PreflightResult {
+  /** The file that will be downloaded, in the source format. */
+  doc: SubtitleDoc;
+  output: string;
+  format: Format;
+  /** Cues the issues describe: after repair and merge, before an optional split. */
+  checkedCues: PreflightCueRef[];
+  /** Cues in the downloaded file (split into captions when reflow ran). */
+  finalCues: PreflightCueRef[];
+  /** Source cues removed by the safe clean, with the reason. */
+  removed: { src: number; reason: 'empty' | 'rolling' }[];
+  issues: PreflightIssue[];
+  counts: PreflightCounts;
+  statsByCue: PreflightCueStat[];
+  reflow?: { stats: ReflowStats; notes: Msg[] };
+  notes: Msg[];
+  stats: {
+    cuesIn: number;
+    cuesOut: number;
+    errors: number;
+    suggestions: number;
+    changes: number;
+    cpsMax: number;
+    cpsOver: number;
+    zeroDuration: number;
+  };
+}
+
+type Tracked = Cue & { src: number; srcEnd: number; /** End time was repaired from an invalid one. */ repaired?: boolean };
+
+const stripTracking = (c: Tracked): Cue => {
+  const { src: _src, srcEnd: _srcEnd, repaired: _repaired, ...cue } = c;
+  return cue;
+};
+
+/**
+ * Characters a viewer reads in a cue: tags are not read, every other character (spaces and
+ * punctuation included) is. A line break itself is not counted, so the two lines of a cue do not
+ * gain a phantom character.
+ */
+export function cpsChars(text: string): number {
+  return stripTags(text)
+    .text.split('\n')
+    .reduce((n, line) => n + Array.from(line).length, 0);
+}
+
+const hasMarkup = (text: string) => /<[^<>]*>|\{\\[^}]*\}/.test(text);
+const CJK_EDGE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]$/u;
+const CJK_START = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+
+/** Join two fragments the way a reader expects: a space between words, none between CJK characters. */
+function joinFragments(a: string, b: string): string {
+  const left = a.trimEnd();
+  const right = b.trimStart();
+  if (!left) return right;
+  if (!right) return left;
+  const needSpace = !(CJK_EDGE.test(left) || CJK_START.test(right));
+  return `${left}${needSpace ? ' ' : ''}${right}`;
+}
+
+/**
+ * Whether two neighbouring cues are fragments of one utterance that can be shown together.
+ * Only cues with the same text style (no markup on either side), a gap no larger than `gapMs`,
+ * a combined duration within the 7 s ceiling, and a combined text that still fits the line limits.
+ */
+function canMerge(a: Tracked, b: Tracked, opts: PreflightOptions): boolean {
+  if (b.start < a.end) return false; // an overlap is a timing problem, not a fragment
+  if (b.start - a.end > opts.mergeGapMs) return false;
+  if (b.end - a.start > MAX_MERGED_MS) return false;
+  // A cue whose time had to be invented is not a fragment of its neighbour: joining them would put
+  // two unrelated lines in one cue and hide the repair.
+  if (a.repaired || b.repaired) return false;
+  if (hasMarkup(a.text) || hasMarkup(b.text)) return false;
+  const joined = joinFragments(a.text, b.text);
+  if (visibleLength(joined) <= opts.limits.maxChars) return true;
+  // Too long for one line: two lines are allowed when each of them fits.
+  const lines = [...a.text.split('\n'), ...b.text.split('\n')].map((l) => l.trim()).filter((l) => l !== '');
+  return lines.length <= opts.limits.maxLines && lines.every((l) => visibleLength(l) <= opts.limits.maxChars);
+}
+
+/** Merge neighbouring fragments in time order, growing a cue until the next one no longer fits. */
+function mergeFragments(cues: Tracked[], opts: PreflightOptions): { cues: Tracked[]; merged: number } {
+  const out: Tracked[] = [];
+  let merged = 0;
+  for (const cue of cues) {
+    const prev = out[out.length - 1];
+    if (prev && canMerge(prev, cue, opts)) {
+      const oneLine = joinFragments(prev.text, cue.text);
+      const lines = [...prev.text.split('\n'), ...cue.text.split('\n')].map((l) => l.trim()).filter((l) => l !== '');
+      prev.text = visibleLength(oneLine) <= opts.limits.maxChars ? oneLine : lines.join('\n');
+      prev.end = cue.end;
+      prev.srcEnd = cue.srcEnd;
+      merged++;
+    } else {
+      out.push({ ...cue });
+    }
+  }
+  return { cues: out, merged };
+}
+
+/** Put VTT NOTE/STYLE/REGION blocks back where they were, counted in surviving cues. */
+function remapBlocks(blocks: VttBlock[], cues: Tracked[]): VttBlock[] {
+  if (!blocks.length) return blocks;
+  return blocks.map((b) => ({ ...b, beforeCue: cues.filter((c) => c.srcEnd < b.beforeCue).length }));
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): PreflightResult {
+  const notes: Msg[] = [];
+  const counts: PreflightCounts = {
+    tagsRemoved: 0,
+    spacesFixed: 0,
+    emptyRemoved: 0,
+    rollingMerged: 0,
+    invalidFixed: 0,
+    overlapsFixed: 0,
+    overlapsUnfixable: 0,
+    reordered: false,
+    fragmentsMerged: 0,
+  };
+  const removed: { src: number; reason: 'empty' | 'rolling' }[] = [];
+  let cues: Tracked[] = doc.cues.map((c, i) => ({ ...c, src: i, srcEnd: i }));
+
+  /* 2. Safe clean + YouTube rolling merge, with the source cue of every surviving cue kept. */
+  if (opts.clean) {
+    const r = cleanSubtitles(
+      { ...doc, cues: cues.map(stripTracking) },
+      { removeTags: true, extraSpaces: true, removeEmpty: true, removeDuplicates: false, collapseRolling: true, renumber: false },
+    );
+    for (const ch of r.changes) {
+      if (ch.after !== null) continue;
+      const reason = ch.reason === 'rolling' ? 'rolling' : 'empty';
+      removed.push({ src: ch.index, reason });
+    }
+    const gone = new Set(removed.map((x) => x.src));
+    const srcOf: number[] = [];
+    for (let i = 0; i < doc.cues.length; i++) if (!gone.has(i)) srcOf.push(i);
+    cues = (r.doc.cues as Tracked[]).map((c, k) => ({
+      ...c,
+      src: srcOf[k] ?? k,
+      srcEnd: srcOf[k] ?? k,
+    }));
+    counts.tagsRemoved = r.counts.tags;
+    counts.spacesFixed = r.counts.spaces;
+    counts.emptyRemoved = r.counts.empty;
+    counts.rollingMerged = r.counts.rolling;
+  }
+
+  /* 3. Timing repair: a cue that ends before it starts, and overlaps, are display errors. */
+  if (opts.repairTiming && cues.length) {
+    const before = cues;
+    const r = applyTiming(
+      { ...doc, cues: before.map(stripTracking) },
+      { fixInvalid: true, fixOverlaps: true, gapMs: 1 },
+    );
+    cues = r.doc.cues.map((c, i) => ({
+      ...c,
+      src: before[r.sourceIndex[i]].src,
+      srcEnd: before[r.sourceIndex[i]].srcEnd,
+      repaired: before[r.sourceIndex[i]].repaired || !!(r.changed[i]?.start || r.changed[i]?.end),
+    }));
+    counts.invalidFixed = r.changes.invalidFixed;
+    counts.overlapsFixed = r.changes.overlapsFixed;
+    counts.overlapsUnfixable = r.changes.overlapsUnfixable;
+    counts.reordered = r.changes.reordered;
+  }
+
+  /* 4. Fragment merge: one utterance broken across cues is shown as one cue. */
+  if (opts.merge && cues.length) {
+    const r = mergeFragments(cues, opts);
+    cues = r.cues;
+    counts.fragmentsMerged = r.merged;
+  }
+
+  /* 5. Line width and CPS on the cues the user will see after repair and merge. */
+  const checkedDoc: SubtitleDoc = { ...doc, cues: cues.map(stripTracking), blocks: [] };
+  const issues: PreflightIssue[] = [];
+  const statsByCue: PreflightCueStat[] = [];
+  let cpsMax = 0;
+  let cpsOver = 0;
+  let zeroDuration = 0;
+
+  const lineReport = checkLines(checkedDoc, opts.limits);
+  for (const is of lineReport.issues) {
+    const cue = cues[is.cue];
+    if (!cue) continue;
+    issues.push({
+      severity: 'suggestion',
+      code: is.kind === 'chars' ? 'pf.lineChars' : 'pf.lineLines',
+      params: { line: is.lineNo ?? 1, len: is.length, max: is.limit },
+      cue: is.cue,
+      line: cue.line,
+    });
+  }
+
+  cues.forEach((c, i) => {
+    const ms = c.end - c.start;
+    const chars = cpsChars(c.text);
+    const lines = stripTags(c.text).text.split('\n');
+    const stat: PreflightCueStat = {
+      ms,
+      chars,
+      cps: null,
+      lines: lines.length,
+      maxLineChars: lines.reduce((n, l) => Math.max(n, Array.from(l).length), 0),
+    };
+    statsByCue.push(stat);
+    if (c.text.trim() === '') {
+      issues.push({ severity: 'error', code: 'pf.noText', params: {}, cue: i, line: c.line });
+    }
+    if (ms <= 0) {
+      // Zero or negative display time: CPS is undefined, so it is reported on its own.
+      zeroDuration++;
+      issues.push({ severity: 'error', code: 'pf.zeroDuration', params: { ms }, cue: i, line: c.line });
+    } else {
+      const value = chars / (ms / 1000);
+      stat.cps = value;
+      if (value > cpsMax) cpsMax = value;
+      if (opts.cps > 0 && value > opts.cps + 1e-9) {
+        cpsOver++;
+        issues.push({
+          severity: 'suggestion',
+          code: 'pf.cps',
+          params: { value: round1(value), limit: opts.cps, chars, seconds: round1(ms / 1000) },
+          cue: i,
+          line: c.line,
+        });
+      }
+      if (ms < MIN_CUE_MS) issues.push({ severity: 'suggestion', code: 'pf.short', params: { ms }, cue: i, line: c.line });
+      else if (ms > MAX_MERGED_MS) issues.push({ severity: 'suggestion', code: 'pf.long', params: { ms }, cue: i, line: c.line });
+    }
+    const next = cues[i + 1];
+    if (next && next.start < c.end) {
+      issues.push({ severity: 'error', code: 'pf.overlap', params: { next: i + 2, ms: c.end - next.start }, cue: i, line: c.line });
+    }
+  });
+  issues.sort((a, b) => (a.severity === b.severity ? a.cue - b.cue : a.severity === 'error' ? -1 : 1));
+
+  /* 6. Optional Shorts/CJK split. Its times are estimated from text length, always. */
+  let finalCues: Tracked[] = cues;
+  let reflow: PreflightResult['reflow'];
+  if (opts.reflow && cues.length) {
+    const r = reflowSubtitles(checkedDoc, opts.reflow);
+    finalCues = r.doc.cues.map((c, i) => {
+      const from = cues[r.chunks[i]?.sourceCue ?? 0] ?? cues[0];
+      return { ...c, src: from.src, srcEnd: from.srcEnd };
+    });
+    reflow = { stats: r.stats, notes: r.notes };
+    notes.push(...r.notes);
+    if (doc.blocks.length) notes.push({ code: 'pf.note.blocks', params: { count: doc.blocks.length } });
+  }
+
+  /* 7. The file that will be downloaded. */
+  const outDoc: SubtitleDoc = {
+    ...doc,
+    cues: finalCues.map(stripTracking),
+    blocks: opts.reflow ? [] : remapBlocks(doc.blocks, cues),
+  };
+  const output = opts.reflow
+    ? doc.format === 'vtt'
+      ? writeVtt(outDoc)
+      : serialize(outDoc, 'srt', { renumber: true })
+    : doc.format === 'vtt'
+      ? serialize(outDoc, 'vtt', { renumber: true, escape: true })
+      : serialize(outDoc, 'srt', { renumber: true });
+
+  const add = (code: string, n: number) => {
+    if (n) notes.push({ code, params: { count: n } });
+  };
+  add('pf.note.tags', counts.tagsRemoved);
+  add('pf.note.spaces', counts.spacesFixed);
+  add('pf.note.empty', counts.emptyRemoved);
+  add('note.rolling', counts.rollingMerged);
+  add('pf.note.invalid', counts.invalidFixed);
+  add('pf.note.overlaps', counts.overlapsFixed);
+  if (counts.reordered) notes.push({ code: 'pf.note.reordered' });
+  add('pf.note.merged', counts.fragmentsMerged);
+
+  const changes =
+    counts.tagsRemoved +
+    counts.spacesFixed +
+    counts.emptyRemoved +
+    counts.rollingMerged +
+    counts.invalidFixed +
+    counts.overlapsFixed +
+    counts.fragmentsMerged;
+  const errors = issues.filter((i) => i.severity === 'error').length;
+
+  const ref = (c: Tracked): PreflightCueRef => ({
+    start: c.start,
+    end: c.end,
+    text: c.text,
+    line: c.line,
+    src: c.src,
+    srcEnd: c.srcEnd,
+  });
+
+  return {
+    doc: outDoc,
+    output,
+    format: doc.format,
+    checkedCues: cues.map(ref),
+    finalCues: finalCues.map(ref),
+    removed,
+    issues,
+    counts,
+    statsByCue,
+    reflow,
+    notes,
+    stats: {
+      cuesIn: doc.cues.length,
+      cuesOut: finalCues.length,
+      errors,
+      suggestions: issues.length - errors,
+      changes,
+      cpsMax: round1(cpsMax),
+      cpsOver,
+      zeroDuration,
+    },
+  };
+}

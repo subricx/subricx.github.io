@@ -4,6 +4,7 @@ import Converter from './tools/Converter.astro';
 import TimingFixer from './tools/TimingFixer.astro';
 import Cleaner from './tools/Cleaner.astro';
 import LineChecker from './tools/LineChecker.astro';
+import Preflight from './tools/Preflight.astro';
 import BatchProcessor from './tools/BatchProcessor.astro';
 import ShortsReflow from './tools/ShortsReflow.astro';
 import Chapters from './tools/Chapters.astro';
@@ -19,6 +20,7 @@ const def = toolById(tool);
   {tool === 'subtitle-timing-fixer' && <TimingFixer t={t} />}
   {tool === 'subtitle-cleaner' && <Cleaner t={t} />}
   {tool === 'subtitle-line-checker' && <LineChecker t={t} />}
+  {tool === 'subtitle-preflight' && <Preflight t={t} />}
   {tool === 'batch-subtitle-processor' && <BatchProcessor t={t} />}
   {tool === 'shorts-caption-reflow' && <ShortsReflow t={t} />}
   {tool === 'youtube-chapters' && <Chapters t={t} />}

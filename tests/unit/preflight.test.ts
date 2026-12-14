@@ -1,0 +1,261 @@
+import { describe, expect, it } from 'vitest';
+import { parseSubtitle } from '../../src/lib/subtitle/parse';
+import { processFile } from '../../src/lib/subtitle/pipeline';
+import { stripTags } from '../../src/lib/subtitle/clean';
+import {
+  CPS_PRESETS,
+  DEFAULT_PREFLIGHT,
+  cpsChars,
+  runPreflight,
+  type PreflightOptions,
+} from '../../src/lib/subtitle/preflight';
+import type { Cue, SubtitleDoc } from '../../src/lib/subtitle/types';
+import { fixtureBytes } from './helpers';
+
+const doc = (cues: Cue[], format: SubtitleDoc['format'] = 'srt'): SubtitleDoc => ({ format, cues, blocks: [], eol: '\n', skipped: [] });
+const cue = (start: number, end: number, text: string, line = 1): Cue => ({ start, end, text, line });
+const opts = (o: Partial<PreflightOptions> = {}): PreflightOptions => ({
+  ...DEFAULT_PREFLIGHT,
+  cps: 0,
+  merge: false,
+  repairTiming: false,
+  clean: false,
+  ...o,
+});
+const visible = (s: string) => stripTags(s).text.replace(/\s+/g, ' ').trim();
+const words = (d: { cues: Cue[] }) => visible(d.cues.map((c) => c.text).join(' '));
+
+/** The output must always be readable by the same parser the site uses. */
+function expectParseable(output: string, format: 'srt' | 'vtt' = 'srt') {
+  const r = parseSubtitle(output, { format });
+  expect(r.fatal).toBeUndefined();
+  return r.doc;
+}
+
+describe('preflight: fixed order and safe cleaning', () => {
+  it('cleans tags, spaces and empty cues, and reports each count', () => {
+    const r = processFile({ name: 'dirty.srt', bytes: fixtureBytes('dirty.srt') }, { kind: 'preflight', options: DEFAULT_PREFLIGHT });
+    expect(r.ok).toBe(true);
+    const pf = r.preflight!;
+    expect(pf.counts.tagsRemoved).toBeGreaterThanOrEqual(2); // <font>…</font>, {\an8}, <i></i>
+    expect(pf.counts.spacesFixed).toBeGreaterThan(0);
+    expect(pf.counts.emptyRemoved).toBeGreaterThanOrEqual(1); // the <i></i> cue
+    for (const w of ['Red', 'text', 'here', 'Same text', 'Top line']) expect(words(r.outDoc!)).toContain(w);
+    // Every removed cue is named, not silently gone.
+    expect(pf.removed.some((x) => x.reason === 'empty')).toBe(true);
+    expectParseable(pf.output);
+  });
+
+  it('merges YouTube rolling repeats before timing work and keeps each sentence once', () => {
+    const r = processFile({ name: 'youtube-rolling.vtt', bytes: fixtureBytes('youtube-rolling.vtt') }, { kind: 'preflight', options: DEFAULT_PREFLIGHT });
+    expect(r.ok).toBe(true);
+    const pf = r.preflight!;
+    expect(pf.counts.rollingMerged).toBeGreaterThan(0);
+    expect(pf.stats.cuesIn).toBeGreaterThan(pf.stats.cuesOut);
+    const vtt = expectParseable(pf.output, 'vtt');
+    const text = words({ cues: vtt.cues });
+    expect(text).toContain('hi everyone, welcome back to the channel');
+    expect(text).toContain('under fifty dollars each');
+    expect(text).not.toMatch(/<\d\d:\d\d/); // word-timing tags are not text
+    expect(vtt.cues.every((c) => c.end > c.start)).toBe(true);
+  });
+
+  it('repairs a cue that ends before it starts and trims overlaps, counting both', () => {
+    const r = processFile({ name: 'overlaps.srt', bytes: fixtureBytes('overlaps.srt') }, { kind: 'preflight', options: DEFAULT_PREFLIGHT });
+    expect(r.ok).toBe(true);
+    const pf = r.preflight!;
+    expect(pf.counts.invalidFixed).toBeGreaterThanOrEqual(1);
+    expect(pf.counts.overlapsFixed).toBeGreaterThanOrEqual(1);
+    for (const c of pf.finalCues) expect(c.end).toBeGreaterThan(c.start);
+    expect(pf.stats.errors).toBe(0);
+    // Nothing the user wrote disappears while fixing times.
+    for (const w of ['Overlaps the next', 'Second', 'End before start', 'Too short', 'Too long']) expect(words(pf.doc)).toContain(w);
+  });
+
+  it('leaves an overlap in place when repair is switched off and reports it as an error', () => {
+    const pf = runPreflight(doc([cue(0, 3000, 'One'), cue(2000, 4000, 'Two')]), opts({ repairTiming: false }));
+    expect(pf.issues.some((i) => i.code === 'pf.overlap' && i.severity === 'error')).toBe(true);
+    expect(pf.counts.overlapsFixed).toBe(0);
+  });
+});
+
+describe('preflight: reading speed', () => {
+  it('counts visible characters, spaces and punctuation included, without the line break', () => {
+    expect(cpsChars('<i>ab cd</i>')).toBe(5);
+    expect(cpsChars('ab\ncd')).toBe(4);
+    expect(cpsChars('你好')).toBe(2);
+  });
+
+  it('computes CPS from the actual display time and flags only over the limit', () => {
+    // 40 characters over 2 s = 20 CPS exactly: on the limit passes, 19 flags it.
+    const d = doc([cue(0, 2000, '1234567890123456789012345678901234567890')]);
+    const at20 = runPreflight(d, opts({ cps: 20 }));
+    expect(at20.statsByCue[0].cps).toBe(20);
+    expect(at20.issues.some((i) => i.code === 'pf.cps')).toBe(false);
+    const at19 = runPreflight(d, opts({ cps: 19 }));
+    const issue = at19.issues.find((i) => i.code === 'pf.cps');
+    expect(issue).toBeTruthy();
+    expect(issue!.params.value).toBe(20);
+    expect(issue!.params.limit).toBe(19);
+    expect(at19.stats.cpsOver).toBe(1);
+  });
+
+  it('reports zero and negative durations separately, with no CPS value', () => {
+    const pf = runPreflight(doc([cue(1000, 1000, 'Same time'), cue(3000, 2000, 'Backwards')]), opts({ cps: 20 }));
+    expect(pf.stats.zeroDuration).toBe(2);
+    expect(pf.statsByCue.map((s) => s.cps)).toEqual([null, null]);
+    expect(pf.issues.filter((i) => i.code === 'pf.zeroDuration' && i.severity === 'error')).toHaveLength(2);
+    expect(pf.issues.some((i) => i.code === 'pf.cps')).toBe(false);
+  });
+
+  it('ships only presets with a stated language scope and a source', () => {
+    for (const p of CPS_PRESETS.filter((x) => x.limit > 0)) {
+      expect(p.source, p.id).toMatch(/^https:\/\/studiopartner\.netflix\.net\/studio\//);
+    }
+    expect(CPS_PRESETS.map((p) => p.limit)).toEqual([0, 20, 17, 9, 12, 4, 0]);
+  });
+});
+
+describe('preflight: fragment merge', () => {
+  it('joins two fragments separated by a short gap and keeps the words', () => {
+    const pf = runPreflight(doc([cue(0, 1000, 'Hello'), cue(1200, 2000, 'world.')]), opts({ merge: true, mergeGapMs: 300 }));
+    expect(pf.counts.fragmentsMerged).toBe(1);
+    expect(pf.checkedCues).toHaveLength(1);
+    expect(pf.checkedCues[0].text).toBe('Hello world.');
+    expect(pf.checkedCues[0].start).toBe(0);
+    expect(pf.checkedCues[0].end).toBe(2000);
+    expect(pf.checkedCues[0].src).toBe(0);
+    expect(pf.checkedCues[0].srcEnd).toBe(1);
+  });
+
+  it('respects the gap, overlap, duration and line limits', () => {
+    const far = runPreflight(doc([cue(0, 1000, 'Hello'), cue(1500, 2500, 'world')]), opts({ merge: true, mergeGapMs: 300 }));
+    expect(far.counts.fragmentsMerged).toBe(0);
+    const overlap = runPreflight(doc([cue(0, 2000, 'Hello'), cue(1900, 2500, 'world')]), opts({ merge: true, mergeGapMs: 300 }));
+    expect(overlap.counts.fragmentsMerged).toBe(0);
+    // 6 s + 2 s cannot become one 8 s cue.
+    const long = runPreflight(doc([cue(0, 6000, 'Hello'), cue(6100, 8100, 'world')]), opts({ merge: true, mergeGapMs: 300 }));
+    expect(long.counts.fragmentsMerged).toBe(0);
+    // Two 45-character fragments do not fit one 42-character line and are not merged.
+    const wide = runPreflight(
+      doc([cue(0, 1000, 'x'.repeat(45)), cue(1100, 2000, 'y'.repeat(45))]),
+      opts({ merge: true, mergeGapMs: 300, limits: { maxChars: 42, maxLines: 2 } }),
+    );
+    expect(wide.counts.fragmentsMerged).toBe(0);
+  });
+
+  it('joins CJK fragments without inserting a space', () => {
+    const pf = runPreflight(doc([cue(0, 900, '我们'), cue(1000, 1800, '走吧。')]), opts({ merge: true, mergeGapMs: 300 }));
+    expect(pf.checkedCues[0].text).toBe('我们走吧。');
+  });
+
+  it('never merges across markup, so tags are not nested or broken', () => {
+    const pf = runPreflight(doc([cue(0, 1000, '<i>Hello</i>'), cue(1100, 2000, 'world')]), opts({ merge: true, mergeGapMs: 300 }));
+    expect(pf.counts.fragmentsMerged).toBe(0);
+  });
+});
+
+describe('preflight: line and CPS findings point at the right cue', () => {
+  it('reports long lines and too many lines as suggestions with the cue and source line', () => {
+    const r = processFile({ name: 'long-lines.srt', bytes: fixtureBytes('long-lines.srt') }, { kind: 'preflight', options: { ...DEFAULT_PREFLIGHT, cps: 17, merge: false } });
+    const pf = r.preflight!;
+    const chars = pf.issues.filter((i) => i.code === 'pf.lineChars');
+    const lines = pf.issues.filter((i) => i.code === 'pf.lineLines');
+    expect(chars.length).toBeGreaterThanOrEqual(1);
+    expect(lines.length).toBeGreaterThanOrEqual(1);
+    for (const i of [...chars, ...lines]) {
+      expect(pf.checkedCues[i.cue]).toBeTruthy();
+      expect(i.line).toBeGreaterThan(0);
+      expect(i.severity).toBe('suggestion');
+    }
+    // The 3-line cue is cue 3 of the fixture; the long line is cue 2.
+    expect(lines.some((i) => i.cue === 2)).toBe(true);
+    expect(chars.some((i) => i.cue === 1)).toBe(true);
+  });
+});
+
+describe('preflight: optional Shorts/CJK split', () => {
+  it('splits into short captions, keeps every word and reports the split', () => {
+    const pf = runPreflight(
+      doc([cue(0, 3000, 'The quick brown fox jumps over the lazy dog.')]),
+      opts({ reflow: { maxWords: 3, maxChars: 0 } }),
+    );
+    expect(pf.stats.cuesOut).toBeGreaterThan(1);
+    expect(pf.reflow?.stats.cuesIn).toBe(1);
+    expect(words(pf.doc)).toBe('The quick brown fox jumps over the lazy dog.');
+    expectParseable(pf.output);
+  });
+
+  it('keeps a grapheme intact when splitting CJK text (emoji is never cut in half)', () => {
+    const source = '今天👨\u200d👩\u200d👧\u200d👦一起去公园，好吗？';
+    const pf = runPreflight(doc([cue(0, 4000, source)]), opts({ reflow: { maxWords: 2, maxChars: 0 } }));
+    const out = pf.finalCues.map((c) => c.text).join('');
+    expect(out.replace(/\s+/g, '')).toContain('👨\u200d👩\u200d👧\u200d👦');
+    for (const c of pf.finalCues) expect(c.end).toBeGreaterThan(c.start);
+  });
+
+  it('splits a VTT source and writes valid WebVTT with escaped text', () => {
+    const d = doc([cue(0, 4000, 'Tom & Jerry say a < b and c > d.')], 'vtt');
+    const pf = runPreflight(d, opts({ reflow: { maxWords: 3, maxChars: 0 } }));
+    expect(pf.output.startsWith('WEBVTT')).toBe(true);
+    expect(pf.output).toContain('&amp;');
+    expect(pf.output).not.toMatch(/&(?:amp|lt|gt);amp;/);
+    expectParseable(pf.output, 'vtt');
+  });
+});
+
+describe('preflight: output is always parseable, nothing vanishes', () => {
+  it('keeps the visible text of every cue after cleaning and repair', () => {
+    for (const [name, format] of [['dirty.srt', 'srt'], ['overlaps.srt', 'srt'], ['youtube-rolling.vtt', 'vtt'], ['special-chars.srt', 'srt']] as const) {
+      const r = processFile({ name, bytes: fixtureBytes(name) }, { kind: 'preflight', options: DEFAULT_PREFLIGHT });
+      expect(r.ok, name).toBe(true);
+      const pf = r.preflight!;
+      const parsed = expectParseable(pf.output, format);
+      expect(parsed.cues.length, name).toBe(pf.finalCues.length);
+      const before = words({ cues: parseSubtitle(new TextDecoder().decode(fixtureBytes(name)), { format }).doc.cues });
+      const after = words(parsed);
+      const beforeWords = new Set(before.split(/\s+/));
+      for (const w of beforeWords) {
+        if (!w) continue;
+        // Rolling captions legitimately remove only repeats; every distinct word must survive.
+        expect(after.split(/\s+/)).toContain(w);
+      }
+    }
+  });
+
+  it('refuses a file whose cues are all empty instead of writing an empty file', () => {
+    const empty = '1\n00:00:01,000 --> 00:00:02,000\n<i></i>\n\n2\n00:00:03,000 --> 00:00:04,000\n<font color="red"> </font>\n';
+    const r = processFile({ name: 'empty-cues.srt', bytes: new TextEncoder().encode(empty) }, { kind: 'preflight', options: DEFAULT_PREFLIGHT });
+    expect(r.ok).toBe(false);
+    expect(r.error?.code).toBe('pf.noCues');
+    expect(r.output).toBeUndefined();
+  });
+
+  it('refuses a format it does not handle instead of producing a file that looks fine', () => {
+    const r = processFile({ name: 'youtube.sbv', bytes: fixtureBytes('youtube.sbv') }, { kind: 'preflight', options: DEFAULT_PREFLIGHT });
+    expect(r.ok).toBe(false);
+    expect(r.error?.code).toBe('err.preflightFormat');
+    expect(r.output).toBeUndefined();
+  });
+
+  it('parses special characters, <br> and comparison text without losing them', () => {
+    const srt = '1\n00:00:01,000 --> 00:00:03,000\nR&amp;D <b>bold</b> a<b and c>d<br>next line\n';
+    const r = processFile({ name: 'x.srt', bytes: new TextEncoder().encode(srt) }, { kind: 'preflight', options: DEFAULT_PREFLIGHT });
+    const pf = r.preflight!;
+    const parsed = expectParseable(pf.output, 'srt');
+    const text = parsed.cues.map((c) => c.text).join('\n');
+    expect(text).toContain('a<b and c>d');
+    expect(text).toContain('next line');
+  });
+
+  it('writes a VTT source as valid VTT with its header and escapes', () => {
+    const vtt = 'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nR&D budget < 5% & more\n';
+    const r = processFile({ name: 'x.vtt', bytes: new TextEncoder().encode(vtt) }, { kind: 'preflight', options: DEFAULT_PREFLIGHT });
+    const pf = r.preflight!;
+    expect(pf.output.startsWith('WEBVTT')).toBe(true);
+    const parsed = expectParseable(pf.output, 'vtt');
+    expect(parsed.cues).toHaveLength(1);
+    // The file holds character references; a player shows the characters they stand for.
+    expect(pf.output).toContain('R&amp;D budget &lt; 5% &amp; more');
+  });
+});

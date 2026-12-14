@@ -10,6 +10,7 @@ export type ToolId =
   | 'subtitle-timing-fixer'
   | 'subtitle-cleaner'
   | 'subtitle-line-checker'
+  | 'subtitle-preflight'
   | 'batch-subtitle-processor'
   | 'shorts-caption-reflow'
   | 'youtube-chapters';
@@ -43,6 +44,7 @@ export const TOOLS: ToolDef[] = [
   { id: 'subtitle-timing-fixer', category: 'timing', icon: 'timing', chip: 'SRT · VTT · SBV · ASS', related: ['subtitle-line-checker', 'subtitle-cleaner', 'batch-subtitle-processor'] },
   { id: 'subtitle-cleaner', category: 'clean', icon: 'clean', chip: 'SRT · VTT · SBV · ASS', related: ['subtitle-line-checker', 'subtitle-timing-fixer', 'vtt-to-srt'] },
   { id: 'shorts-caption-reflow', category: 'clean', icon: 'clean', chip: 'SRT · VTT', related: ['subtitle-line-checker', 'subtitle-timing-fixer', 'srt-to-vtt'] },
+  { id: 'subtitle-preflight', category: 'check', icon: 'check', chip: 'SRT · VTT', related: ['subtitle-line-checker', 'shorts-caption-reflow', 'subtitle-cleaner'] },
   { id: 'subtitle-line-checker', category: 'check', icon: 'check', chip: 'SRT · VTT · SBV · ASS', related: ['subtitle-cleaner', 'subtitle-timing-fixer', 'srt-to-vtt'] },
   { id: 'youtube-chapters', category: 'check', icon: 'check', chip: 'YouTube description', chipZh: 'YouTube 简介', related: ['subtitle-cleaner', 'shorts-caption-reflow', 'subtitle-line-checker'] },
   { id: 'batch-subtitle-processor', category: 'batch', icon: 'batch', chip: 'SRT · VTT · SBV · ASS · ZIP', related: ['srt-to-vtt', 'subtitle-timing-fixer', 'subtitle-cleaner'] },
