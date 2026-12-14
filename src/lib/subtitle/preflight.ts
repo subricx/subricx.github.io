@@ -378,6 +378,8 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
     reflow = { stats: r.stats, notes: r.notes };
     notes.push(...r.notes);
     if (doc.blocks.length) notes.push({ code: 'pf.note.blocks', params: { count: doc.blocks.length } });
+    const settings = cues.filter((c) => c.settings).length;
+    if (settings) notes.push({ code: 'pf.note.settings', params: { count: settings } });
   }
 
   /* 7. The file that will be downloaded. */
