@@ -4,6 +4,7 @@ import { parseOffset } from '../../lib/subtitle/time';
 import { announce, button, copyText, downloadFile, h, t, toast } from '../ui';
 import { actionsBar, messages, summary } from '../results';
 import { codeView } from '../preview';
+import { StickyBar } from '../sticky';
 
 const card = document.querySelector<HTMLElement>('[data-chapters]')!;
 const input = card.querySelector<HTMLTextAreaElement>('#ch-input')!;
@@ -13,6 +14,8 @@ const durationErr = card.querySelector<HTMLElement>('#ch-duration-err')!;
 const durationWrap = card.querySelector<HTMLElement>('.ch-duration .field-wrap')!;
 const runBtn = card.querySelector<HTMLButtonElement>('[data-run]')!;
 const resultEl = card.querySelector<HTMLElement>('[data-result]')!;
+/** The phone action bar above the tab bar, as on the file tools. */
+const sticky = new StickyBar(document.querySelector<HTMLElement>('[data-sticky]')!);
 
 /** Video length in ms, null when left empty, or "bad" when the field cannot be read. */
 function readDuration(): number | null | 'bad' {
@@ -46,8 +49,14 @@ function issueText(i: ChapterIssue): string {
 function render(text: string, durationMs: number | null) {
   const r = chaptersResult(text, { durationMs });
   const errors = r.issues.filter((i) => i.level === 'error');
-  const notes = r.issues.filter((i) => i.level !== 'error');
-  const headline = errors.length ? t('ch.headline.fail', { count: errors.length }) : t('ch.headline.ok');
+  const warnings = r.issues.filter((i) => i.level === 'warning');
+  const notes = r.issues.filter((i) => i.level === 'info');
+  const status = errors.length ? 'error' : warnings.length ? 'warning' : 'success';
+  const headline = errors.length
+    ? t('ch.headline.fail', { count: errors.length })
+    : warnings.length
+      ? t('ch.headline.warn', { count: warnings.length })
+      : t('ch.headline.ok');
   const last = r.chapters[r.chapters.length - 1];
   const metrics: { label: string; value: string | number }[] = [{ label: t('ch.m.chapters'), value: r.chapters.length }];
   if (last) {
@@ -56,10 +65,11 @@ function render(text: string, durationMs: number | null) {
   }
   const msgs = [
     ...errors.map((i) => ({ status: 'error' as const, text: issueText(i) })),
+    ...warnings.map((i) => ({ status: 'warning' as const, text: issueText(i) })),
     ...notes.map((i) => ({ status: 'info' as const, text: issueText(i) })),
   ];
   resultEl.replaceChildren(
-    summary(errors.length ? 'error' : 'success', headline, metrics),
+    summary(status, headline, metrics),
     ...(r.output
       ? [
           actionsBar(
@@ -81,11 +91,12 @@ function render(text: string, durationMs: number | null) {
   announce(headline);
   const head = resultEl.querySelector<HTMLElement>('[data-result-heading]');
   (head ?? resultEl).focus({ preventScroll: false });
-  // Wide screens have no sticky bar: if the download is below the fold, bring the result to the top.
-  const action = resultEl.querySelector<HTMLElement>('.result-actions .btn-primary');
-  if (head && action && matchMedia('(min-width: 640px)').matches && action.getBoundingClientRect().bottom > innerHeight) {
-    head.scrollIntoView({ block: 'start' });
-  }
+  const action = resultEl.querySelector<HTMLButtonElement>('.result-actions .btn-primary');
+  // Phones have the sticky bar; everywhere, when the action row (download and copy) does not fit
+  // below the fold, bring the result heading to the top so both are on screen without scrolling back.
+  const bar = resultEl.querySelector<HTMLElement>('.result-actions');
+  if (head && bar && bar.getBoundingClientRect().bottom > innerHeight) head.scrollIntoView({ block: 'start' });
+  sticky.set(action);
 }
 
 runBtn.addEventListener('click', () => {

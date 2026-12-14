@@ -1,11 +1,11 @@
 import type { Format, Msg, ParseIssue, SubtitleDoc } from './types';
 import { decodeBytes } from './encoding';
 import { detectFormat, looksLikeVtt, parseSubtitle } from './parse';
-import { convertDoc, outExt, serialize, toVtt, type SrtStats } from './serialize';
+import { convertDoc, outExt, serialize, type SrtStats } from './serialize';
 import { applyTiming, type TimingChanges, type TimingOptions } from './timing';
 import { cleanSubtitles, detectRolling, type CleanCounts, type CleanOptions } from './clean';
 import { convertedName, extOf, suffixedName } from './files';
-import { reflowSubtitles, type ReflowOptions, type ReflowStats } from './reflow';
+import { reflowSubtitles, writeVtt, type ReflowOptions, type ReflowStats } from './reflow';
 
 export type Operation =
   | { kind: 'inspect'; /** Merge YouTube rolling-caption repeats first, as the timing fixer will. */ collapseRolling?: boolean }
@@ -195,7 +195,9 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       const src = collapseYouTubeRolling(doc, res);
       const r = reflowSubtitles(src, op.options);
       const base = { ...r.doc, eol: doc.eol };
-      res.output = op.format === 'vtt' ? toVtt(base) : serialize(base, 'srt', { renumber: true });
+      // WebVTT text is escaped here, in the tool's own writer, so it does not depend on the
+      // shared serialiser's escaping (and its output is valid whatever the source held).
+      res.output = op.format === 'vtt' ? writeVtt(base) : serialize(base, 'srt', { renumber: true });
       res.outDoc = { ...base, format: op.format };
       res.outFormat = op.format;
       res.outName = suffixedName(input.name, 'reflow', op.format);

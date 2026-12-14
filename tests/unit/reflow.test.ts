@@ -3,7 +3,8 @@ import { parseSubtitle } from '../../src/lib/subtitle/parse';
 import { toSrt } from '../../src/lib/subtitle/serialize';
 import { processFile } from '../../src/lib/subtitle/pipeline';
 import {
-  allocateTime, fallbackGraphemes, groupTokens, joinTokens, reflowSubtitles, splitGraphemes, tokenize, type ReflowOptions,
+  allocateTime, escapeVttText, fallbackGraphemes, groupTokens, joinTokens, reflowSubtitles, splitGraphemes, stripMarkup, tokenize,
+  type ReflowOptions,
 } from '../../src/lib/subtitle/reflow';
 import type { Cue, SubtitleDoc } from '../../src/lib/subtitle/types';
 
@@ -60,7 +61,39 @@ describe('reflow: words and punctuation', () => {
     const r = reflowSubtitles(doc([cue(0, 2000, 'Hello <i>world</i> and <font color="red">you</font>')]), opts({ maxWords: 4 }));
     expect(r.doc.cues.every((c) => !c.text.includes('<'))).toBe(true);
     expect(textOf(r.doc.cues)).toBe('Hello world and you');
-    expect(r.stats.tagsRemoved).toBe(4);
+    // One per tag, not per opening and closing tag: <i>…</i> and <font>…</font> are two.
+    expect(r.stats.tagsRemoved).toBe(2);
+  });
+});
+
+describe('reflow: a literal < and > in the text', () => {
+  const cases = [
+    'If a<b and c>d then the price <$5 and >$10 matters.',
+    '1 < 2 and 3 > 2',
+    'price <$5 and >$10 today',
+  ];
+  for (const src of cases) {
+    it(`keeps every word of “${src}”`, () => {
+      const r = reflowSubtitles(doc([cue(0, 4000, src)]), opts({ maxWords: 4 }));
+      expect(textOf(r.doc.cues).replace(/\s+/g, ' ').trim()).toBe(src);
+      expect(r.stats.tagsRemoved).toBe(0);
+    });
+  }
+
+  it('removes only the tags a subtitle format defines', () => {
+    const src = '<i>a</i> <b>b</b> <u>c</u> <font color="red">d</font> <font face=\'Arial\' size=12>e</font> '
+      + '<v Roger>f</v> <c.yellow>g</c> <ruby>h<rt>i</rt></ruby> <lang en>j</lang> <br> k {\\an8} l <00:00:01.000>m';
+    const out = stripMarkup(src);
+    expect(out.text.replace(/\s+/g, ' ').trim()).toBe('a b c d e f g h i j k l m');
+    // <i> <b> <u> <font> <font> <v> <c> <ruby> <rt> <lang> <br> {\\an8} <timestamp>
+    expect(out.removed).toBe(13);
+  });
+
+  it('does not treat an unknown or unclosed angle bracket run as a tag', () => {
+    expect(stripMarkup('a<b>c').text).toBe('a c');
+    expect(stripMarkup('a<zzz and b>c').text).toBe('a<zzz and b>c');
+    expect(stripMarkup('2 < 3 and 5 > 1').text).toBe('2 < 3 and 5 > 1');
+    expect(stripMarkup('<b and c>').text).toBe('<b and c>');
   });
 });
 
@@ -125,6 +158,28 @@ describe('reflow: timing', () => {
     expect(r.stats.cuesEmpty).toBe(1);
   });
 
+  it('keeps a moved caption’s length instead of squashing it to 1 ms', () => {
+    // The reviewer's case: cue 2 sits inside cue 1, cue 3 just after it.
+    const r = reflowSubtitles(doc([
+      cue(0, 4000, 'alpha beta gamma delta'),
+      cue(2000, 2500, 'one two'),
+      cue(2600, 3200, 'three four'),
+    ]), opts({ maxWords: 2 }));
+    const cue2 = r.chunks.filter((c) => c.sourceCue === 1);
+    const cue3 = r.chunks.filter((c) => c.sourceCue === 2);
+    for (const c of [...cue2, ...cue3]) {
+      expect(c.end).toBeGreaterThan(c.start);
+      // Each piece keeps its own length (never a 1 ms fragment).
+      expect(c.end - c.start).toBeGreaterThanOrEqual(250);
+    }
+    // cue 2 moves behind the end of cue 1 and keeps its 500 ms.
+    expect(cue2.map((c) => [c.start, c.end])).toEqual([[4000, 4500]]);
+    expect(cue3[0].start).toBe(4500);
+    expect(cue3.map((c) => c.end - c.start)).toEqual([600]);
+    // The note says both what moved and that the length was kept.
+    expect(r.notes.find((n) => n.code === 'note.reflow.overlap')).toBeTruthy();
+  });
+
   it('keeps the whole output in order without overlaps when the source cues overlapped', () => {
     const r = reflowSubtitles(doc([cue(0, 3000, 'first cue here'), cue(2000, 4000, 'second cue here')]), opts({ maxWords: 2 }));
     const cues = r.doc.cues;
@@ -173,6 +228,23 @@ describe('reflow: timing', () => {
     for (const c of r.doc.cues) expect(c.end).toBeGreaterThan(c.start);
   });
 
+  it('escapes the VTT text once and leaves tags and entities alone', () => {
+    expect(escapeVttText('Tom & Jerry, x < y, a --> b')).toBe('Tom &amp; Jerry, x &lt; y, a --&gt; b');
+    expect(escapeVttText('already &amp; escaped &lt; here')).toBe('already &amp; escaped &lt; here');
+    expect(escapeVttText('<i>kept</i> & <c.yellow>tone</c>')).toBe('<i>kept</i> &amp; <c.yellow>tone</c>');
+    // A comparison that only looks like a tag is escaped, not written as a broken tag.
+    expect(escapeVttText('If a<b and c>d')).toBe('If a&lt;b and c&gt;d');
+  });
+
+  it('writes the comparison text of the VTT output as escaped text, not tags', () => {
+    const src = 'If a<b and c>d then the price <$5 and >$10 matters.';
+    const input = `1\n00:00:00,000 --> 00:00:04,000\n${src}\n\n`;
+    const vtt = processFile({ name: 'a.srt', bytes: new TextEncoder().encode(input) }, { kind: 'reflow', options: opts({ maxWords: 4 }), format: 'vtt' });
+    expect(vtt.ok).toBe(true);
+    expect(vtt.output).toContain('a&lt;b and c&gt;d');
+    expect(vtt.output).not.toMatch(/<(?:b|c)[\s>]/);
+  });
+
   it('keeps text intact through the VTT writer, tags and line breaks included', () => {
     const src = 'Hello<br>world <i>and</i> friends & family, a < b.';
     const input = `1\n00:00:00,000 --> 00:00:04,000\n${src}\n\n`;
@@ -183,8 +255,13 @@ describe('reflow: timing', () => {
     const srtDoc = parseSubtitle(srt.output!, { fileName: 'a.srt' }).doc;
     const vttDoc = parseSubtitle(vtt.output!, { fileName: 'a.vtt' }).doc;
     const words = (d: typeof srtDoc) => d.cues.map((c) => c.text).join(' ').replace(/\s+/g, ' ').trim();
-    expect(words(vttDoc)).toBe(words(srtDoc));
-    expect(words(vttDoc)).toContain('Hello world and friends & family, a < b.');
+    // The VTT writer escapes & and <; a player decodes them back to the same text.
+    const decode = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    expect(decode(words(vttDoc))).toBe(words(srtDoc));
+    expect(decode(words(vttDoc))).toContain('Hello world and friends & family, a < b.');
+    expect(words(vttDoc)).toContain('&amp;');
+    expect(words(vttDoc)).toContain('&lt;');
+    expect(words(vttDoc)).not.toContain('&amp;amp;');
     expect(vttDoc.cues.every((c) => !/<(?:i|b|u|font|\/)/.test(c.text))).toBe(true);
   });
 

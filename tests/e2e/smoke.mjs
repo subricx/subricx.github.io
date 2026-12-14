@@ -164,6 +164,40 @@ const tests = {
     await page.waitForFunction(() => document.querySelector('#lc-preset').value === 'custom');
   },
   'shorts-caption-reflow': async (page) => {
+    // A comparison in the text is not a tag: no word may disappear from the output.
+    await page.locator('[data-paste] summary').click();
+    await page.fill('#rf-paste', '1\n00:00:00,000 --> 00:00:04,000\nIf a<b and c>d then the price <$5 and >$10 matters.\n');
+    await page.locator('[data-paste-use]').click();
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'pasted.reflow.srt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8').replace(/\r\n/g, '\n').trim();
+      const words = out.split(/\n\n+/).map((b) => b.split('\n').slice(2).join(' ')).join(' ').replace(/\s+/g, ' ').trim();
+      if (words !== 'If a<b and c>d then the price <$5 and >$10 matters.') throw new Error(`comparison words: ${words}`);
+    });
+    const tagNotes = (await page.locator('[data-result] .msgs').textContent().catch(() => '')) ?? '';
+    if (/formatting tag|格式标签/.test(tagNotes)) throw new Error(`a tag was reported for plain text: ${tagNotes.slice(0, 80)}`);
+    // A pasted line with &, < and --> is escaped once in the VTT output.
+    await page.reload();
+    await page.check('input[name="rf-format"][value="vtt"]', { force: true });
+    await page.locator('[data-paste] summary').click();
+    await page.fill('#rf-paste', '1\n00:00:00,000 --> 00:00:03,000\nTom & Jerry: x < y and a --> b, already &amp; escaped.\n');
+    await page.locator('[data-paste-use]').click();
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'pasted.reflow.vtt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8');
+      if (!out.includes('Tom &amp; Jerry')) throw new Error('bare & not escaped');
+      if (!out.includes('x &lt; y')) throw new Error('bare < not escaped');
+      if (!out.includes('a --&gt; b')) throw new Error('--> not escaped');
+      if (!out.includes('already &amp; escaped')) throw new Error('entity not kept');
+      if (out.includes('&amp;amp;')) throw new Error('entity escaped twice');
+      if (/<(?!\/?[a-zA-Z])/.test(out.replace(/^WEBVTT[^\n]*\n/, ''))) throw new Error('bare < left in VTT');
+    });
+    // The fixture, as SRT.
+    await page.reload();
     await page.setInputFiles('[data-input]', FX + 'shorts.srt');
     await page.locator('[data-options] [data-run]').click();
     await page.waitForSelector('[data-result] [data-download-btn]');
@@ -359,6 +393,47 @@ for (const size of sizes) {
         } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
         await page.close();
       }
+    }
+    if (size.tag === 'mobile') {
+      // Chapters on a phone: copy and download are both on screen after a run, without scrolling back.
+      const label = `${size.tag} ${lang || '/en'} /youtube-chapters/ copy and download on screen`;
+      const page = await ctx.newPage();
+      try {
+        await page.goto(`${BASE}${lang}/youtube-chapters/`);
+        await page.fill('#ch-input', '00:00 Intro\n00:10 One\n00:20 Two');
+        await page.locator('[data-chapters] [data-run]').click();
+        await page.waitForSelector('[data-result] .result-actions button');
+        await page.waitForTimeout(500);
+        const r = await page.evaluate(() => {
+          const buttons = [...document.querySelectorAll('[data-result] .result-actions button')].map((el) => {
+            const b = el.getBoundingClientRect();
+            return { label: (el.textContent ?? '').trim(), top: b.top, bottom: b.bottom };
+          });
+          const bar = document.querySelector('[data-sticky]');
+          return { buttons, vh: innerHeight, bar: !!bar && !bar.hidden };
+        });
+        if (r.buttons.length < 2) throw new Error(`only ${r.buttons.length} actions`);
+        for (const b of r.buttons) {
+          if (b.top < 0 || b.bottom > r.vh) throw new Error(`${b.label} at ${Math.round(b.top)}–${Math.round(b.bottom)} of ${r.vh}`);
+        }
+        if (!r.bar) throw new Error('no sticky action bar on a phone');
+        // Scrolled away from the actions, the bar takes over: one download button stays in reach.
+        await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+        await page.waitForTimeout(600);
+        const s = await page.evaluate(() => {
+          const bar = document.querySelector('[data-sticky]');
+          const b = bar?.querySelector('button')?.getBoundingClientRect();
+          return { hidden: bar?.hidden, redundant: bar?.classList.contains('is-redundant'), top: b?.top, bottom: b?.bottom, vh: innerHeight };
+        });
+        if (s.hidden || s.redundant) throw new Error(`sticky bar hidden=${s.hidden} redundant=${s.redundant}`);
+        if (!(s.top >= 0 && s.bottom <= s.vh)) throw new Error(`sticky button at ${Math.round(s.top)}–${Math.round(s.bottom)} of ${s.vh}`);
+        await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+          if (name !== 'subrick-chapters.txt') throw new Error(`sticky name ${name}`);
+          if (buf.toString('utf8') !== '00:00 Intro\n00:10 One\n00:20 Two\n') throw new Error('sticky content');
+        });
+        passed++; console.log('PASS', label);
+      } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+      await page.close();
     }
     if (size.tag === 'desktop') {
       // Chapters: the result's main action stays on screen after a run.

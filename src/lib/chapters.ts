@@ -103,18 +103,26 @@ export function formatChapters(chapters: Chapter[]): string {
   return chapters.map((c) => `${formatChapterTime(c.timeMs)} ${c.title}`.trimEnd()).join('\n') + '\n';
 }
 
-/** Check the list against YouTube's rules. Errors block a valid chapter list; info is a limitation. */
+/**
+ * Check the list against YouTube's published chapter rules (00:00 first, at least three timestamps
+ * in ascending order, every chapter 10 seconds or longer). Anything beyond those three rules — a
+ * line that is not a timestamp, a chapter with no title — is reported as a suggestion, not as a
+ * requirement YouTube makes. `info` is a limitation of what a description can tell us.
+ */
 export function validateChapters(chapters: Chapter[], badLines: BadLine[], opts: ValidateOptions = {}): ChapterIssue[] {
   const issues: ChapterIssue[] = [];
   const error = (code: string, line: number, params?: Record<string, string | number>) =>
     issues.push({ code, line, level: 'error', params });
+  const warn = (code: string, line: number, params?: Record<string, string | number>) =>
+    issues.push({ code, line, level: 'warning', params });
 
   for (const bad of badLines) {
     if (bad.reason === 'minutes') {
       const minutes = Number(/^\s*[-–—•·*>]?\s*\[?(\d{1,3}):/.exec(bad.raw)?.[1] ?? 0);
       error('chapters.minutes60', bad.line, { text: bad.raw, minutes, hours: formatChapterTime(minutes * 60000) });
     } else if (bad.reason === 'time') error('chapters.badTime', bad.line, { text: bad.raw });
-    else error('chapters.notTimestamp', bad.line, { text: bad.raw });
+    // A line that is not a timestamp is not a chapter: YouTube already ignores it.
+    else warn('chapters.notTimestamp', bad.line, { text: bad.raw });
   }
 
   if (chapters.length === 0) {
@@ -126,7 +134,8 @@ export function validateChapters(chapters: Chapter[], badLines: BadLine[], opts:
 
   for (let i = 0; i < chapters.length; i++) {
     const c = chapters[i];
-    if (!c.title) error('chapters.title', c.line);
+    // YouTube's help does not require a title, so an empty one is a suggestion.
+    if (!c.title) warn('chapters.title', c.line);
     if (i === 0) continue;
     const prev = chapters[i - 1];
     if (c.timeMs <= prev.timeMs) {
@@ -152,9 +161,12 @@ export function validateChapters(chapters: Chapter[], badLines: BadLine[], opts:
   return issues;
 }
 
-/** Seconds to a short localisable number string, e.g. 7000 → "7". */
+/**
+ * Seconds to a short localisable number string. Under ten seconds it rounds down, so a chapter of
+ * 9.95 s reads "9.9" in the same message that says it is shorter than 10 seconds.
+ */
 export function formatSeconds(ms: number): string {
-  const s = Math.round(ms / 100) / 10;
+  const s = ms < 10000 ? Math.floor(ms / 100) / 10 : Math.round(ms / 100) / 10;
   return String(s);
 }
 

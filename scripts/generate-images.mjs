@@ -78,7 +78,8 @@ for (const [lang, t] of [['en', en], ['zh', zh]]) {
   await og({ lang, title: t.home.h1, sub: t.home.sub, chip: 'SRT · VTT', tagline: t.common.ogTagline, out: `${PUB}og/${lang}/home.png` });
   for (const tool of TOOLS) {
     const c = t.tools[tool.id];
-    await og({ lang, title: c.h1, sub: c.desc, chip: tool.chip, tagline: t.common.ogTagline, out: `${PUB}og/${lang}/${tool.id}.png` });
+    const chip = lang === 'zh' ? tool.chipZh ?? tool.chip : tool.chip;
+    await og({ lang, title: c.h1, sub: c.desc, chip, tagline: t.common.ogTagline, out: `${PUB}og/${lang}/${tool.id}.png` });
   }
 }
 

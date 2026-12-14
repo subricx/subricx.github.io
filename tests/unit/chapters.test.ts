@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  chaptersResult, formatChapterTime, formatChapters, parseChapterTime, parseChapters, validateChapters,
+  chaptersResult, formatChapterTime, formatChapters, formatSeconds, parseChapterTime, parseChapters, validateChapters,
 } from '../../src/lib/chapters';
 
 const lines = (...s: string[]) => s.join('\n');
@@ -128,9 +128,12 @@ describe('chapters: YouTube rules', () => {
     expect(codes(lines('00:00 A', '00:10 B', '00:20 C'))).not.toContain('chapters.gap');
   });
 
-  it('requires a title on every chapter', () => {
+  it('suggests a title on every chapter without calling it a YouTube rule', () => {
     const r = chaptersResult(lines('00:00 Intro', '00:10', '00:20 Part two'));
-    expect(r.issues.find((x) => x.code === 'chapters.title')).toMatchObject({ line: 2, level: 'error' });
+    const i = r.issues.find((x) => x.code === 'chapters.title')!;
+    expect(i).toMatchObject({ line: 2, level: 'warning' });
+    // The three published rules are met, so the list is usable.
+    expect(r.ok).toBe(true);
   });
 
   it('checks the last chapter only when the video duration is given', () => {
@@ -147,19 +150,53 @@ describe('chapters: YouTube rules', () => {
     expect(r.issues.find((i) => i.code === 'chapters.beyondDuration')).toMatchObject({ line: 3, level: 'error' });
   });
 
-  it('reports lines that are not timestamps as errors, with their line number', () => {
-    const r = chaptersResult(lines('00:00 Intro', 'Watch my other video', '00:20 Part two'));
+  it('reports lines that are not timestamps as suggestions, with their line number', () => {
+    const r = chaptersResult(lines('00:00 Intro', 'Watch my other video', '00:10 Part one', '00:20 Part two'));
     const i = r.issues.find((x) => x.code === 'chapters.notTimestamp')!;
-    expect(i.line).toBe(2);
+    expect(i).toMatchObject({ line: 2, level: 'warning' });
     expect(i.params?.text).toBe('Watch my other video');
+    expect(r.ok).toBe(true);
+    expect(r.issues.filter((x) => x.level === 'error')).toHaveLength(0);
   });
 
   it('says so when there is nothing to check', () => {
     const r = chaptersResult('just some text');
     expect(r.chapters).toHaveLength(0);
-    expect(r.issues.map((i) => i.code)).toEqual(['chapters.notTimestamp', 'chapters.none']);
+    expect(r.issues.map((i) => [i.code, i.level])).toEqual([['chapters.notTimestamp', 'warning'], ['chapters.none', 'error']]);
     expect(r.ok).toBe(false);
     expect(validateChapters([], []).map((i) => i.code)).toEqual(['chapters.none']);
+  });
+
+  it('holds the 10-second line exactly, at 9 and at 10 seconds', () => {
+    // 9 s is too short and 10 s is fine; a threshold moved to 9 s would pass the 9-second list.
+    for (const [gap, bad] of [[9000, true], [10000, false]] as const) {
+      const r = chaptersResult(lines('00:00 Intro', formatChapterTime(gap) + ' Part one', formatChapterTime(gap + 10000) + ' Part two', formatChapterTime(gap + 20000) + ' Part three'));
+      const issue = r.issues.find((x) => x.code === 'chapters.gap');
+      expect(Boolean(issue)).toBe(bad);
+      if (issue) expect(issue.level).toBe('error');
+    }
+  });
+
+  it('holds the same 10-second line for the last chapter', () => {
+    const list = lines('00:00 Intro', '00:10 Part one', '00:20 Part two');
+    for (const [rest, bad] of [[9000, true], [9999, true], [10000, false]] as const) {
+      const r = chaptersResult(list, { durationMs: 20000 + rest });
+      const issue = r.issues.find((i) => i.code === 'chapters.lastShort');
+      expect(Boolean(issue)).toBe(bad);
+    }
+  });
+
+  it('never says “10 seconds” about a chapter that is under 10 seconds', () => {
+    // 9.95 s used to round to 10 in the same message that said it was too short.
+    const r = chaptersResult(lines('00:00 Intro', '00:10 Part one', '00:20 Part two'), { durationMs: 29950 });
+    const i = r.issues.find((x) => x.code === 'chapters.lastShort')!;
+    expect(i.params?.seconds).toBe('9.9');
+    expect(formatSeconds(9999)).toBe('9.9');
+    expect(formatSeconds(9950)).toBe('9.9');
+    // A chapter that is long enough keeps its normal rounding.
+    expect(formatSeconds(10000)).toBe('10');
+    expect(formatSeconds(7000)).toBe('7');
+    expect(formatSeconds(40250)).toBe('40.3');
   });
 
   it('reads CRLF and a byte order mark', () => {

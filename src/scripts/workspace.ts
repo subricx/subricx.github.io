@@ -1,6 +1,7 @@
 /** Workspace controller: dropzone, file selection + validation, file rows, result area, sticky bar. */
 import { MAX_FILES, formatSize, validateFile } from '../lib/subtitle/files';
 import { announce, button, h, icon, isTouch, msgText, num, supported, t } from './ui';
+import { StickyBar } from './sticky';
 
 export interface FileMeta {
   cues?: number;
@@ -22,7 +23,7 @@ export class Workspace {
   fileList: HTMLElement;
   result: HTMLElement;
   options: HTMLElement | null;
-  sticky: HTMLElement;
+  sticky: StickyBar;
   files: File[] = [];
   meta = new Map<File, FileMeta>();
   busy = false;
@@ -39,7 +40,7 @@ export class Workspace {
     this.fileList = root.querySelector('[data-files]')!;
     this.result = root.querySelector('[data-result]')!;
     this.options = root.querySelector('[data-options]');
-    this.sticky = document.querySelector('[data-sticky]')!;
+    this.sticky = new StickyBar(document.querySelector('[data-sticky]')!);
 
     if (!supported()) {
       root.querySelector<HTMLElement>('[data-unsupported]')!.hidden = false;
@@ -266,40 +267,8 @@ export class Workspace {
   }
 
   /** Mobile sticky action bar (above the tab bar). Mirrors a primary action. */
-  private stickyObs?: IntersectionObserver;
-  private stickyMo?: MutationObserver;
   setSticky(btn: HTMLButtonElement | null) {
-    this.stickyObs?.disconnect();
-    this.stickyMo?.disconnect();
-    this.sticky.classList.remove('is-redundant');
-    if (!btn) {
-      this.sticky.hidden = true;
-      this.sticky.replaceChildren();
-      document.body.classList.remove('has-sticky');
-      return;
-    }
-    const clone = btn.cloneNode(true) as HTMLButtonElement;
-    clone.removeAttribute('id');
-    clone.addEventListener('click', () => btn.click());
-    // Mirror the in-page button's state (e.g. "Preparing ZIP…", disabled) so the bar never looks idle while busy.
-    const sync = () => {
-      const fresh = btn.cloneNode(true) as HTMLButtonElement;
-      clone.replaceChildren(...Array.from(fresh.childNodes));
-      clone.className = btn.className;
-      clone.disabled = btn.disabled;
-      if (btn.hasAttribute('aria-busy')) clone.setAttribute('aria-busy', btn.getAttribute('aria-busy')!); else clone.removeAttribute('aria-busy');
-    };
-    this.stickyMo?.disconnect();
-    this.stickyMo = new MutationObserver(sync);
-    this.stickyMo.observe(btn, { attributes: true, attributeFilter: ['class', 'disabled', 'aria-busy'], childList: true, subtree: true, characterData: true });
-    this.sticky.replaceChildren(clone);
-    this.sticky.hidden = false;
-    document.body.classList.add('has-sticky');
-    // Only one download button on screen: the bar steps aside while the in-page button is visible.
-    if ('IntersectionObserver' in window) {
-      this.stickyObs = new IntersectionObserver(([e]) => this.sticky.classList.toggle('is-redundant', e.isIntersecting), { rootMargin: '0px 0px -150px 0px' });
-      this.stickyObs.observe(btn);
-    }
+    this.sticky.set(btn);
   }
 
   touchCopy() {

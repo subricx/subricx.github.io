@@ -8,7 +8,7 @@ const H = headingLevel;
 const copy = t.tools[tool.id];
 ---
 <a class="card tool-card" href={localPath(`/${tool.id}/`, lang)} data-tool-card data-search={`${copy.name} ${copy.card} ${tool.chip} ${tool.id}`.toLowerCase()}>
-  <div class="tool-card-top"><span class="tool-icon"><Icon name={tool.icon} /></span><span class="chip">{tool.chip}</span></div>
+  <div class="tool-card-top"><span class="tool-icon"><Icon name={tool.icon} /></span><span class="chip">{lang === 'zh' ? tool.chipZh ?? tool.chip : tool.chip}</span></div>
   {showCategory && <span class="tool-card-cat">{t.categories[tool.category].long}</span>}
   <H class="tool-card-title">{copy.name}</H>
   <p class="tool-card-desc">{copy.card}</p>

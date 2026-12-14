@@ -1,4 +1,5 @@
 import type { Cue, Msg, SubtitleDoc } from './types';
+import { formatTime } from './time';
 
 /**
  * Shorts caption reflow: split every cue into short captions for vertical video, and share the
@@ -118,15 +119,88 @@ export function fallbackGraphemes(text: string): string[] {
   return out;
 }
 
-/** Remove subtitle markup (<i>, <font …>, {\an8}, VTT word-timing tags). Returns how many were removed. */
+/**
+ * Subtitle markup that carries no words. Only tags a subtitle format actually defines are matched,
+ * so a literal `<` in the text (`a<b and c>d`, `price <$5 and >$10`, `1 < 2 and 3 > 2`) is kept.
+ * A `<` followed by an unknown name, a space or nothing is text, not a tag.
+ */
+const SUBTITLE_TAG = new RegExp(
+  [
+    // <i> <b> <u> <c.class> <ruby> <rt>, and their closers
+    String.raw`<\/?(?:i|b|u|c|ruby|rt)(?:\.[\w-]+)*>`,
+    // <font color="…" face="…" size="…">; attributes must look like attributes
+    String.raw`<\/?font(?:\s+(?:color|face|size)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>"']+))*\s*>`,
+    // <v Speaker>, <v.loud Speaker> and the closer
+    String.raw`<v(?:\.[\w-]+)*(?:\s[^<>]*)?>|<\/v>`,
+    // <lang en> and the closer
+    String.raw`<lang(?:\.[\w-]+)*\s+[\w-]{2,10}>|<\/lang>`,
+    // <br>, <br/>, </br>
+    String.raw`<\/?br\s*\/?>`,
+    // WebVTT word timing: <00:00:01.000> or <00:01.000>
+    String.raw`<\d{1,3}:\d{2}(?::\d{2})?[.,]\d{3}>`,
+    // ASS/SSA override code: {\an8}, {\pos(…)}
+    String.raw`\{\\[^}]*\}`,
+  ].join('|'),
+  'gi',
+);
+
+/**
+ * Remove subtitle markup (<i>, <font …>, {\an8}, VTT word-timing tags) and count it.
+ * Opening tags are counted once, so `<i>x</i>` reports one tag, not two. Anything that is not a
+ * known subtitle tag stays in the text.
+ */
 export function stripMarkup(text: string): { text: string; removed: number } {
   let removed = 0;
-  const out = text.replace(/<[^>]*>|\{\\[^}]*\}/g, () => {
-    removed++;
+  const out = text.replace(SUBTITLE_TAG, (m) => {
+    if (!m.startsWith('</')) removed++;
     // A space keeps "Hello<b>world</b>" from becoming "Helloworld".
     return ' ';
   });
   return { text: out, removed };
+}
+
+/**
+ * A tag WebVTT itself understands, kept as it is when the text is escaped. It is as strict as the
+ * stripper above, so text such as `<b and c>` stays text instead of becoming a broken tag.
+ */
+const VTT_KEPT_TAG = new RegExp(
+  [
+    String.raw`<\/?(?:i|b|u|c|ruby|rt)(?:\.[\w-]+)*>`,
+    String.raw`<v(?:\.[\w-]+)*(?:\s[^<>]*)?>|<\/v>`,
+    String.raw`<lang(?:\.[\w-]+)*\s+[\w-]{2,10}>|<\/lang>`,
+  ].join('|'),
+  'gi',
+);
+
+const escapeText = (s: string) =>
+  s
+    // A character reference such as &amp; or &#38; is already text: it is not escaped again.
+    .replace(/&(?!(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,31});)/g, '&amp;')
+    // `-->` would end the cue, so its `>` is escaped with every other bare one.
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+/**
+ * Cue text made safe for WebVTT: bare `&`, `<` and `>` (including the `>` of `-->`) are escaped,
+ * an entity that is already written stays as it is, and a tag WebVTT knows is left alone.
+ * The reflow output has no tags left, so in practice every angle bracket here is text.
+ */
+export function escapeVttText(text: string): string {
+  let out = '';
+  let last = 0;
+  for (const m of text.matchAll(VTT_KEPT_TAG)) {
+    out += escapeText(text.slice(last, m.index));
+    out += m[0];
+    last = m.index + m[0].length;
+  }
+  return out + escapeText(text.slice(last));
+}
+
+/** Write reflowed cues as WebVTT with escaped text (no shared serialiser needed). */
+export function writeVtt(doc: SubtitleDoc): string {
+  const cues = doc.cues.map((c) => `${formatTime(c.start, '.')} --> ${formatTime(c.end, '.')}\n${escapeVttText(c.text)}`);
+  const text = `WEBVTT\n\n${cues.join('\n\n')}\n`;
+  return doc.eol === '\r\n' ? text.replace(/\n/g, '\r\n') : text;
 }
 
 /**
@@ -338,13 +412,15 @@ export function reflowSubtitles(doc: SubtitleDoc, options: ReflowOptions): Reflo
   });
 
   // Source cues that overlapped would make the output overlap too: move those pieces later.
+  // A moved piece keeps its own length instead of collapsing to a fragment.
   let prevEnd = 0;
   for (const ch of chunks) {
+    const length = Math.max(1, ch.end - ch.start);
     if (ch.start < prevEnd) {
       ch.start = prevEnd;
       stats.overlapAdjusted++;
     }
-    if (ch.end <= ch.start) ch.end = ch.start + 1;
+    if (ch.end <= ch.start) ch.end = ch.start + length;
     prevEnd = ch.end;
   }
 
