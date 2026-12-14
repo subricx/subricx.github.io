@@ -14,6 +14,8 @@ export function decodeBytes(bytes: Uint8Array): DecodeResult {
   if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
     return { text: new TextDecoder('utf-16be').decode(bytes.subarray(2)), encoding: 'utf-16be', fallback: false };
   }
+  const utf16 = sniffUtf16NoBom(bytes);
+  if (utf16) return utf16;
   try {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     return { text, encoding: 'utf-8', fallback: false };
@@ -22,6 +24,37 @@ export function decodeBytes(bytes: Uint8Array): DecodeResult {
     if (legacy) return legacy;
     return { text: new TextDecoder('windows-1252').decode(bytes), encoding: 'windows-1252', fallback: true };
   }
+}
+
+/**
+ * UTF-16 saved without a BOM. A strict UTF-8 read accepts it (NUL is valid UTF-8), and the result then looks like
+ * a file with no subtitles, so it has to be recognised before that read. Subtitle text is mostly ASCII (numbers,
+ * timecodes, tags) and every ASCII character is one NUL byte in UTF-16, always in the same half of its pair:
+ * the second byte for LE, the first for BE. UTF-8, ASCII and legacy CJK text contain no NUL bytes at all, so
+ * this cannot misfire on them; a wrong endianness would not produce a timecode or Dialogue line, so it is dropped too.
+ */
+function sniffUtf16NoBom(bytes: Uint8Array): DecodeResult | null {
+  if (bytes.length < 8 || bytes.length % 2 !== 0) return null;
+  const sample = Math.min(bytes.length, 64 * 1024) & ~1;
+  let nulEven = 0;
+  let nulOdd = 0;
+  for (let i = 0; i < sample; i++) {
+    if (bytes[i] !== 0) continue;
+    if (i % 2 === 0) nulEven++;
+    else nulOdd++;
+  }
+  const units = sample / 2;
+  if (nulEven + nulOdd < 4 || (nulEven + nulOdd) / units < 0.05) return null;
+  const encoding = nulOdd >= nulEven ? 'utf-16le' : 'utf-16be';
+  let text: string;
+  try {
+    text = new TextDecoder(encoding, { fatal: true }).decode(bytes);
+  } catch {
+    return null;
+  }
+  if (/[\u0000\uFFFD]/.test(text)) return null;
+  if (!/\d{1,3}:\d{2}:\d{2}/.test(text) && !/^\s*Dialogue\s*:/m.test(text)) return null;
+  return { text, encoding, fallback: false };
 }
 
 /** Frequent characters used to tell which legacy CJK encoding a non-UTF-8 file is in. */

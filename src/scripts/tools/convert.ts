@@ -3,9 +3,10 @@ import { strToU8, zipSync } from 'fflate';
 import type { Format } from '../../lib/subtitle/types';
 import type { FileResult } from '../../lib/subtitle/pipeline';
 import { uniqueNames, zipName } from '../../lib/subtitle/files';
+import { recommendConverter, toolById } from '../../lib/tools';
 import { Workspace } from '../workspace';
 import { runFiles } from '../runner';
-import { announce, button, downloadFile, downloadZip, copyText, h, nextFrame, num, t, toast, PATHS, setLoading } from '../ui';
+import { announce, button, downloadFile, downloadZip, copyText, h, msgText, nextFrame, num, t, toast, PATHS, setLoading } from '../ui';
 import { actionsBar, errorPanel, messages, progress, resultsTable, rowStatusOf, skeleton, summary, unsupportedNotes, warningsOf } from '../results';
 import { codeView, tabs } from '../preview';
 
@@ -62,12 +63,13 @@ async function convertSingle(file: File) {
 function renderSingle(r: FileResult) {
   if (!r.ok) {
     const detected = r.error?.code === 'err.mismatch' ? String(r.error.params?.detected ?? '') : '';
-    // Point to the converter that does take this file: same target first, then any page from that format.
-    const other = detected ? [`${detected}-to-${to}`, ...Object.keys(PATHS).filter((id) => id.startsWith(`${detected}-to-`))].find((id) => PATHS[id] && id !== root.dataset.tool) : null;
-    const link = other ? { href: PATHS[other], label: t('err.mismatch.link', { name: other.split('-to-').map((x) => x.toUpperCase()).join(' → ') }) } : undefined;
+    // Point to the converter that does take this file, keeping the format the page was going to write
+    // (a file already in that format gets no detour into a different target).
+    const other = detected ? recommendConverter(detected as Format, to, root.dataset.tool) : null;
+    const link = other ? { href: PATHS[other], label: t('err.mismatch.link', { name: toolById(other).chip }) } : undefined;
     ws.showResult(errorPanel(r, link), actionsBar(null, [button({ label: t('act.startOver'), variant: 'tonal', icon: 'refresh', onClick: startOver })]));
     ws.setSticky(null);
-    announce(r.error?.code === 'err.mismatch' ? t(`err.mismatch.${detected}`) : t('err.headline', { name: r.name }));
+    announce(r.error?.code === 'err.mismatch' ? t(`err.mismatch.${detected}`) : r.error?.code === 'err.already' ? msgText(r.error) : t('err.headline', { name: r.name }));
     ws.focusResult();
     return;
   }
