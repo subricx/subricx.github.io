@@ -772,7 +772,7 @@ const zh: Dict = {
     'ch.m.last': '最后一章',
     'ch.lastKnown': '{seconds} 秒',
     'ch.lastUnknown': '未校验',
-    'ch.lastBeyond': '超出视频结尾',
+    'ch.lastBeyond': '—',
     'ch.output': '可粘贴到简介的章节列表',
     'ch.copy': '复制章节列表',
     'ch.download': '下载 chapters.txt',

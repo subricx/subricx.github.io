@@ -356,7 +356,7 @@ const tests = {
       .find((m) => /Last chapter|最后一章/.test(m.label)));
     if (!lastMetric) throw new Error('no last-chapter metric');
     if (/^0\s*(s|秒)$/.test(lastMetric.value.trim())) throw new Error(`last chapter reads "${lastMetric.value}"`);
-    if (!/Past the end|超出视频结尾/.test(lastMetric.value)) throw new Error(`last chapter metric "${lastMetric.value}"`);
+    if (!/^—$/.test(lastMetric.value)) throw new Error(`last chapter metric "${lastMetric.value}"`);
   },
   'batch-subtitle-processor': async (page) => {
     await page.setInputFiles('[data-input]', [FX + 'basic.srt', FX + 'lesson.vtt', FX + 'no-cues.srt']);
