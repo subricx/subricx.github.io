@@ -10,7 +10,9 @@ export type ToolId =
   | 'subtitle-timing-fixer'
   | 'subtitle-cleaner'
   | 'subtitle-line-checker'
-  | 'batch-subtitle-processor';
+  | 'batch-subtitle-processor'
+  | 'shorts-caption-reflow'
+  | 'youtube-chapters';
 
 import type { Format } from './subtitle/types';
 
@@ -38,7 +40,9 @@ export const TOOLS: ToolDef[] = [
   { id: 'ass-to-vtt', category: 'convert', icon: 'toVtt', chip: 'ASS → VTT', from: 'ass', to: 'vtt', related: ['ass-to-srt', 'srt-to-vtt', 'subtitle-line-checker'] },
   { id: 'subtitle-timing-fixer', category: 'timing', icon: 'timing', chip: 'SRT · VTT · SBV · ASS', related: ['subtitle-line-checker', 'subtitle-cleaner', 'batch-subtitle-processor'] },
   { id: 'subtitle-cleaner', category: 'clean', icon: 'clean', chip: 'SRT · VTT · SBV · ASS', related: ['subtitle-line-checker', 'subtitle-timing-fixer', 'vtt-to-srt'] },
+  { id: 'shorts-caption-reflow', category: 'clean', icon: 'clean', chip: 'SRT · VTT', related: ['subtitle-line-checker', 'subtitle-timing-fixer', 'srt-to-vtt'] },
   { id: 'subtitle-line-checker', category: 'check', icon: 'check', chip: 'SRT · VTT · SBV · ASS', related: ['subtitle-cleaner', 'subtitle-timing-fixer', 'srt-to-vtt'] },
+  { id: 'youtube-chapters', category: 'check', icon: 'check', chip: 'YouTube description', related: ['subtitle-cleaner', 'shorts-caption-reflow', 'subtitle-line-checker'] },
   { id: 'batch-subtitle-processor', category: 'batch', icon: 'batch', chip: 'SRT · VTT · SBV · ASS · ZIP', related: ['srt-to-vtt', 'subtitle-timing-fixer', 'subtitle-cleaner'] },
 ];
 

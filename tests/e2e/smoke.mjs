@@ -39,7 +39,7 @@ async function expectDownload(page, selector, check) {
 async function checkSeo(page, size) {
   const r = await page.evaluate(() => {
     const m = (k) => document.querySelector(`meta[property="${k}"], meta[name="${k}"]`)?.getAttribute('content') ?? '';
-    const cta = document.querySelector('[data-dropzone] .dz-cta');
+    const cta = document.querySelector('[data-dropzone] .dz-cta, [data-main-cta]');
     return {
       h1: document.querySelectorAll('h1').length,
       ogImage: m('og:image'), card: m('twitter:card'), desc: m('description'),
@@ -51,7 +51,7 @@ async function checkSeo(page, size) {
   if (!/^https:\/\/subrick\.com\/og\/(en|zh)\/[a-z-]+\.png$/.test(r.ogImage)) throw new Error(`og:image ${r.ogImage}`);
   if (r.card !== 'summary_large_image') throw new Error(`twitter:card ${r.card}`);
   if (!r.desc || !r.canonical.startsWith('https://subrick.com/')) throw new Error('missing description/canonical');
-  if (r.ctaBottom > size.viewport.height) throw new Error(`upload button below the fold (${Math.round(r.ctaBottom)}px)`);
+  if (r.ctaBottom > size.viewport.height) throw new Error(`main action below the fold (${Math.round(r.ctaBottom)}px)`);
 }
 
 const tests = {
@@ -162,6 +162,73 @@ const tests = {
     // live re-check with custom limit
     await page.fill('#lc-chars', '80');
     await page.waitForFunction(() => document.querySelector('#lc-preset').value === 'custom');
+  },
+  'shorts-caption-reflow': async (page) => {
+    await page.setInputFiles('[data-input]', FX + 'shorts.srt');
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    const captions = await page.locator('[data-result] .timing-table tbody tr').count();
+    if (captions < 5) throw new Error(`only ${captions} captions shown`);
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'shorts.reflow.srt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8').trim();
+      const blocks = out.split(/\n\n+/);
+      let prevEnd = -1;
+      const texts = [];
+      const time = (t) => {
+        const m = /^(\d{2}):(\d{2}):(\d{2}),(\d{3})$/.exec(t);
+        if (!m) throw new Error(`bad time ${t}`);
+        return ((+m[1] * 60 + +m[2]) * 60 + +m[3]) * 1000 + +m[4];
+      };
+      for (const b of blocks) {
+        const lines = b.split('\n');
+        const m = /^(\S+) --> (\S+)$/.exec(lines[1] ?? '');
+        if (!m) throw new Error(`bad cue block: ${b.slice(0, 60)}`);
+        const start = time(m[1]);
+        const end = time(m[2]);
+        if (end <= start) throw new Error(`non-positive caption ${m[1]} --> ${m[2]}`);
+        if (start < prevEnd) throw new Error(`overlapping captions at ${m[1]}`);
+        prevEnd = end;
+        texts.push(lines.slice(2).join(' '));
+      }
+      const words = texts.join(' ');
+      for (const w of ['quick', 'brown', 'fox', 'lazy', 'dog', '电影', '吃饭']) {
+        if (!words.includes(w)) throw new Error(`lost “${w}”`);
+      }
+      if (/[<>]/.test(words)) throw new Error('markup left in output');
+      if (blocks.length < 5) throw new Error(`only ${blocks.length} captions in the file`);
+    });
+    // The same cue text written as WebVTT.
+    await page.check('input[name="rf-format"][value="vtt"]', { force: true });
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'shorts.reflow.vtt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8');
+      if (!/^WEBVTT\n\n00:00:00\.000 --> /.test(out)) throw new Error('no WEBVTT header');
+      for (const w of ['quick', 'dog', '电影', '吃饭']) if (!out.includes(w)) throw new Error(`VTT lost “${w}”`);
+      if (/<(?:i|b|u|font)\/?>/.test(out)) throw new Error('tags left in VTT');
+    });
+  },
+  'youtube-chapters': async (page) => {
+    await page.fill('#ch-input', '00:00 Intro\n00:10 Part one\n00:20 Part two');
+    await page.locator('[data-chapters] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    const preview = await page.locator('[data-result] .code').textContent();
+    if (!preview.includes('00:00 Intro') || !preview.includes('00:20 Part two')) throw new Error('preview missing chapters');
+    const notes = (await page.locator('[data-result] .msgs').textContent()) ?? '';
+    if (!/not checked|未校验/i.test(notes)) throw new Error('last chapter note missing');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'subrick-chapters.txt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8');
+      if (out !== '00:00 Intro\n00:10 Part one\n00:20 Part two\n') throw new Error(`content ${JSON.stringify(out)}`);
+    });
+    // A list that breaks a rule is refused, and the offending line is named.
+    await page.fill('#ch-input', '00:05 Intro\n00:20 Part one\n00:30 Part two');
+    await page.locator('[data-chapters] [data-run]').click();
+    await page.waitForFunction(() => /00:05|Line 1|第 1 行/.test(document.querySelector('[data-result]')?.textContent ?? ''));
+    const errs = (await page.locator('[data-result] .msgs').textContent()) ?? '';
+    if (!/Line 1|第 1 行/.test(errs)) throw new Error(`missing first-line error: ${errs.slice(0, 80)}`);
   },
   'batch-subtitle-processor': async (page) => {
     await page.setInputFiles('[data-input]', [FX + 'basic.srt', FX + 'lesson.vtt', FX + 'no-cues.srt']);
@@ -277,7 +344,7 @@ for (const size of sizes) {
     }
     // Desktop: after the run, the result's main action (download / copy report) is on screen without scrolling.
     if (size.tag === 'desktop') {
-      for (const [tool, file, run] of [['srt-to-vtt', 'basic.srt'], ['vtt-to-srt', 'lesson.vtt'], ['subtitle-timing-fixer', 'overlaps.srt', '[data-options] .options-actions .btn-primary'], ['subtitle-cleaner', 'dirty.srt', '[data-options] [data-run]'], ['subtitle-line-checker', 'long-lines.srt']]) {
+      for (const [tool, file, run] of [['srt-to-vtt', 'basic.srt'], ['vtt-to-srt', 'lesson.vtt'], ['subtitle-timing-fixer', 'overlaps.srt', '[data-options] .options-actions .btn-primary'], ['subtitle-cleaner', 'dirty.srt', '[data-options] [data-run]'], ['shorts-caption-reflow', 'shorts.srt', '[data-options] [data-run]'], ['subtitle-line-checker', 'long-lines.srt']]) {
         const label = `${size.tag} ${lang || '/en'} /${tool}/ result action above the fold`;
         const page = await ctx.newPage();
         try {
@@ -288,6 +355,52 @@ for (const size of sizes) {
           await page.waitForTimeout(300);
           const b = await page.evaluate(() => { const r = document.querySelector('[data-result] .result-actions .btn-primary').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
           if (b.top < 0 || b.bottom > b.vh) throw new Error(`action at ${Math.round(b.top)}–${Math.round(b.bottom)} of ${b.vh}`);
+          passed++; console.log('PASS', label);
+        } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+        await page.close();
+      }
+    }
+    if (size.tag === 'desktop') {
+      // Chapters: the result's main action stays on screen after a run.
+      {
+        const label = `${size.tag} ${lang || '/en'} /youtube-chapters/ result action above the fold`;
+        const page = await ctx.newPage();
+        try {
+          await page.goto(`${BASE}${lang}/youtube-chapters/`);
+          await page.fill('#ch-input', '00:00 Intro\n00:10 One\n00:20 Two');
+          await page.locator('[data-chapters] [data-run]').click();
+          await page.waitForSelector('[data-result] .result-actions .btn-primary');
+          await page.waitForTimeout(300);
+          const b = await page.evaluate(() => { const r = document.querySelector('[data-result] .result-actions .btn-primary').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, vh: innerHeight }; });
+          if (b.top < 0 || b.bottom > b.vh) throw new Error(`action at ${Math.round(b.top)}–${Math.round(b.bottom)} of ${b.vh}`);
+          passed++; console.log('PASS', label);
+        } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+        await page.close();
+      }
+      // Reflow from pasted text, and the chapters copy button.
+      {
+        const label = `${size.tag} ${lang || '/en'} /shorts-caption-reflow/ (pasted text) + /youtube-chapters/ (copy)`;
+        const page = await ctx.newPage();
+        const errors = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+        try {
+          await page.goto(`${BASE}${lang}/shorts-caption-reflow/`);
+          await page.locator('[data-paste] summary').click();
+          await page.fill('#rf-paste', '1\n00:00:00,000 --> 00:00:03,000\nPaste this sentence into short captions and check every line before you download the file.\n');
+          await page.locator('[data-paste-use]').click();
+          await page.locator('[data-options] [data-run]').click();
+          await page.waitForSelector('[data-result] [data-download-btn]');
+          const rows = await page.locator('[data-result] .timing-table tbody tr').count();
+          if (rows < 3) throw new Error(`pasted text gave ${rows} captions`);
+          await page.goto(`${BASE}${lang}/youtube-chapters/`);
+          await page.fill('#ch-input', '00:00 Intro\n00:10 One\n00:20 Two');
+          await page.locator('[data-chapters] [data-run]').click();
+          await page.waitForSelector('[data-result] [data-download-btn]');
+          await page.locator('[data-result] .btn-tonal').first().click();
+          const copied = await page.evaluate(() => navigator.clipboard.readText());
+          if (copied.trim() !== '00:00 Intro\n00:10 One\n00:20 Two') throw new Error(`clipboard ${JSON.stringify(copied)}`);
+          if (errors.length) throw new Error(`console errors: ${errors.join(' | ')}`);
           passed++; console.log('PASS', label);
         } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
         await page.close();
