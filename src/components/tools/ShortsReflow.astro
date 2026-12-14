@@ -1,0 +1,48 @@
+---
+import Workspace from '../Workspace.astro';
+import Field from '../Field.astro';
+import Check from '../Check.astro';
+import ChipRadio from '../ChipRadio.astro';
+import Icon from '../Icon.astro';
+import type { Dict } from '../../i18n';
+interface Props { t: Dict }
+const { t } = Astro.props;
+const u = t.ui;
+---
+<Workspace t={t} tool="shorts-caption-reflow" multiple={false} accept=".srt,.vtt,application/x-subrip,text/vtt">
+  <details class="paste-fold" data-paste>
+    <summary class="paste-sum"><Icon name="copy" size={18} /><span>{u['paste.toggle']}</span></summary>
+    <label class="sr-only" for="rf-paste">{u['paste.label']}</label>
+    <textarea id="rf-paste" class="paste-area mono" rows="6" spellcheck="false" placeholder={'00:00:00,000 --> 00:00:03,060\nOne sentence that will be split into short captions.'}></textarea>
+    <p class="field-err" data-paste-err hidden>{u['paste.empty']}</p>
+    <button type="button" class="btn btn-secondary" data-paste-use>{u['paste.use']}</button>
+  </details>
+  <section class="settings-card" aria-labelledby="rf-title">
+    <h2 class="block-title head-text" id="rf-title">{u['rf.options']}</h2>
+    <ChipRadio name="rf-preset" legend={u['rf.preset']} value="3-4" options={[
+      { value: '1-3', label: u['rf.p1'] },
+      { value: '3-4', label: u['rf.p2'] },
+      { value: 'custom', label: u['rf.pcustom'] },
+    ]} />
+    <div class="field-pair" data-custom hidden>
+      <Field id="rf-words" label={u['rf.words']} value="4" help={u['rf.wordsHelp']} inputmode="numeric" />
+      <Field id="rf-chars" label={u['rf.chars']} value="0" help={u['rf.charsHelp']} inputmode="numeric" />
+    </div>
+    <p class="field-err" data-custom-err hidden></p>
+    <ChipRadio name="rf-format" legend={u['rf.format']} value="srt" options={[
+      { value: 'srt', label: 'SRT' },
+      { value: 'vtt', label: 'VTT' },
+    ]} />
+    <Check id="rf-strip" label={u['rf.stripPunct']} help={u['rf.stripPunctHelp']} />
+    <p class="rf-note"><Icon name="info" size={18} /><span>{u['rf.timingNote']}</span></p>
+  </section>
+  <div class="btn-row options-actions">
+    <button type="button" class="btn btn-primary btn-lg" data-run><Icon name="clean" size={20} /><span class="btn-label">{u['rf.run']}</span></button>
+  </div>
+</Workspace>
+<script>import '../../scripts/tools/reflow';</script>
+<style>
+  .rf-note { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; padding: 10px 12px; border-radius: var(--r-fill); background: var(--fill); color: var(--text-muted); font-size: 13px; line-height: 19px; }
+  .rf-note .ic { flex: none; margin-top: 1px; }
+  :global(.ws-result .code:focus-visible), :global(.ws-result .table-wrap:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+</style>

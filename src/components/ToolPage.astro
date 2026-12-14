@@ -5,6 +5,8 @@ import TimingFixer from './tools/TimingFixer.astro';
 import Cleaner from './tools/Cleaner.astro';
 import LineChecker from './tools/LineChecker.astro';
 import BatchProcessor from './tools/BatchProcessor.astro';
+import ShortsReflow from './tools/ShortsReflow.astro';
+import Chapters from './tools/Chapters.astro';
 import { getDict, type Lang } from '../i18n';
 import { toolById, type ToolId } from '../lib/tools';
 interface Props { lang: Lang; tool: ToolId }
@@ -18,4 +20,6 @@ const def = toolById(tool);
   {tool === 'subtitle-cleaner' && <Cleaner t={t} />}
   {tool === 'subtitle-line-checker' && <LineChecker t={t} />}
   {tool === 'batch-subtitle-processor' && <BatchProcessor t={t} />}
+  {tool === 'shorts-caption-reflow' && <ShortsReflow t={t} />}
+  {tool === 'youtube-chapters' && <Chapters t={t} />}
 </ToolLayout>

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 const DIST = new URL('../../dist/', import.meta.url).pathname;
 const SITE = 'https://subrick.com';
-const TOOLS = ['srt-to-vtt', 'vtt-to-srt', 'srt-to-sbv', 'sbv-to-srt', 'sbv-to-vtt', 'srt-to-ass', 'ass-to-srt', 'ass-to-vtt', 'subtitle-timing-fixer', 'subtitle-cleaner', 'subtitle-line-checker', 'batch-subtitle-processor'];
+const TOOLS = ['srt-to-vtt', 'vtt-to-srt', 'srt-to-sbv', 'sbv-to-srt', 'sbv-to-vtt', 'srt-to-ass', 'ass-to-srt', 'ass-to-vtt', 'subtitle-timing-fixer', 'subtitle-cleaner', 'shorts-caption-reflow', 'subtitle-line-checker', 'youtube-chapters', 'batch-subtitle-processor'];
 let passed = 0;
 const failures = [];
 const check = (label, ok, detail = '') => { if (ok) passed++; else failures.push(`${label}${detail ? `: ${detail}` : ''}`); };

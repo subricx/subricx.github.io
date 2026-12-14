@@ -5,12 +5,14 @@ import { convertDoc, outExt, serialize, type SrtStats } from './serialize';
 import { applyTiming, type TimingChanges, type TimingOptions } from './timing';
 import { cleanSubtitles, detectRolling, type CleanCounts, type CleanOptions } from './clean';
 import { convertedName, extOf, suffixedName } from './files';
+import { reflowSubtitles, writeVtt, type ReflowOptions, type ReflowStats } from './reflow';
 
 export type Operation =
   | { kind: 'inspect'; /** Merge YouTube rolling-caption repeats first, as the timing fixer will. */ collapseRolling?: boolean }
   | { kind: 'convert'; to: Format; /** Expected input format; other formats are refused with err.mismatch. */ from?: Format }
   | { kind: 'timing'; options: TimingOptions }
   | { kind: 'clean'; options: CleanOptions }
+  | { kind: 'reflow'; options: ReflowOptions; /** Output format: Shorts captions are written as SRT or VTT. */ format: 'srt' | 'vtt' }
   | {
       kind: 'batch';
       format: 'keep' | Format;
@@ -42,6 +44,7 @@ export interface FileResult {
   srtStats?: SrtStats;
   timing?: { changes: TimingChanges; changed: Array<{ start: boolean; end: boolean }>; sourceIndex: number[] };
   clean?: { counts: CleanCounts; changes: Array<{ index: number; before: string; after: string | null; reason?: string }> };
+  reflow?: { stats: ReflowStats; notes: Msg[] };
 }
 
 /** A valid timing line in the file's own format, shown in the "no subtitles found" message. */
@@ -210,6 +213,29 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       res.outName = suffixedName(input.name, 'cleaned', outExt(doc, doc.format));
       res.cueCount = r.doc.cues.length;
       res.clean = { counts: r.counts, changes: r.changes };
+      break;
+    }
+    case 'reflow': {
+      // This tool reads SRT and VTT; other formats are converted first by the tool it names.
+      if (doc.format !== 'srt' && doc.format !== 'vtt') {
+        res.error = { code: 'err.reflowFormat', params: { format: doc.format.toUpperCase() } };
+        return res;
+      }
+      // YouTube auto-captions repeat every line; splitting the repeats would double every sentence.
+      const src = collapseYouTubeRolling(doc, res);
+      const r = reflowSubtitles(src, op.options);
+      const base = { ...r.doc, eol: doc.eol };
+      // WebVTT text is escaped here, in the tool's own writer, so it does not depend on the
+      // shared serialiser's escaping (and its output is valid whatever the source held).
+      // A VTT source keeps its character references (&amp;, &lt;, &gt;) in the cue text, and the
+      // serialiser only decodes them for a VTT document, so SRT output is written as one.
+      const srtSource = doc.format === 'vtt' ? { ...base, format: 'vtt' as const } : base;
+      res.output = op.format === 'vtt' ? writeVtt(base) : serialize(srtSource, 'srt', { renumber: true });
+      res.outDoc = { ...base, format: op.format };
+      res.outFormat = op.format;
+      res.outName = suffixedName(input.name, 'reflow', op.format);
+      res.cueCount = r.doc.cues.length;
+      res.reflow = { stats: r.stats, notes: r.notes };
       break;
     }
     case 'batch': {

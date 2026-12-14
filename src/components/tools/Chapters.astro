@@ -1,0 +1,39 @@
+---
+import Field from '../Field.astro';
+import Icon from '../Icon.astro';
+import type { Dict } from '../../i18n';
+interface Props { t: Dict }
+const { t } = Astro.props;
+const u = t.ui;
+const copy = t.tools['youtube-chapters'];
+---
+<section class="card ch-card" data-chapters aria-label={copy.h1}>
+  <h2 class="block-title head-text" id="ch-heading">{u['ch.heading']}</h2>
+  <p class="ch-intro">{copy.emptyBody}</p>
+  <label class="sr-only" for="ch-input">{u['ch.label']}</label>
+  <textarea id="ch-input" class="paste-area mono ch-input" rows="9" spellcheck="false" placeholder={u['ch.placeholder']}></textarea>
+  <p class="field-err" data-ch-err hidden>{u['ch.empty']}</p>
+  <p class="ch-rules"><Icon name="check" size={18} /><span>{u['ch.rules']}</span></p>
+  <div class="ch-duration">
+    <Field id="ch-duration" label={u['ch.duration']} help={u['ch.durationHelp']} inputmode="text" />
+  </div>
+  <div class="btn-row options-actions">
+    <button type="button" class="btn btn-primary btn-lg" data-run data-main-cta><Icon name="check" size={20} /><span class="btn-label">{u['ch.run']}</span></button>
+  </div>
+  <div class="ws-result" data-result hidden></div>
+  <div class="sr-only" aria-live="polite" aria-atomic="true" data-live></div>
+</section>
+<div class="sticky-bar" data-sticky hidden></div>
+<div class="toast" data-toast role="status" aria-live="polite" hidden></div>
+<script>import '../../scripts/tools/chapters';</script>
+<style>
+  .ch-card { max-width: 100%; }
+  .ch-intro { margin: 4px 0 8px; color: var(--text-muted); }
+  .ch-input { min-height: 180px; margin-top: 0; }
+  .ch-rules { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0 12px; color: var(--text-muted); font-size: 13px; line-height: 19px; }
+  .ch-rules .ic { flex: none; margin-top: 1px; color: var(--link); }
+  .ch-duration { max-width: 360px; }
+  .ch-card .ws-result { margin-top: 16px; }
+  .ch-out-title { margin: 16px 0 8px; font-size: 16px; line-height: 24px; font-weight: 600; }
+  .ch-card .code:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+</style>
