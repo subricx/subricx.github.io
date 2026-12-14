@@ -89,6 +89,28 @@ describe('SRT to VTT drops tags WebVTT does not support', () => {
   });
 });
 
+describe('a removed tag next to <br> must not end the cue', () => {
+  const vttOf = (text: string) =>
+    processFile({ name: 'a.srt', bytes: encodeUtf8(`1\n00:00:01,000 --> 00:00:02,000\n${text}\n`) }, { kind: 'convert', to: 'vtt' }).output;
+  const expected = (want: string) => `WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n${want}\n`;
+
+  it('keeps the text when a tag-only line is removed before the break', () => {
+    expect(vttOf('{\\an8}<br>x')).toBe(expected('x'));
+    expect(vttOf('<font color="red"><br>x</font>')).toBe(expected('x'));
+    expect(vttOf('<span><br>x</span>')).toBe(expected('x'));
+  });
+
+  it('keeps both parts when the removed tag sits between two breaks', () => {
+    expect(vttOf('a<br><font color="red"><br>b</font>')).toBe(expected('a\nb'));
+    expect(vttOf('a<br><span class="x"><br>b</span>')).toBe(expected('a\nb'));
+    expect(vttOf('{\\an8}<br><span></span><br>x')).toBe(expected('x'));
+  });
+
+  it('leaves an existing blank line from a removed tag fixed too (no <br> involved)', () => {
+    expect(vttOf('{\\an8}\nline1')).toBe(expected('line1'));
+  });
+});
+
 describe('rolling captions whose bridge cue carries both lines', () => {
   it('collapses to one cue per line with default options', () => {
     const lines = ['Alpha one', 'Beta two', 'Gamma three', 'Delta four'];

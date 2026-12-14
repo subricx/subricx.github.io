@@ -83,7 +83,7 @@ function stripNonVttTags(text: string): string {
   text = brToNewline(text);
   // A closer is kept only when its opener was kept, so <b class="x">bold</b> never leaves an orphan </b>.
   const open: string[] = [];
-  return text.replace(ANY_TAG, (m) => {
+  const out = text.replace(ANY_TAG, (m) => {
     if (isNonVtt(m)) return '';
     const name = /^<\/?([a-zA-Z]+)/.exec(m)![1].toLowerCase();
     if (m.startsWith('</')) {
@@ -96,6 +96,9 @@ function stripNonVttTags(text: string): string {
     // VTT tag names are lowercase: SRT's <I> becomes <i>.
     return m.replace(/^<[a-zA-Z]+/, `<${name}`);
   });
+  // Removing a tag can leave its line empty ({\an8}<br>x, <font><br>x</font>), and a blank line ends
+  // the cue in WebVTT, so filter after tag stripping, not only around <br>.
+  return out.split('\n').filter((l) => l.trim() !== '').join('\n');
 }
 function countNonVttTags(doc: SubtitleDoc): number {
   if (doc.format === 'vtt') return 0;
