@@ -61,7 +61,11 @@ function render(text: string, durationMs: number | null) {
   const metrics: { label: string; value: string | number }[] = [{ label: t('ch.m.chapters'), value: r.chapters.length }];
   if (last) {
     const seen = durationMs === null ? null : durationMs - last.timeMs;
-    metrics.push({ label: t('ch.m.last'), value: seen === null ? t('ch.lastUnknown') : t('ch.lastKnown', { seconds: formatSeconds(Math.max(0, seen)) }) });
+    // A last chapter at or past the end has no length to show; "0 s" read as "this chapter is 0 seconds".
+    metrics.push({
+      label: t('ch.m.last'),
+      value: seen === null ? t('ch.lastUnknown') : seen > 0 ? t('ch.lastKnown', { seconds: formatSeconds(seen) }) : t('ch.lastBeyond'),
+    });
   }
   const msgs = [
     ...errors.map((i) => ({ status: 'error' as const, text: issueText(i) })),

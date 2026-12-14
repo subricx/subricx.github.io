@@ -227,7 +227,10 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       const base = { ...r.doc, eol: doc.eol };
       // WebVTT text is escaped here, in the tool's own writer, so it does not depend on the
       // shared serialiser's escaping (and its output is valid whatever the source held).
-      res.output = op.format === 'vtt' ? writeVtt(base) : serialize(base, 'srt', { renumber: true });
+      // A VTT source keeps its character references (&amp;, &lt;, &gt;) in the cue text, and the
+      // serialiser only decodes them for a VTT document, so SRT output is written as one.
+      const srtSource = doc.format === 'vtt' ? { ...base, format: 'vtt' as const } : base;
+      res.output = op.format === 'vtt' ? writeVtt(base) : serialize(srtSource, 'srt', { renumber: true });
       res.outDoc = { ...base, format: op.format };
       res.outFormat = op.format;
       res.outName = suffixedName(input.name, 'reflow', op.format);

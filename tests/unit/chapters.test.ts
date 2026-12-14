@@ -159,6 +159,22 @@ describe('chapters: YouTube rules', () => {
     expect(r.issues.filter((x) => x.level === 'error')).toHaveLength(0);
   });
 
+  it('treats a line that only starts with a number as text YouTube already ignores, not as a broken timestamp', () => {
+    const r = chaptersResult(lines('00:00 Intro', '1000 subscribers, thank you!', '2 links in the description', '00:10 Part one', '00:20 Part two'));
+    const notes = r.issues.filter((i) => i.code === 'chapters.notTimestamp');
+    expect(notes.map((i) => i.line)).toEqual([2, 3]);
+    expect(notes.every((i) => i.level === 'warning')).toBe(true);
+    expect(r.issues.some((i) => i.code === 'chapters.badTime')).toBe(false);
+    expect(r.issues.filter((i) => i.level === 'error')).toHaveLength(0);
+    expect(r.ok).toBe(true);
+    // A line that does start like a clock but is not one is still an error, with its own line.
+    const bad = chaptersResult(lines('00:00 Intro', '0:75 Nope', '00:10 Part one', '00:20 Part two'));
+    expect(bad.issues.find((i) => i.code === 'chapters.badTime')).toMatchObject({ line: 2, level: 'error' });
+    expect(bad.ok).toBe(false);
+    // A year followed by a colon is not mistaken for a clock either.
+    expect(parseChapters('2024: the year in review').badLines).toEqual([{ line: 1, raw: '2024: the year in review', reason: 'text' }]);
+  });
+
   it('says so when there is nothing to check', () => {
     const r = chaptersResult('just some text');
     expect(r.chapters).toHaveLength(0);

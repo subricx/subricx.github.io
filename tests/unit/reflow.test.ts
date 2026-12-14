@@ -265,6 +265,27 @@ describe('reflow: timing', () => {
     expect(vttDoc.cues.every((c) => !/<(?:i|b|u|font|\/)/.test(c.text))).toBe(true);
   });
 
+  it('decodes a VTT source’s character references in SRT output, and still escapes VTT output once', () => {
+    const input = 'WEBVTT\n\n00:00:00.000 --> 00:00:04.000\nTom &amp; Jerry say a &lt; b and c &gt; d.\n';
+    const bytes = new TextEncoder().encode(input);
+    const srt = processFile({ name: 'a.vtt', bytes }, { kind: 'reflow', options: opts({ maxWords: 6 }), format: 'srt' });
+    expect(srt.ok).toBe(true);
+    expect(srt.outFormat).toBe('srt');
+    const srtDoc = parseSubtitle(srt.output!, { fileName: 'a.reflow.srt' }).doc;
+    const srtWords = srtDoc.cues.map((c) => c.text).join(' ').replace(/\s+/g, ' ').trim();
+    // What a reader of the SRT sees: the characters the VTT was showing, not the references.
+    expect(srtWords).toBe('Tom & Jerry say a < b and c > d.');
+    expect(srt.output).not.toContain('&amp;');
+    expect(srt.output).not.toContain('&lt;');
+    // The VTT output of the same file keeps one level of escaping, never two.
+    const vtt = processFile({ name: 'a.vtt', bytes }, { kind: 'reflow', options: opts({ maxWords: 6 }), format: 'vtt' });
+    expect(vtt.output).not.toContain('&amp;amp;');
+    expect(vtt.output).not.toContain('&lt;lt;');
+    const vttDoc = parseSubtitle(vtt.output!, { fileName: 'a.reflow.vtt' }).doc;
+    const decode = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    expect(decode(vttDoc.cues.map((c) => c.text).join(' ').replace(/\s+/g, ' ').trim())).toBe('Tom & Jerry say a < b and c > d.');
+  });
+
   it('returns a parseable SRT and VTT through the pipeline', () => {
     const input = '1\n00:00:00,000 --> 00:00:04,000\nThe quick brown fox jumps over the lazy dog.\n\n';
     const bytes = new TextEncoder().encode(input);

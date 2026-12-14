@@ -818,6 +818,7 @@ const en: Dict = {
     'ch.m.last': 'Last chapter',
     'ch.lastKnown': '{seconds} s',
     'ch.lastUnknown': 'Not checked',
+    'ch.lastBeyond': 'Past the end',
     'ch.output': 'Chapter list for the description',
     'ch.copy': 'Copy chapter list',
     'ch.download': 'Download chapters.txt',

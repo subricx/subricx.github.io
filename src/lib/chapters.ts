@@ -89,7 +89,11 @@ export function parseChapters(input: string): ParseResult {
     const time = m ? parseChapterTime(m[1]) : null;
     if (!m || time === null) {
       const twoPart = /^\s*[-–—•·*>]?\s*\[?(\d{1,3}):([0-5]\d)\]?\s*(?:[-–—:|•·]\s*)?/.exec(raw);
-      const reason = twoPart && Number(twoPart[1]) > 59 ? 'minutes' : /^[\s[-]*\d/.test(raw) ? 'time' : 'text';
+      // Only a line that reads like a timestamp attempt (a clock at the start) is a time error. A
+      // line that merely starts with a number ("1000 subscribers…", "2 links…") is text YouTube
+      // ignores, so it is a suggestion like any other non-timestamp line.
+      const timeLike = /^\s*[-–—•·*>]?\s*\[?\d{1,3}:\d/.test(raw);
+      const reason = twoPart && Number(twoPart[1]) > 59 ? 'minutes' : timeLike ? 'time' : 'text';
       badLines.push({ line, raw: raw.trim(), reason });
       return;
     }

@@ -31,6 +31,7 @@ const PAGES = [
   '/', '/tools/', '/privacy/', '/about/',
   '/srt-to-vtt/', '/vtt-to-srt/', '/srt-to-sbv/', '/sbv-to-srt/', '/sbv-to-vtt/', '/srt-to-ass/', '/ass-to-srt/', '/ass-to-vtt/',
   '/subtitle-timing-fixer/', '/subtitle-cleaner/', '/subtitle-line-checker/', '/batch-subtitle-processor/',
+  '/shorts-caption-reflow/', '/youtube-chapters/',
 ];
 
 /** axe with WCAG 2.0/2.1 A+AA tags; serious and critical violations fail the run. */

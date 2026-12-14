@@ -295,6 +295,21 @@ const tests = {
       for (const w of ['quick', 'dog', '电影', '吃饭']) if (!out.includes(w)) throw new Error(`VTT lost “${w}”`);
       if (/<(?:i|b|u|font)\/?>/.test(out)) throw new Error('tags left in VTT');
     });
+    // A VTT file's character references reach the SRT output as the characters they stand for.
+    await page.reload();
+    await page.check('input[name="rf-format"][value="srt"]', { force: true });
+    await page.locator('[data-paste] summary').click();
+    await page.fill('#rf-paste', 'WEBVTT\n\n00:00:00.000 --> 00:00:04.000\nTom &amp; Jerry say a &lt; b and c &gt; d.\n');
+    await page.locator('[data-paste-use]').click();
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'pasted.reflow.srt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8');
+      if (/&(?:amp|lt|gt);/.test(out)) throw new Error('character reference left in SRT');
+      const words = out.trim().split(/\n\n+/).map((b) => b.split('\n').slice(2).join(' ')).join(' ').replace(/\s+/g, ' ').trim();
+      if (!words.includes('Tom & Jerry say a < b and c > d.')) throw new Error(`SRT text ${words}`);
+    });
   },
   'youtube-chapters': async (page) => {
     await page.fill('#ch-input', '00:00 Intro\n00:10 Part one\n00:20 Part two');
@@ -315,6 +330,33 @@ const tests = {
     await page.waitForFunction(() => /00:05|Line 1|第 1 行/.test(document.querySelector('[data-result]')?.textContent ?? ''));
     const errs = (await page.locator('[data-result] .msgs').textContent()) ?? '';
     if (!/Line 1|第 1 行/.test(errs)) throw new Error(`missing first-line error: ${errs.slice(0, 80)}`);
+    // A line that only starts with a number is text YouTube ignores: a suggestion, not an error.
+    await page.fill('#ch-input', '1000 subscribers, thank you!\n2 links in the description\n00:00 Intro\n00:10 Part one\n00:20 Part two');
+    await page.locator('[data-chapters] [data-run]').click();
+    await page.waitForSelector('[data-result] .msgs');
+    const numbered = await page.evaluate(() => {
+      const el = document.querySelector('[data-result]');
+      return {
+        head: el?.querySelector('[data-result-heading]')?.textContent ?? '',
+        errors: el?.querySelectorAll('.msg-error').length ?? -1,
+        msgs: el?.querySelector('.msgs')?.textContent ?? '',
+        downloads: el?.querySelectorAll('[data-download-btn]').length ?? 0,
+      };
+    });
+    if (numbered.errors !== 0) throw new Error(`number-leading lines became errors: ${numbered.msgs.slice(0, 120)}`);
+    if (!/suggestion|建议/.test(numbered.head + numbered.msgs)) throw new Error(`no suggestion shown: ${numbered.msgs.slice(0, 120)}`);
+    if (numbered.downloads !== 1) throw new Error('no download for a usable list');
+    // A last chapter at the end of the video reads as past the end, never as "0 s".
+    await page.fill('#ch-input', '00:00 Intro\n00:10 Part one\n00:20 Part two');
+    await page.fill('#ch-duration', '00:20');
+    await page.locator('[data-chapters] [data-run]').click();
+    await page.waitForSelector('[data-result] .metric');
+    const lastMetric = await page.evaluate(() => [...document.querySelectorAll('[data-result] .metric')]
+      .map((m) => ({ label: m.querySelector('.metric-label')?.textContent ?? '', value: m.querySelector('.metric-value')?.textContent ?? '' }))
+      .find((m) => /Last chapter|最后一章/.test(m.label)));
+    if (!lastMetric) throw new Error('no last-chapter metric');
+    if (/^0\s*(s|秒)$/.test(lastMetric.value.trim())) throw new Error(`last chapter reads "${lastMetric.value}"`);
+    if (!/Past the end|超出视频结尾/.test(lastMetric.value)) throw new Error(`last chapter metric "${lastMetric.value}"`);
   },
   'batch-subtitle-processor': async (page) => {
     await page.setInputFiles('[data-input]', [FX + 'basic.srt', FX + 'lesson.vtt', FX + 'no-cues.srt']);
@@ -532,6 +574,19 @@ for (const size of sizes) {
         } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
         await page.close();
       }
+    }
+    // Tool search matches what the card shows: the Chinese chip is searchable on Chinese pages.
+    {
+      const label = `${size.tag} ${lang || '/en'} /tools/ search`;
+      const page = await ctx.newPage();
+      try {
+        await page.goto(`${BASE}${lang}/tools/`);
+        await page.fill('#tool-filter', lang ? '简介' : 'description');
+        const shown = await page.evaluate(() => [...document.querySelectorAll('[data-tool-card]:not([hidden])')].map((c) => c.getAttribute('href')));
+        if (!shown.includes(`${lang}/youtube-chapters/`)) throw new Error(`chapters card not found: ${shown.join(', ')}`);
+        passed++; console.log('PASS', label);
+      } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+      await page.close();
     }
     // Missing URL: GitHub Pages serves the root 404.html; under /zh/ it must show the Chinese page.
     {
