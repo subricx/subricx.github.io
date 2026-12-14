@@ -82,10 +82,10 @@ describe('SRT to VTT drops tags WebVTT does not support', () => {
     expect(r.output).toContain('bold no <i>ok</i> stray');
   });
 
-  it('drops non-VTT tags and ASS overrides, lowercases SRT <I>', () => {
+  it('drops known non-VTT tags and ASS overrides, lowercases SRT <I>, keeps unknown ones as text', () => {
     const r = toVttOut('{\\an8}<I>Up</I> <br>x <span class="a">y</span> <u1>z</u1>');
-    expect(r.output).toContain('<i>Up</i> x y z');
-    expect(r.notes).toContainEqual({ code: 'note.vttTags', params: { count: 4 } });
+    expect(r.output).toContain('<i>Up</i> x y &lt;u1&gt;z&lt;/u1&gt;');
+    expect(r.notes).toContainEqual({ code: 'note.vttTags', params: { count: 3 } });
   });
 });
 
