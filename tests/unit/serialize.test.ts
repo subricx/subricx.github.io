@@ -86,9 +86,14 @@ describe('pipeline: convert', () => {
     expect(r.cueCount).toBe(3);
   });
   it('flags a format mismatch', () => {
-    const r = processFile({ name: 'lesson.srt', bytes: fixtureBytes('lesson.vtt') }, { kind: 'convert', to: 'vtt' });
+    const r = processFile({ name: 'lesson.srt', bytes: fixtureBytes('styled.ass') }, { kind: 'convert', to: 'vtt' });
     expect(r.ok).toBe(false);
     expect(r.error?.code).toBe('err.mismatch');
+  });
+  it('says a file is already in the target format instead of pointing at another one', () => {
+    const r = processFile({ name: 'lesson.srt', bytes: fixtureBytes('lesson.vtt') }, { kind: 'convert', to: 'vtt' });
+    expect(r.ok).toBe(false);
+    expect(r.error).toEqual({ code: 'err.already', params: { format: 'VTT' } });
   });
   it('reports VTT features removed for SRT', () => {
     const r = processFile({ name: 'styled.vtt', bytes: fixtureBytes('styled.vtt') }, { kind: 'convert', to: 'srt' });

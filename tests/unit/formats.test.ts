@@ -151,7 +151,8 @@ describe('ASS / SSA writing', () => {
     const d = doc('styled.ass');
     const srt = convertDoc(d, 'srt');
     expect(srt.text).toContain('3\n00:00:07,000 --> 00:00:09,000\n{\\an8}Top of the screen, with, commas');
-    expect(srt.notes.map((n) => n.code)).toEqual(['note.assStyles', 'note.assTags', 'note.assDrawings', 'note.assComments']);
+    expect(srt.notes.map((n) => n.code)).toEqual(['note.assStyles', 'note.assTags', 'note.assComments']);
+    expect(srt.notes.find((n) => n.code === 'note.assDrawings')).toBeUndefined();
     const vtt = convertDoc(d, 'vtt').text;
     expect(vtt).toContain('00:00:07.000 --> 00:00:09.000 line:0\nTop of the screen');
     expect(vtt).toContain('<i>Italic</i> and <b>bold</b>\nsecond line');
@@ -180,7 +181,10 @@ describe('pipeline with the new formats', () => {
     expect(r.outName).toBe('youtube.srt');
     expect(r.output!.startsWith('1\n00:00:01,000 --> 00:00:03,000\nHello there')).toBe(true);
     const bad = run('basic.srt', { kind: 'convert', from: 'sbv', to: 'srt' });
-    expect(bad.error).toMatchObject({ code: 'err.mismatch', params: { detected: 'srt', expected: 'sbv' } });
+    // An SRT file on SBV → SRT is already the wanted format: said plainly, not as a mismatch.
+    expect(bad.error).toMatchObject({ code: 'err.already', params: { format: 'SRT' } });
+    const wrong = run('lesson.vtt', { kind: 'convert', from: 'sbv', to: 'srt' });
+    expect(wrong.error).toMatchObject({ code: 'err.mismatch', params: { detected: 'vtt', expected: 'sbv' } });
   });
   it('SRT→VTT and VTT→SRT pages now also catch SBV and ASS files', () => {
     expect(run('youtube.sbv', { kind: 'convert', to: 'vtt' }).error?.params?.detected).toBe('sbv');
@@ -195,7 +199,9 @@ describe('pipeline with the new formats', () => {
   it('ASS → VTT reports lost styling as notes; SSA input is accepted too', () => {
     const r = run('styled.ass', { kind: 'convert', from: 'ass', to: 'vtt' });
     expect(r.ok).toBe(true);
-    expect(r.notes.length).toBe(4);
+    expect(r.notes.length).toBe(3);
+    // The drawing caption is a warning with counts, so 6 → 5 is never silent.
+    expect(r.warnings).toContainEqual({ code: 'warn.assDrawings', params: { count: 1, kept: 5, all: 6 } });
     const s = run('legacy.ssa', { kind: 'convert', from: 'ass', to: 'srt' });
     expect(s.outName).toBe('legacy.srt');
     expect(s.cueCount).toBe(3);

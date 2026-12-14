@@ -158,7 +158,7 @@ export function resultsTable(names: string[]): ResultsTable {
         const roll = r.notes.find((n) => n.code === 'note.rolling');
         const timing = r.notes.filter((n) => TIMING_NOTES.has(n.code));
         const rest = r.notes.filter((n) => n.code !== 'note.rolling' && !TIMING_NOTES.has(n.code));
-        if (r.ok && roll) notes.push(t('note.rollingTitle'));
+        if (r.ok && roll) notes.push(msgText(roll));
         if (r.ok && timing.length) notes.push(...timing.map(msgText));
         if (r.ok && rest.length) notes.push(t('note.removed', { list: rest.map(msgText).join(t('list.and')) }));
         (tr.children[3] as HTMLElement).textContent = notes.join(' ');

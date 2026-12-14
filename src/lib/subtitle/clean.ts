@@ -71,10 +71,16 @@ export function normalizeSpaces(text: string): { text: string; count: number } {
       return ' ';
     });
     // A space before full-width Chinese/Japanese punctuation (or after an opening bracket) is never
-    // intended ("之后 ，"); collapsing runs of spaces alone leaves it in.
-    l = l.replace(/[ \t\u00a0]+(?=[，。！？；：、）」』】》〉])|(?<=[（「『【《〈])[ \t\u00a0]+/g, () => {
+    // intended ("之后 ，"); collapsing runs of spaces alone leaves it in. Written as two plain replacements
+    // instead of one with lookbehind: Safari before 16.4 refuses to parse `(?<=…)` and then the whole script
+    // fails to load, which takes every tool on the page down with it.
+    l = l.replace(/[ \t\u00a0]+([，。！？；：、）」』】〉》])/g, (_m, punct: string) => {
       count++;
-      return '';
+      return punct;
+    });
+    l = l.replace(/([（「『【《〈])[ \t\u00a0]+/g, (_m, bracket: string) => {
+      count++;
+      return bracket;
     });
     if (/^[ \t\u00a0]/.test(l)) count++;
     if (/[ \t\u00a0]$/.test(l)) count++;
@@ -113,12 +119,33 @@ export function detectRolling(cues: Cue[]): boolean {
   return hits >= 3 && hits / cues.length >= 0.3;
 }
 
+/**
+ * Some rolling caption files hold one line per cue, so the repeat is the whole cue (hello, hello, hello).
+ * A line really said twice looks the same in two cues, so the file has to show the automatic-caption
+ * signature before any whole cue is merged: the same line shown in three cues in a row or more. A speaker
+ * repeating a word twice ("No." "No.", "it's worth it" twice) stays as written.
+ */
+export function hasSingleLineRuns(cues: Cue[]): boolean {
+  let prev = '';
+  let run = 0;
+  for (const c of cues) {
+    const lines = visibleLines(c.text);
+    const key = lines.length === 1 ? norm(lines[0]) : '';
+    run = key && key === prev ? run + 1 : key ? 1 : 0;
+    if (run >= 3) return true;
+    prev = key;
+  }
+  return false;
+}
+
 export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResult {
   const counts: CleanCounts = { tags: 0, spaces: 0, empty: 0, duplicates: 0, rolling: 0, renumbered: 0 };
   const changes: CueChange[] = [];
   const out: Cue[] = [];
   const outSrc: number[] = [];
   const rolling = opts.collapseRolling && detectRolling(doc.cues);
+  /** Rolling files whose cues hold one line each: only then is a whole repeated cue a repeat, not speech. */
+  const singleLine = rolling && hasSingleLineRuns(doc.cues);
   /** Last visible line of the last cue kept (rolling mode). */
   let shown = '';
 
@@ -129,6 +156,14 @@ export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResul
       if (lines.length === 0) {
         // Leave it to removeEmpty.
       } else if (c.end - c.start <= BRIDGE_MS && lines.every((l) => norm(l) === shown)) {
+        counts.rolling++;
+        changes.push({ index: i, before: c.text, after: null, reason: 'rolling' });
+        return;
+      } else if (singleLine && lines.length === 1 && norm(lines[0]) === shown && out.length) {
+        // The whole cue repeats the line already on screen (one-line rolling captions): keep what is shown
+        // and drop the repeat. Guarded by hasSingleLineRuns, so a line said twice on purpose is never merged.
+        const prev = out[out.length - 1];
+        if (c.end > prev.end) prev.end = c.end;
         counts.rolling++;
         changes.push({ index: i, before: c.text, after: null, reason: 'rolling' });
         return;

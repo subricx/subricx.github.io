@@ -53,5 +53,17 @@ export const CATEGORIES: { id: CategoryId; icon: string }[] = [
 export const toolById = (id: ToolId) => TOOLS.find((t) => t.id === id)!;
 export const toolsIn = (c: CategoryId) => TOOLS.filter((t) => t.category === c);
 
+/**
+ * The converter to offer when a file's format doesn't match the page. The page's own target comes first, so
+ * someone on ASS → SRT who picks an SRT file is never sent to SRT → VTT (a target they never asked for);
+ * a file already in the wanted target gets no suggestion at all. When no page takes this source into that
+ * target, a page that at least takes this source is offered, and the button says what it really does.
+ */
+export function recommendConverter(detected: Format, target: Format, current?: string): ToolId | null {
+  if (detected === target) return null;
+  const usable = TOOLS.filter((t) => t.from && t.to && t.id !== current);
+  return (usable.find((t) => t.from === detected && t.to === target) ?? usable.find((t) => t.from === detected))?.id ?? null;
+}
+
 /** Pages that exist in both languages, as paths without the language prefix. */
 export const PAGE_PATHS = ['/', '/tools/', ...TOOLS.map((t) => `/${t.id}/`), '/privacy/', '/about/'];
