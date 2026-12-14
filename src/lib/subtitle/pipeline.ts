@@ -94,7 +94,15 @@ export function repairedWarning(repaired: ParseIssue[] | undefined): Msg | null 
   return { code: 'warn.carry', params: { count: repaired.length, lines: lineList(repaired) } };
 }
 
-/** Cues that end before they start are skipped by players: never write them out without a word. */
+/** Cues whose times were carried and now end no later than they start: players skip them. (PR #8) */
+export function carryZeroWarning(doc: SubtitleDoc): Msg | null {
+  if (!doc.repaired?.length) return null;
+  const carried = new Set(doc.repaired.map((r) => r.line));
+  const bad: ParseIssue[] = doc.cues.filter((c) => carried.has(c.line) && c.end <= c.start).map((c) => ({ line: c.line, code: 'carry_zero' }));
+  return bad.length ? { code: 'warn.carryZero', params: { count: bad.length, lines: lineList(bad) } } : null;
+}
+
+/** Cues that end before they start are skipped by players: never write them out without a word. (PR #11) */
 export function endBeforeStartWarning(doc: SubtitleDoc | undefined): Msg | null {
   if (!doc) return null;
   const bad = doc.cues.filter((c) => c.end < c.start);
@@ -102,7 +110,7 @@ export function endBeforeStartWarning(doc: SubtitleDoc | undefined): Msg | null 
   return { code: 'warn.endBeforeStart', params: { count: bad.length, lines: lineList(bad.map((c) => ({ line: c.line, code: 'end_before_start' }))) } };
 }
 
-/** ASS captions that are only a vector drawing have no text to carry over: say how many, and the cue count that follows. */
+/** ASS captions that are only a vector drawing have no text to carry over: say how many, and the cue count that follows. (PR #11) */
 export function drawingCuesWarning(doc: SubtitleDoc, to: Format): Msg | null {
   const drawings = doc.format === 'ass' ? doc.ass?.drawings ?? 0 : 0;
   if (!drawings || to === 'ass') return null;
@@ -165,6 +173,8 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       break;
     case 'convert': {
       res.outFormat = op.to;
+      const zw = carryZeroWarning(doc);
+      if (zw) res.warnings.push(zw);
       // YouTube auto-captions repeat every line once (rolling captions). Converting them as-is doubles every
       // sentence, so collapse that pattern first — only when the file shows it (detectRolling).
       const src = collapseYouTubeRolling(doc, res);

@@ -74,7 +74,7 @@ const MARKUP = /<[^<>]*>|\{\\[^{}]*\}/g;
  * touched: `a<b and c>d` or `<u1>` is kept as text, because losing words is worse than showing brackets.
  */
 const FOREIGN = new Set([
-  'font', 'span', 'div', 'p', 'br', 'nobr', 'sup', 'sub', 'small', 'big', 'tt', 'em', 'strong', 'strike', 's',
+  'font', 'span', 'div', 'p', 'nobr', 'sup', 'sub', 'small', 'big', 'tt', 'em', 'strong', 'strike', 's',
   'mark', 'a', 'img', 'blink', 'marquee', 'center', 'hr', 'ul', 'ol', 'li', 'table', 'tr', 'td', 'th',
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   // A VTT tag written in a form WebVTT does not allow (<b class="x">, bare <lang>) is still bold or lang.
@@ -109,11 +109,22 @@ function escapeCueText(text: string): string {
 }
 
 /**
+ * HTML line breaks (<br>, <br/>) in SRT text: WebVTT has no such tag, so they become real line breaks
+ * (PR #8). A blank line would end the cue in WebVTT, so empty lines are never left behind.
+ */
+const BR = /(?:[ \t]*<br\s*\/?>[ \t]*)+/gi;
+function brToNewline(text: string): string {
+  if (!/<br\s*\/?>/i.test(text)) return text;
+  return text.replace(BR, '\n').split('\n').filter((l) => l.trim() !== '').join('\n');
+}
+
+/**
  * Turn SRT/SBV/ASS cue text into valid WebVTT cue text: keep the tags VTT defines (lower-cased), drop the
  * markup it has no equivalent for (<font …>, {\an8}…, counted), and escape everything else — `&`, `<` and `>`
  * included — so comparison text such as `a<b and c>d` survives as text instead of vanishing as a "tag".
  */
 function vttCueText(text: string): { text: string; removed: number } {
+  text = brToNewline(text);
   let out = '';
   let last = 0;
   let removed = 0;
@@ -150,7 +161,9 @@ function vttCueText(text: string): { text: string; removed: number } {
     out += escapeCueText(token);
   }
   out += escapeCueText(text.slice(last));
-  return { text: out, removed };
+  // Removing markup can leave a line empty ({\an8}<br>x, <font><br>x</font>); a blank line ends the cue
+  // in WebVTT, so the rest of the cue would be read as a new, timing-less block and lost (PR #8).
+  return { text: out.split('\n').filter((l) => l.trim() !== '').join('\n'), removed };
 }
 
 function countNonVttTags(doc: SubtitleDoc): number {

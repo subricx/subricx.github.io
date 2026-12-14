@@ -503,6 +503,8 @@ const en: Dict = {
     'warn.stillShort_one': '1 cue is still shorter than the minimum: the next cue starts too soon to extend it. Shorten the text or move the next cue.',
     'warn.carry': 'Fixed {count} times that weren’t carried over, such as ,1000 milliseconds (lines {lines}). They were read as the next second and written correctly.',
     'warn.carry_one': 'Fixed 1 time that wasn’t carried over, such as ,1000 milliseconds (line {lines}). It was read as the next second and written correctly.',
+    'warn.carryZero': 'After that fix, {count} cues end no later than they start (lines {lines}), so players may not show them. Check those times in the original file.',
+    'warn.carryZero_one': 'After that fix, 1 cue ends no later than it starts (line {lines}), so players may not show it. Check that time in the original file.',
     'warn.noheader': 'This file has no WEBVTT header. It was read as VTT anyway.',
     'warn.endBeforeStart': '{count} cues end before they start (lines {lines}). Most players skip such cues; the Timing Fixer can repair them.',
     'warn.endBeforeStart_one': '1 cue ends before it starts (line {lines}). Most players skip such cues; the Timing Fixer can repair it.',

@@ -495,6 +495,7 @@ const zh: Dict = {
     'warn.skipped.text': '跳过了 {count} 个没有时间行的块（第 {lines} 行），输出文件里没有这些内容。',
     'warn.stillShort': '仍有 {count} 条短于最短时长：下一条开始得太早，无法再延长。可以缩短文字或挪后下一条。',
     'warn.carry': '修正了 {count} 处没进位的时间，例如毫秒写成 ,1000（第 {lines} 行）。已按进位读入，输出里写成正确格式。',
+    'warn.carryZero': '修正后有 {count} 条字幕结束时间不晚于开始时间（第 {lines} 行），播放器可能不显示。请核对原文件里这几处时间。',
     'warn.noheader': '这个文件缺少 WEBVTT 文件头，已按 VTT 读取。',
     'warn.endBeforeStart': '{count} 条字幕的结束时间早于开始时间（第 {lines} 行）。多数播放器会直接跳过这些字幕，可以用「字幕时间轴调整」修复。',
     'warn.assDrawings': '{count} 条字幕只有图形、没有文字，所以输出里没有它们：{all} 条中转换了 {kept} 条。',
