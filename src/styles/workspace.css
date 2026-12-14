@@ -272,10 +272,14 @@ html.modal-open { overflow: hidden; }
 .code-wrap { background: #fafafa; }
 .code { max-height: 480px; overflow: auto; padding: 8px 0; font-size: 14px; line-height: 22px; counter-reset: ln; }
 .ln { display: grid; grid-template-columns: 52px minmax(0, 1fr); }
-.ln-no { color: var(--text-disabled); text-align: right; padding-right: 14px; user-select: none; font-size: 12px; }
+.ln-no { color: var(--text-muted); text-align: right; padding-right: 14px; user-select: none; font-size: 12px; }
 .ln-tx { white-space: pre-wrap; word-break: break-word; padding-right: 16px; }
 .code-wrap > .btn { margin: 8px 12px 12px; }
 @media (max-width: 639.98px) { .code { max-height: 360px; font-size: 13px; line-height: 20px; } .ln { grid-template-columns: 40px minmax(0, 1fr); } .ln-no { padding-right: 10px; } }
+
+/* Scroll containers that take a keyboard stop (see scrollable() in scripts/ui.ts): the ring is drawn inside the box
+   because the preview card clips its edges, so an outside ring would be cut off at the rounded border. */
+.code:focus-visible, .scroll-y:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* Switch toggle */
 .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 16px; cursor: pointer; font-size: 14px; }

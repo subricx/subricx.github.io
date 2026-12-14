@@ -34,11 +34,31 @@ const files = await htmlFiles();
 const sitemap = await readFile(join(DIST, 'sitemap.xml'), 'utf8');
 const smUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const indexable = [];
+// Old short addresses: GitHub Pages has no server redirects, so these answer 200 with a page that moves the visitor on.
+// They must stay out of the sitemap, name the real page as canonical and stay noindex themselves.
+const REDIRECTS = {
+  '/timing-fixer/': '/subtitle-timing-fixer/',
+  '/line-checker/': '/subtitle-line-checker/',
+  '/zh/timing-fixer/': '/zh/subtitle-timing-fixer/',
+  '/zh/line-checker/': '/zh/subtitle-line-checker/',
+};
 
 for (const f of files) {
   const html = await readFile(f, 'utf8');
   const url = urlOf(f);
   const L = url;
+  const to = REDIRECTS[url];
+  if (to) {
+    check(`${L} redirect html lang`, html.includes(url.startsWith('/zh/') ? '<html lang="zh-Hans"' : '<html lang="en"'));
+    check(`${L} redirect is noindex`, /<meta name="robots" content="noindex"/.test(html));
+    check(`${L} redirect canonical is the target`, attr(html, /<link rel="canonical" href="([^"]+)"/) === `${SITE}${to}`, attr(html, /<link rel="canonical" href="([^"]+)"/));
+    check(`${L} redirect meta refresh`, html.includes(`<meta http-equiv="refresh" content="0; url=${to}"`));
+    check(`${L} redirect carries a plain link to the target`, (html.match(/<main[\s\S]*<\/main>/) || [''])[0].includes(`href="${to}"`));
+    check(`${L} redirect has exactly one <h1>`, (html.match(/<h1\b/g) || []).length === 1);
+    check(`${L} redirect target page exists`, await exists(join(to.slice(1), 'index.html')));
+    check(`${L} redirect is not in the sitemap`, !smUrls.includes(`${SITE}${url}`));
+    continue;
+  }
   const h1s = html.match(/<h1\b/g) || [];
   check(`${L} exactly one <h1>`, h1s.length === 1, `found ${h1s.length}`);
   const levels = [...html.matchAll(/<h([1-6])\b/g)].map((m) => +m[1]);

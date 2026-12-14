@@ -274,7 +274,7 @@ const en: Dict = {
       how: [
         { t: 'Add a subtitle file', d: 'Drop an .srt, .vtt, .sbv or .ass file. Subrick scans it and shows every timing problem it finds.' },
         { t: 'Choose the fixes', d: 'Shift everything by a set amount, repair invalid timestamps, trim overlaps and keep durations in a sensible range.' },
-        { t: 'Review and download', d: 'Changed times are highlighted in a table. Download the result as lesson.retimed.srt or .vtt.' },
+        { t: 'Review and download', d: 'Changed times are highlighted in a table. Download the result: your own file name with .retimed added, in the same format.' },
       ],
       faq: [
         { q: 'My subtitles are ahead of the video. What do I enter?', a: 'If the text appears before the speech, shift it later with a positive value, e.g. 1.5 for one and a half seconds. If it appears too late, choose Earlier. You can also type 1500ms or 00:00:01,500.' },
@@ -302,7 +302,7 @@ const en: Dict = {
       how: [
         { t: 'Add a subtitle file', d: 'Drop an .srt, .vtt, .sbv or .ass file, or choose one from your device.' },
         { t: 'Pick what to clean', d: 'Remove tags, tidy spaces, drop empty cues, merge repeated lines and renumber. Defaults suit most files.' },
-        { t: 'Review the changes', d: 'Every edited cue is shown before and after. Download the result as lesson.cleaned.srt or .vtt.' },
+        { t: 'Review the changes', d: 'Every edited cue is shown before and after. Download the result: your own file name with .cleaned added, in the same format.' },
       ],
       faq: [
         { q: 'Which tags are removed?', a: 'Tags such as <font color="…">, VTT voice and class tags, and ASS-style codes such as {\\an8}. Basic <i>, <b> and <u> are kept, because YouTube and most players show them.' },
@@ -370,7 +370,7 @@ const en: Dict = {
     },
   },
   home: {
-    title: 'Subrick – Free Subtitle Tools That Run in Your Browser (SRT & VTT)',
+    title: 'Subrick – Free Subtitle Tools That Run in Your Browser (SRT, VTT, SBV & ASS)',
     meta: 'Convert, retime, clean and check SRT, VTT, SBV and ASS subtitle files for free. No sign-up, no upload: every tool runs privately in your browser.',
     h1: 'Subtitle tools that run in your browser',
     sub: 'Clean YouTube auto-captions, then convert, retime and check SRT, VTT, SBV and ASS files. Free, no sign-up, nothing uploaded.',
@@ -379,7 +379,7 @@ const en: Dict = {
     trust: [
       { t: 'Files stay on your device', d: 'Processing happens in your browser.' },
       { t: 'No account', d: 'Open a tool and start. Nothing to sign up for.' },
-      { t: 'Free', d: 'Every tool, every file, no limits on use.' },
+      { t: 'Free', d: 'Every tool, unlimited use. 10 MB per file, 50 files per batch.' },
     ],
     toolsHeading: 'Tools',
     viewAll: 'View all',
@@ -393,16 +393,18 @@ const en: Dict = {
     faqHeading: 'Questions',
     faq: [
       { q: 'Is Subrick really private?', a: 'Yes. Every tool runs as code in your browser. Subtitle files are read from your device and the results are created there too. No file is uploaded, stored or logged.' },
-      { q: 'Which formats are supported?', a: 'SubRip (.srt) and WebVTT (.vtt), including files with BOMs, Windows line endings, dot or comma decimals and older encodings such as Windows-1252 or UTF-16.' },
+      { q: 'Which formats are supported?', a: 'SubRip (.srt), WebVTT (.vtt), SubViewer (.sbv) and Advanced SubStation Alpha (.ass or .ssa), including files with BOMs, Windows line endings, dot or comma decimals and older encodings such as Windows-1252 or UTF-16.' },
       { q: 'Are there limits?', a: 'Up to 10 MB per file and 50 files per batch. The tools are free to use as often as you like.' },
       { q: 'Does it work on a phone?', a: 'Yes. Every tool works on iOS and Android browsers, with large buttons and a download bar that stays in reach.' },
     ],
   },
   toolsPage: {
-    title: 'All Subtitle Tools – SRT & VTT Converters, Timing, Cleaning | Subrick',
+    title: 'All Subtitle Tools – SRT, VTT, SBV & ASS Converters, Timing, Cleaning | Subrick',
     meta: 'Every free Subrick subtitle tool in one place: SRT to VTT, VTT to SRT, timing fixer, cleaner, line length checker and batch processor. All run in your browser.',
     h1: 'All subtitle tools',
     count: '{count} tools',
+    shown: '{count} tools match',
+    shown_one: '1 tool matches',
     filterLabel: 'Filter tools',
     filterPlaceholder: 'Filter tools',
     empty: 'No tools match “{q}”.',
@@ -428,7 +430,7 @@ const en: Dict = {
       { h: 'What Subrick is', p: ['Subrick is a small set of focused tools for people who work with subtitles: video creators, editors, translators and teachers. Each tool does one job (convert, retime, clean or check) and does it on one page.'] },
       { h: 'How it works', p: ['Every tool runs in your browser. Your files are read on your device, processed there and saved back to your device. There is no upload, no account and no waiting in a queue, which also makes the tools fast.'] },
       { h: 'Built to handle messy files', p: ['Real subtitle files are rarely perfect. Subrick reads files with byte order marks, Windows or Unix line endings, comma or dot decimals, missing blank lines and older encodings, and tells you plainly when something could not be read instead of failing silently.'] },
-      { h: 'Formats', p: ['SubRip (.srt) and WebVTT (.vtt). Output is always UTF-8 without a byte order mark, keeping the line endings of the original file.'] },
+      { h: 'Formats', p: ['SubRip (.srt), WebVTT (.vtt), SubViewer (.sbv) and Advanced SubStation Alpha (.ass or .ssa). Output is always UTF-8 without a byte order mark, keeping the line endings of the original file.'] },
     ],
   },
   notFound: {
@@ -438,6 +440,12 @@ const en: Dict = {
     description: 'The page you were looking for doesn’t exist or has moved. Go back to the Subrick home page or open All tools to clean, convert or fix subtitles.',
     home: 'Go to home',
     tools: 'All tools',
+  },
+  redirect: {
+    title: 'Opening {tool} – Subrick',
+    h1: 'Opening {tool}…',
+    body: 'This address is an old one. It now leads to {tool}. If you are not taken there in a second, use the link below.',
+    cta: 'Open {tool}',
   },
   common: {
     tools: 'Tools',
@@ -613,6 +621,10 @@ const en: Dict = {
     'pv.removedDup': 'Merged into the previous cue',
     'pv.removedRolling': 'Removed (YouTube repeat)',
     'pv.lineChars': 'Line {line}: {len} characters',
+    'pv.regionCode': 'Output text',
+    'pv.regionTable': 'Timing table',
+    'pv.regionChanges': 'Changed cues',
+    'pv.regionCues': 'Cue list',
     'th.num': '#',
     'th.start': 'Start',
     'th.end': 'End',
@@ -704,7 +716,7 @@ const en: Dict = {
     'cl.foldEdit': 'Change',
     'cl.collapseRolling': 'Fix YouTube auto-caption repeats',
     'cl.rollingTip': 'YouTube auto-captions repeat every line in the next cue and add 10 ms filler cues. This keeps each spoken line once, with its original time. Files without that pattern are left alone.',
-    'cl.removeTags': 'Remove tags (keep italic & bold)',
+    'cl.removeTags': 'Remove tags (keep italic, bold & underline)',
     'cl.extraSpaces': 'Remove extra spaces',
     'cl.removeEmpty': 'Remove empty cues',
     'cl.removeDuplicates': 'Remove duplicate cues',

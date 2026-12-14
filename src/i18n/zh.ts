@@ -274,7 +274,7 @@ const zh: Dict = {
       how: [
         { t: '添加字幕文件', d: '拖入一个 .srt、.vtt、.sbv 或 .ass 文件，Subrick 会扫描并列出所有时间轴问题。' },
         { t: '选择修复项', d: '整体平移指定时长、修复无效时间码、消除重叠，并把时长控制在合理范围内。' },
-        { t: '检查并下载', d: '改动过的时间会在表格中高亮。下载为 lesson.retimed.srt 或 .vtt。' },
+        { t: '检查并下载', d: '改动过的时间会在表格中高亮。下载的结果沿用你的文件名，加上 .retimed，格式不变。' },
       ],
       faq: [
         { q: '字幕比声音早出来，该填什么？', a: '字幕比说话早，就选择“延后”，填一个正数，例如 1.5 表示一秒半。字幕出来得太晚，就选择“提前”。也可以写成 1500ms 或 00:00:01,500。' },
@@ -302,7 +302,7 @@ const zh: Dict = {
       how: [
         { t: '添加字幕文件', d: '拖入一个 .srt、.vtt、.sbv 或 .ass 文件，或从设备中选择。' },
         { t: '选择清理项', d: '去标签、整理空格、删除空字幕、合并重复行并重新编号。默认设置适合大多数文件。' },
-        { t: '查看改动', d: '每条被修改的字幕都会显示修改前后的对比。下载为 lesson.cleaned.srt 或 .vtt。' },
+        { t: '查看改动', d: '每条被修改的字幕都会显示修改前后的对比。下载的结果沿用你的文件名，加上 .cleaned，格式不变。' },
       ],
       faq: [
         { q: '会去掉哪些标签？', a: '<font color="…"> 等标签、VTT 的说话人和类标签，以及 {\\an8} 这类 ASS 样式代码。基础的 <i>、<b>、<u> 会保留，因为 YouTube 和大多数播放器都能显示。' },
@@ -370,7 +370,7 @@ const zh: Dict = {
     },
   },
   home: {
-    title: 'Subrick – 免费在线字幕工具：SRT/VTT 转换、时间轴调整、字幕清理',
+    title: 'Subrick – 免费在线字幕工具：SRT/VTT/SBV/ASS 转换、时间轴调整、字幕清理',
     meta: '免费转换、调整时间轴、清理和检查 SRT、VTT、SBV 与 ASS 字幕文件。无需注册，不上传文件，所有工具都在你的浏览器中私密运行。',
     h1: '在浏览器里就能用的字幕工具',
     sub: '清理 YouTube 自动字幕，再转换、调整时间轴、检查 SRT、VTT、SBV、ASS 文件。免费、免注册，文件不上传。',
@@ -379,7 +379,7 @@ const zh: Dict = {
     trust: [
       { t: '文件留在你的设备上', d: '处理过程都在浏览器中完成。' },
       { t: '无需账号', d: '打开工具就能用，不用注册。' },
-      { t: '免费', d: '所有工具、所有文件，不限次数。' },
+      { t: '免费', d: '所有工具不限使用次数；单文件 10 MB、每批 50 个。' },
     ],
     toolsHeading: '工具',
     viewAll: '查看全部',
@@ -393,16 +393,18 @@ const zh: Dict = {
     faqHeading: '常见问题',
     faq: [
       { q: 'Subrick 真的不会看到我的文件吗？', a: '是的。每个工具都是在你浏览器里运行的代码，字幕文件从你的设备读取，结果也在你的设备上生成。没有任何文件被上传、保存或记录。' },
-      { q: '支持哪些格式？', a: 'SubRip（.srt）和 WebVTT（.vtt），包括带 BOM、Windows 换行符、点号或逗号小数，以及 Windows-1252、UTF-16 等旧编码的文件。' },
+      { q: '支持哪些格式？', a: 'SubRip（.srt）、WebVTT（.vtt）、SubViewer（.sbv）和 Advanced SubStation Alpha（.ass 或 .ssa），包括带 BOM、Windows 换行符、点号或逗号小数，以及 Windows-1252、UTF-16 等旧编码的文件。' },
       { q: '有使用限制吗？', a: '每个文件最大 10 MB，每批最多 50 个文件。工具免费，想用多少次都可以。' },
       { q: '手机上能用吗？', a: '可以。所有工具都支持 iOS 和 Android 浏览器，按钮够大，下载栏始终在手边。' },
     ],
   },
   toolsPage: {
-    title: '全部字幕工具 – SRT/VTT 格式转换、时间轴调整、字幕清理 | Subrick',
+    title: '全部字幕工具 – SRT/VTT/SBV/ASS 格式转换、时间轴调整、字幕清理 | Subrick',
     meta: 'Subrick 所有免费字幕工具一览：SRT 转 VTT、VTT 转 SRT、时间轴修复、字幕清理、行长检查和批量处理，全部在浏览器中运行。',
     h1: '全部字幕工具',
     count: '共 {count} 个工具',
+    shown: '{count} 个工具符合条件',
+    shown_one: '1 个工具符合条件',
     filterLabel: '筛选工具',
     filterPlaceholder: '筛选工具',
     empty: '没有与“{q}”匹配的工具。',
@@ -428,7 +430,7 @@ const zh: Dict = {
       { h: 'Subrick 是什么', p: ['Subrick 是一组专注的小工具，给经常和字幕打交道的人使用：视频创作者、剪辑师、译者和老师。每个工具只做一件事（转换、调时间轴、清理或检查），并且在一个页面里完成。'] },
       { h: '工作方式', p: ['所有工具都在浏览器中运行。文件在你的设备上读取、处理，再保存回你的设备。不用上传，不用账号，也不用排队，所以速度很快。'] },
       { h: '专门应付“不规范”的文件', p: ['现实中的字幕文件很少完美无缺。Subrick 能读取带 BOM、Windows 或 Unix 换行符、逗号或点号小数、缺少空行以及使用旧编码的文件；遇到读不懂的内容会明确告诉你，而不是悄悄出错。'] },
-      { h: '支持的格式', p: ['SubRip（.srt）和 WebVTT（.vtt）。输出一律为不带 BOM 的 UTF-8，并保留原文件的换行符风格。'] },
+      { h: '支持的格式', p: ['SubRip（.srt）、WebVTT（.vtt）、SubViewer（.sbv）和 Advanced SubStation Alpha（.ass 或 .ssa）。输出一律为不带 BOM 的 UTF-8，并保留原文件的换行符风格。'] },
     ],
   },
   notFound: {
@@ -438,6 +440,12 @@ const zh: Dict = {
     description: '你要找的页面不存在或已经移走。可以返回 Subrick 首页，或打开全部工具，找到字幕清理、格式转换、时间轴修复和批量处理。',
     home: '返回首页',
     tools: '全部工具',
+  },
+  redirect: {
+    title: '正在打开{tool} – Subrick',
+    h1: '正在打开{tool}…',
+    body: '这是一个旧地址，现在指向{tool}。如果没有自动跳转，请点下面的链接。',
+    cta: '打开{tool}',
   },
   common: {
     tools: '工具',
@@ -579,6 +587,10 @@ const zh: Dict = {
     'pv.removedDup': '已并入上一条',
     'pv.removedRolling': '已删除（YouTube 重复）',
     'pv.lineChars': '第 {line} 行：{len} 个字符',
+    'pv.regionCode': '输出文本',
+    'pv.regionTable': '时间轴表格',
+    'pv.regionChanges': '改动字幕',
+    'pv.regionCues': '字幕列表',
     'th.num': '#',
     'th.start': '开始',
     'th.end': '结束',
@@ -659,7 +671,7 @@ const zh: Dict = {
     'cl.foldEdit': '修改',
     'cl.collapseRolling': '修复 YouTube 自动字幕重复',
     'cl.rollingTip': 'YouTube 自动字幕会把每一行在下一条里再显示一遍，并插入 10 毫秒的过渡字幕。开启后每句话只保留一次，时间轴不变。没有这种情况的文件不会被改动。',
-    'cl.removeTags': '去掉标签（保留斜体和粗体）',
+    'cl.removeTags': '去掉标签（保留斜体、粗体、下划线）',
     'cl.extraSpaces': '去掉多余空格',
     'cl.removeEmpty': '删除空字幕',
     'cl.removeDuplicates': '删除重复字幕',

@@ -109,7 +109,9 @@ export function downloadFile(data: string | Uint8Array, name: string) {
   const part: BlobPart = typeof data === 'string' ? new TextEncoder().encode(data) : (data as Uint8Array<ArrayBuffer>);
   const blob = new Blob([part], { type: mimeFor(name) });
   const url = URL.createObjectURL(blob);
-  const a = h('a', { href: url, download: name, class: 'sr-only', 'data-download': name });
+  // The anchor only triggers the download: keep it out of the Tab order and the accessibility tree, or every download
+  // leaves a 1×1 focusable link with no name behind for the next 30 seconds.
+  const a = h('a', { href: url, download: name, class: 'sr-only', 'data-download': name, tabindex: '-1', 'aria-hidden': 'true' });
   document.body.append(a);
   a.click();
   window.setTimeout(() => {
@@ -194,3 +196,28 @@ export const isTouch = () => window.matchMedia('(hover: none) and (pointer: coar
 export const isMobile = () => window.matchMedia('(max-width: 639.98px)').matches;
 export const supported = () =>
   typeof FileReader !== 'undefined' && typeof Blob !== 'undefined' && typeof TextDecoder !== 'undefined' && typeof URL !== 'undefined' && !!URL.createObjectURL;
+
+/**
+ * Keep a scroll container usable from the keyboard. While it really overflows it takes one Tab stop, with a name so
+ * the stop is announced as the preview or table it is (CSS draws the ring inside, clear of the preview card's clipped
+ * edge); once nothing overflows the stop is removed again, so a short preview never costs a Tab press. Re-checked on
+ * resize (rotation, window size) and on content changes (more cues, another tab), not only at render time.
+ */
+export function scrollable(el: HTMLElement, label: string): HTMLElement {
+  const sync = () => {
+    const overflows = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+    if (overflows) {
+      el.tabIndex = 0;
+      el.setAttribute('role', 'region');
+      el.setAttribute('aria-label', label);
+    } else if (el.hasAttribute('tabindex')) {
+      el.removeAttribute('tabindex');
+      el.removeAttribute('role');
+      el.removeAttribute('aria-label');
+    }
+  };
+  sync();
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(sync).observe(el);
+  new MutationObserver(sync).observe(el, { childList: true, subtree: true });
+  return el;
+}

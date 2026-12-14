@@ -39,10 +39,12 @@ export interface Dict {
     title: string; meta: string; h1: string; sub: string; ctaPrimary: string; ctaSecondary: string;
     trust: Step[]; toolsHeading: string; viewAll: string; howHeading: string; how: Step[]; faqHeading: string; faq: QA[];
   };
-  toolsPage: { title: string; meta: string; h1: string; count: string; filterLabel: string; filterPlaceholder: string; empty: string; clear: string; jump: string };
+  toolsPage: { title: string; meta: string; h1: string; count: string; shown: string; shown_one: string; filterLabel: string; filterPlaceholder: string; empty: string; clear: string; jump: string };
   privacy: { title: string; meta: string; h1: string; updated: string; sections: Section[] };
   about: { title: string; meta: string; h1: string; sections: Section[] };
   notFound: { title: string; h1: string; body: string; description: string; home: string; tools: string };
+  /** Static pages for old short addresses: 200 + meta refresh on GitHub Pages, never a server redirect. */
+  redirect: { title: string; h1: string; body: string; cta: string };
   common: {
     tools: string; related: string; howItWorks: string; faq: string; breadcrumb: string; footerNote: string;
     footerTools: string; footerSite: string; ad: string; noscript: string; info: string;

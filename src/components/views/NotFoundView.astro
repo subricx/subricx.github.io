@@ -10,8 +10,11 @@ const otherLang: Lang = lang === 'en' ? 'zh' : 'en';
 // The root 404.html is what GitHub Pages serves for every missing URL. It leads with English and
 // carries a Chinese section; a script in it swaps in the Chinese page for missing /zh/ URLs.
 const bilingual = lang === 'en';
+// The English 404 also carries a Chinese section for readers who land on /zh/… through the root 404.html, but not in
+// the title: a mixed-language <title> is read out as one sentence in the wrong voice.
+const title = t.notFound.title;
 ---
-<BaseLayout lang={lang} path="/404/" title={bilingual ? `${t.notFound.title} · ${other.notFound.h1}` : t.notFound.title} description={t.notFound.description} noindex alternates={false}>
+<BaseLayout lang={lang} path="/404/" title={title} description={t.notFound.description} noindex alternates={false}>
   {bilingual && (
     <script is:inline slot="head">
       if (/^\/zh(\/|$)/.test(location.pathname)) {
