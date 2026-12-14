@@ -31,6 +31,7 @@ const itemList = toolListLd(TOOLS.map((x) => ({ name: t.tools[x.id].name, path: 
     </nav>
   </div>
   <p class="filter-empty" data-filter-empty hidden><span data-filter-msg data-template={p.empty}></span> <button type="button" class="btn btn-text btn-sm" data-filter-clear>{p.clear}</button></p>
+  <p class="sr-only" role="status" data-filter-live data-tpl-shown={p.shown} data-tpl-shown-one={p.shown_one} data-tpl-empty={p.empty}></p>
   {CATEGORIES.map((c) => (
     <section class="section cat-section" id={c.id} aria-labelledby={`${c.id}-title`} data-cat>
       <div class="section-head"><h2 class="section-title" id={`${c.id}-title`}><Icon name={c.icon} size={22} class="inline-ic" /> {t.categories[c.id].long}</h2></div>
@@ -43,6 +44,8 @@ const itemList = toolListLd(TOOLS.map((x) => ({ name: t.tools[x.id].name, path: 
     const input = document.querySelector<HTMLInputElement>('[data-filter]')!;
     const empty = document.querySelector<HTMLElement>('[data-filter-empty]')!;
     const msg = document.querySelector<HTMLElement>('[data-filter-msg]')!;
+    // Same result count the sighted user sees on the cards, spoken once after each filter change.
+    const live = document.querySelector<HTMLElement>('[data-filter-live]')!;
     const apply = () => {
       const q = input.value.trim().toLowerCase();
       let shown = 0;
@@ -58,6 +61,10 @@ const itemList = toolListLd(TOOLS.map((x) => ({ name: t.tools[x.id].name, path: 
       });
       empty.hidden = shown > 0;
       msg.textContent = (msg.dataset.template ?? '').replace('{q}', input.value.trim());
+      const dl = live.dataset;
+      live.textContent = shown > 0
+        ? ((shown === 1 ? dl.tplShownOne : dl.tplShown) ?? '').replace('{count}', String(shown))
+        : (dl.tplEmpty ?? '').replace('{q}', input.value.trim());
     };
     input.addEventListener('input', apply);
     document.querySelector('[data-filter-clear]')!.addEventListener('click', () => { input.value = ''; apply(); input.focus(); });

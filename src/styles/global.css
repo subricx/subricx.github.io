@@ -275,6 +275,9 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .prose h2 { font-size: 18px; line-height: 26px; font-weight: 600; margin: 28px 0 8px; }
 .prose p { color: #303030; font-size: 15px; line-height: 24px; }
 .prose .updated { color: var(--text-muted); font-size: 13px; }
+/* Links inside running text (Privacy, About) are underlined as well as coloured, so they are not told apart by colour
+   alone (WCAG 1.4.1). */
+.prose a { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Tools directory */
 .tools-search { position: relative; max-width: 560px; margin: 0 0 4px; }

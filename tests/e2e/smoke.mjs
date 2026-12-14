@@ -360,6 +360,25 @@ for (const size of sizes) {
       } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
       await page.close();
     }
+    // Old short addresses: they exist now and land on the real tool page (GitHub Pages has no server redirect, so the
+    // page itself answers 200 and moves the visitor on).
+    {
+      const label = `${size.tag} ${lang || '/en'} short addresses`;
+      const page = await ctx.newPage();
+      try {
+        for (const [from, to] of [['/timing-fixer/', '/subtitle-timing-fixer/'], ['/line-checker/', '/subtitle-line-checker/']]) {
+          const res = await page.goto(`${BASE}${lang}${from}?from=test`);
+          if (res.status() !== 200) throw new Error(`${from} status ${res.status()}`);
+          await page.waitForURL((u) => u.pathname === `${lang}${to}` && u.searchParams.get('from') === 'test', { timeout: 5000 });
+          const r = await page.evaluate(() => ({ h1: document.querySelector('h1')?.textContent?.trim() ?? '', lang: document.documentElement.lang, canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? '' }));
+          if (r.lang !== (lang ? 'zh-Hans' : 'en')) throw new Error(`${from} → ${r.lang}`);
+          if (r.canonical !== `https://subrick.com${lang}${to}`) throw new Error(`${from} canonical ${r.canonical}`);
+          if (!r.h1 || r.h1.length < 5) throw new Error(`${from} h1 "${r.h1}"`);
+        }
+        passed++; console.log('PASS', label);
+      } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+      await page.close();
+    }
     // Static screenshots: home + one tool page (idle)
     for (const p of ['/', '/srt-to-vtt/']) {
       const page = await ctx.newPage();
