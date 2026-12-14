@@ -888,7 +888,7 @@ const en: Dict = {
     'pf.cpsCustomLabel': 'CPS limit',
     'pf.cpsCustomHelp': 'Enter a whole number from 1 to 60.',
     'pf.cpsSourceNote': 'Preset sources: the Netflix timed text style guides for English (US), Chinese (Simplified), Korean and Japanese. They apply to Netflix deliveries, not to YouTube.',
-    'pf.cpsCharsNote': 'CPS counts every visible character, spaces and punctuation included; the line break itself is not counted.',
+    'pf.cpsCharsNote': 'CPS counts every visible character, spaces and punctuation included; the line break itself is not counted. Netflix counts half-width characters in CJK text as 0.5, this tool counts each as 1, so mixed lines read a little faster here.',
     'pf.repair': 'Repair timing',
     'pf.repairHelp': 'Gives a cue that ends before it starts a usable end, and trims an overlap to just before the next cue.',
     'pf.merge': 'Merge short fragments',

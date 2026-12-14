@@ -845,7 +845,7 @@ const zh: Dict = {
     'pf.cpsCustomLabel': 'CPS 上限',
     'pf.cpsCustomHelp': '请输入 1–60 的整数。',
     'pf.cpsSourceNote': '预设来源：Netflix 的英语（美国）、简体中文、韩语和日语定时文本规范。它们适用于 Netflix 的交付，不是 YouTube 的规定。',
-    'pf.cpsCharsNote': 'CPS 计入所有可见字符，包括空格和标点；换行本身不计。',
+    'pf.cpsCharsNote': 'CPS 计入所有可见字符，包括空格和标点；换行本身不计。Netflix 把中日韩文本中的半角字符算作 0.5，这里每个字符都算 1，所以中英混排时这里的读数会略高。',
     'pf.repair': '修复时间轴',
     'pf.repairHelp': '给结束早于开始的字幕一个可用的结束时间，并把重叠裁剪到下一条之前。',
     'pf.merge': '合并短碎片',
