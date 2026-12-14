@@ -63,6 +63,17 @@ const tests = {
       if (!buf.toString('utf8').startsWith('WEBVTT\n\n00:00:01.000 --> 00:00:03.000')) throw new Error('bad vtt');
       if (buf[0] === 0xef) throw new Error('BOM in output');
     });
+    // & and < are escaped (the file stays valid VTT) and comparison text is not deleted as a tag.
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'special-chars.srt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      const s = buf.toString('utf8');
+      if (name !== 'special-chars.vtt') throw new Error(`name ${name}`);
+      if (!s.includes('R&amp;D budget &lt; 5% &amp; more')) throw new Error('& / < not escaped');
+      if (!s.includes('a&lt;b and c&gt;d')) throw new Error('comparison text lost');
+      if (!s.includes('Use --&gt; to split')) throw new Error('--> not escaped');
+    });
   },
   'vtt-to-srt': async (page) => {
     await page.setInputFiles('[data-input]', FX + 'styled.vtt');
@@ -116,11 +127,21 @@ const tests = {
     await page.setInputFiles('[data-input]', FX + 'styled.ass');
     await page.waitForSelector('[data-result] [data-download-btn]');
     if (!(await page.locator('.panel-info').count())) throw new Error('missing "Not supported in SRT" panel');
+    // The drawing caption cannot be converted: 6 captions in, 5 out, said in a warning with counts.
+    const warn = (await page.locator('[data-result] .msgs').textContent()) || '';
+    if (!/[6] of 5|5 of 6|6 条中/.test(warn)) throw new Error(`drawing warning missing: ${warn}`);
     await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
       if (name !== 'styled.srt') throw new Error(`name ${name}`);
       const s = buf.toString('utf8');
       if (!s.startsWith('1\n00:00:01,000 --> 00:00:03,000\nHello there') || !s.includes('{\\an8}Top of the screen')) throw new Error('bad srt');
     });
+    // An SRT file picked here is already the wanted format: no detour into SRT → VTT.
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'basic.srt');
+    await page.waitForSelector('[data-result] .panel-error');
+    if (await page.locator('[data-result] .panel-error a').count()) throw new Error('wrong-file suggestion shown for a file already in SRT');
+    const err = (await page.locator('[data-result] .panel-error').textContent()) || '';
+    if (!/already|已经/.test(err)) throw new Error(`already-format message missing: ${err}`);
   },
   'ass-to-vtt': async (page) => {
     await page.setInputFiles('[data-input]', FX + 'legacy.ssa');
@@ -140,6 +161,25 @@ const tests = {
       if (name !== 'overlaps.retimed.srt') throw new Error(`name ${name}`);
       if (!buf.toString('utf8').includes('00:00:02,999')) throw new Error('overlap not fixed');
     });
+    // A cue that ends before it starts is diagnosed as invalid here and repaired (the converters only warn).
+    const toMs = (s) => {
+      const m = /(\d+):(\d+):(\d+)[,.]?(\d+)?/.exec(s.trim());
+      return m ? (+m[1] * 3600 + +m[2] * 60 + +m[3]) * 1000 + +(m[4] ?? 0) : NaN;
+    };
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'inverted.srt');
+    await page.waitForSelector('.diag .metric-value');
+    const invalid = (await page.locator('.diag .metric-value').nth(1).textContent())?.trim();
+    if (invalid !== '1') throw new Error(`invalid cues diagnosed: ${invalid}`);
+    await page.locator('[data-options] .options-actions .btn-primary').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'inverted.retimed.srt') throw new Error(`name ${name}`);
+      for (const line of buf.toString('utf8').split(/\r?\n/).filter((l) => l.includes('-->'))) {
+        const [a, b] = line.split('-->').map(toMs);
+        if (!(b > a)) throw new Error(`cue still invalid: ${line}`);
+      }
+    });
   },
   'subtitle-cleaner': async (page) => {
     await page.setInputFiles('[data-input]', FX + 'dirty.srt');
@@ -149,6 +189,18 @@ const tests = {
     await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
       if (name !== 'dirty.cleaned.srt') throw new Error(`name ${name}`);
       if (buf.toString('utf8').includes('<font')) throw new Error('tags not removed');
+    });
+    // One-line rolling captions: repeated lines merged, real repeats untouched.
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'rolling-single-line.vtt');
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      const s = buf.toString('utf8').replace(/\r\n/g, '\n');
+      if (name !== 'rolling-single-line.cleaned.vtt') throw new Error(`name ${name}`);
+      if ((s.match(/-->/g) || []).length !== 2) throw new Error(`cue count ${(s.match(/-->/g) || []).length}`);
+      if (!s.includes('00:00:01.000 --> 00:00:04.000\nhello')) throw new Error('merged hello missing');
+      if (!s.includes('00:00:04.000 --> 00:00:06.000\nworld')) throw new Error('merged world missing');
     });
   },
   'subtitle-line-checker': async (page) => {
@@ -492,6 +544,25 @@ for (const size of sizes) {
         const r = await page.evaluate(() => ({ h1: document.querySelector('h1')?.textContent?.trim(), tab: document.querySelector('.tabbar .tab span')?.textContent?.trim(), home: document.querySelector('.notfound .btn-primary')?.getAttribute('href') }));
         const want = lang ? { h1: '页面不存在', tab: '首页', home: '/zh/' } : { h1: 'Page not found', tab: 'Home', home: '/' };
         for (const k of Object.keys(want)) if (r[k] !== want[k]) throw new Error(`${k}: ${r[k]} ≠ ${want[k]}`);
+        passed++; console.log('PASS', label);
+      } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
+      await page.close();
+    }
+    // Old short addresses: they exist now and land on the real tool page (GitHub Pages has no server redirect, so the
+    // page itself answers 200 and moves the visitor on).
+    {
+      const label = `${size.tag} ${lang || '/en'} short addresses`;
+      const page = await ctx.newPage();
+      try {
+        for (const [from, to] of [['/timing-fixer/', '/subtitle-timing-fixer/'], ['/line-checker/', '/subtitle-line-checker/']]) {
+          const res = await page.goto(`${BASE}${lang}${from}?from=test`);
+          if (res.status() !== 200) throw new Error(`${from} status ${res.status()}`);
+          await page.waitForURL((u) => u.pathname === `${lang}${to}` && u.searchParams.get('from') === 'test', { timeout: 5000 });
+          const r = await page.evaluate(() => ({ h1: document.querySelector('h1')?.textContent?.trim() ?? '', lang: document.documentElement.lang, canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? '' }));
+          if (r.lang !== (lang ? 'zh-Hans' : 'en')) throw new Error(`${from} → ${r.lang}`);
+          if (r.canonical !== `https://subrick.com${lang}${to}`) throw new Error(`${from} canonical ${r.canonical}`);
+          if (!r.h1 || r.h1.length < 5) throw new Error(`${from} h1 "${r.h1}"`);
+        }
         passed++; console.log('PASS', label);
       } catch (e) { failed++; failures.push(`${label}: ${e.message}`); console.log('FAIL', label, e.message); }
       await page.close();

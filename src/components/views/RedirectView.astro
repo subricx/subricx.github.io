@@ -1,0 +1,65 @@
+---
+import { getDict, localPath, format, type Lang } from '../../i18n';
+import { abs } from '../../lib/seo';
+import type { ToolId } from '../../lib/tools';
+/**
+ * A page for an old short address (/timing-fixer/, /line-checker/ and their /zh twins).
+ *
+ * GitHub Pages serves static files only, so there is no server 301 to give: the address answers 200 with a page that
+ * moves the visitor to the tool at once (meta refresh for anything that ignores script, location.replace for browsers,
+ * which also keeps the query string and hash), names the canonical URL for search engines, and stays out of the index
+ * itself. Anyone who arrives with no script and no refresh support still gets a heading and a working link.
+ */
+interface Props {
+  lang: Lang;
+  /** The tool page this address now belongs to. */
+  tool: ToolId;
+}
+const { lang, tool } = Astro.props;
+const t = getDict(lang);
+const r = t.redirect;
+const name = t.tools[tool].name;
+const target = localPath(`/${tool}/`, lang);
+const fill = (s: string) => format({ s }, 's', { tool: name });
+const title = fill(r.title);
+const h1 = fill(r.h1);
+const body = fill(r.body);
+const cta = fill(r.cta);
+---
+<!doctype html>
+<html lang={t.htmlLang} dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={abs(target)} />
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline define:vars={{ target }}>
+      // replace(), not assign(): the old address leaves no history entry behind.
+      location.replace(target + location.search + location.hash);
+    </script>
+    <style>
+      :root { color-scheme: light; }
+      body {
+        margin: 0; min-height: 100vh; display: grid; place-items: center; background: #fff; color: #0f0f0f;
+        font: 16px/1.5 Roboto, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      }
+      main { max-width: 34rem; padding: 24px; }
+      h1 { font-size: 20px; line-height: 28px; margin: 0 0 8px; }
+      p { margin: 0 0 16px; color: #303030; }
+      a { color: #065fd4; text-underline-offset: 2px; }
+      a:focus-visible { outline: 2px solid #065fd4; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <main id="main" tabindex="-1">
+      <h1>{h1}</h1>
+      <p>{body}</p>
+      <p><a href={target}>{cta}</a></p>
+    </main>
+  </body>
+</html>

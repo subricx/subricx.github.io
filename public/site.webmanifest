@@ -1,7 +1,7 @@
 {
   "name": "Subrick – Subtitle tools in your browser",
   "short_name": "Subrick",
-  "description": "Free subtitle tools that run in your browser: convert, retime, clean and check SRT and VTT files.",
+  "description": "Free subtitle tools that run in your browser: convert, retime, clean and check SRT, VTT, SBV and ASS files.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

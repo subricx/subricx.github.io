@@ -133,6 +133,13 @@ const ogAlt = format({ s: t.common.ogImageAlt }, 's', { title: ogImageAlt ?? t.h
     </script>}
   </head>
   <body class={bodyClass}>
+    <script is:inline>
+      // Wide screens (≥1280px): show the nav with labels unless the user collapsed it before. Runs before first paint, so no layout shift.
+      (function () {
+        try { if (localStorage.getItem('subrick.rail') === 'closed') return; } catch (e) {}
+        if (window.matchMedia('(min-width: 1280px)').matches) document.body.classList.add('rail-open');
+      })();
+    </script>
     <a class="skip-link" href="#main">{t.nav.skip}</a>
     <AppBar t={t} homeHref={localPath('/', lang)} altHref={alternates ? localPath(path, altLang) : localPath('/', altLang)} altLang={getDict(altLang).htmlLang} />
     <NavRail t={t} lang={lang} active={active} />

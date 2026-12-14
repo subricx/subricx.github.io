@@ -97,6 +97,29 @@ export function repairedWarning(repaired: ParseIssue[] | undefined): Msg | null 
   return { code: 'warn.carry', params: { count: repaired.length, lines: lineList(repaired) } };
 }
 
+/** Cues whose times were carried and now end no later than they start: players skip them. (PR #8) */
+export function carryZeroWarning(doc: SubtitleDoc): Msg | null {
+  if (!doc.repaired?.length) return null;
+  const carried = new Set(doc.repaired.map((r) => r.line));
+  const bad: ParseIssue[] = doc.cues.filter((c) => carried.has(c.line) && c.end <= c.start).map((c) => ({ line: c.line, code: 'carry_zero' }));
+  return bad.length ? { code: 'warn.carryZero', params: { count: bad.length, lines: lineList(bad) } } : null;
+}
+
+/** Cues that end before they start are skipped by players: never write them out without a word. (PR #11) */
+export function endBeforeStartWarning(doc: SubtitleDoc | undefined): Msg | null {
+  if (!doc) return null;
+  const bad = doc.cues.filter((c) => c.end < c.start);
+  if (!bad.length) return null;
+  return { code: 'warn.endBeforeStart', params: { count: bad.length, lines: lineList(bad.map((c) => ({ line: c.line, code: 'end_before_start' }))) } };
+}
+
+/** ASS captions that are only a vector drawing have no text to carry over: say how many, and the cue count that follows. (PR #11) */
+export function drawingCuesWarning(doc: SubtitleDoc, to: Format): Msg | null {
+  const drawings = doc.format === 'ass' ? doc.ass?.drawings ?? 0 : 0;
+  if (!drawings || to === 'ass') return null;
+  return { code: 'warn.assDrawings', params: { count: drawings, kept: doc.cues.length, all: doc.cues.length + drawings } };
+}
+
 export function processFile(input: FileInput, op: Operation): FileResult {
   const res: FileResult = { name: input.name, ok: false, warnings: [], notes: [], cueCount: 0 };
   if (input.bytes.length === 0) {
@@ -122,7 +145,10 @@ export function processFile(input: FileInput, op: Operation): FileResult {
     // Without an explicit source, SRT↔VTT pages expect the other of the pair.
     const from = op.from ?? (op.to === 'vtt' ? 'srt' : op.to === 'srt' ? 'vtt' : undefined);
     if ((from && detected !== from) || detected === op.to) {
-      res.error = { code: 'err.mismatch', params: { detected, expected: from ?? '' } };
+      // A file already in the format this page writes is not an error in the file: say so plainly.
+      res.error = detected === op.to
+        ? { code: 'err.already', params: { format: detected.toUpperCase() } }
+        : { code: 'err.mismatch', params: { detected, expected: from ?? '' } };
       res.inFormat = detected;
       return res;
     }
@@ -150,6 +176,8 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       break;
     case 'convert': {
       res.outFormat = op.to;
+      const zw = carryZeroWarning(doc);
+      if (zw) res.warnings.push(zw);
       // YouTube auto-captions repeat every line once (rolling captions). Converting them as-is doubles every
       // sentence, so collapse that pattern first — only when the file shows it (detectRolling).
       const src = collapseYouTubeRolling(doc, res);
@@ -157,6 +185,8 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       res.output = r.text;
       res.srtStats = r.srtStats;
       res.notes.push(...r.notes);
+      const dw = drawingCuesWarning(doc, op.to);
+      if (dw) res.warnings.push(dw);
       res.outDoc = src;
       res.outName = convertedName(input.name, outExt(doc, op.to));
       res.cueCount = src.cues.length;
@@ -206,7 +236,11 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       break;
     }
     case 'batch': {
+      // A YouTube auto-caption file repeats every line, so it is merged here as the converters do — with the
+      // cleaner step on or off. Turning the cleaner off means "only change the format", not "keep every repeat".
       let cur = doc;
+      const rolling = detectRolling(doc.cues) && (op.clean ? op.clean.collapseRolling : true);
+      if (!op.clean) cur = collapseYouTubeRolling(cur, res);
       if (op.shiftMs) {
         const r = applyTiming(cur, { shiftMs: op.shiftMs });
         cur = r.doc;
@@ -217,6 +251,8 @@ export function processFile(input: FileInput, op: Operation): FileResult {
         const r = cleanSubtitles(cur, { ...op.clean, renumber: false });
         cur = r.doc;
         res.clean = { counts: r.counts, changes: [] };
+        // The cleaner merged the repeats, but the batch table is the only place to say so.
+        if (rolling && r.counts.rolling) res.notes.push({ code: 'note.rolling', params: { count: r.counts.rolling } });
       }
       const outFormat: Format = op.format === 'keep' ? doc.format : op.format;
       if (outFormat === doc.format) {
@@ -226,6 +262,8 @@ export function processFile(input: FileInput, op: Operation): FileResult {
         res.output = r.text;
         res.srtStats = r.srtStats;
         res.notes.push(...r.notes);
+        const dw = drawingCuesWarning(doc, outFormat);
+        if (dw) res.warnings.push(dw);
       }
       res.outDoc = cur;
       res.outFormat = outFormat;
@@ -235,5 +273,11 @@ export function processFile(input: FileInput, op: Operation): FileResult {
     }
   }
   res.ok = true;
+  // Converters and the cleaner write cues straight out: a cue that ends before it starts would silently
+  // vanish in most players. The timing fixer repairs those, so its own output is left to it.
+  if (op.kind === 'convert' || op.kind === 'clean' || op.kind === 'batch') {
+    const eb = endBeforeStartWarning(res.outDoc);
+    if (eb) res.warnings.push(eb);
+  }
   return res;
 }

@@ -2,7 +2,7 @@
 import type { SubtitleDoc } from '../lib/subtitle/types';
 import { formatTime, formatTimeFor, formatSeconds } from '../lib/subtitle/time';
 import type { LineLimits, LineReport } from '../lib/subtitle/lines';
-import { button, h, num, t } from './ui';
+import { button, h, num, scrollable, t } from './ui';
 
 const CUE_LIMIT = 200;
 let uid = 0;
@@ -78,7 +78,7 @@ export function codeView(text: string): HTMLElement {
     box.append(frag);
   };
   render(cut);
-  const wrap = h('div', { class: 'code-wrap' }, box);
+  const wrap = h('div', { class: 'code-wrap' }, scrollable(box, t('pv.regionCode')));
   if (cut < lines.length) {
     const more = button({
       label: t('pv.showAllCues', { count: num(total) as unknown as number }),
@@ -127,7 +127,7 @@ export function timingTable(doc: SubtitleDoc, changed?: Array<{ start: boolean; 
   };
   draw();
   const head = showToggle ? toggle(t('pv.changedOnly'), changedOnly, (v) => { changedOnly = v; draw(); }) : null;
-  return h('div', { class: 'table-block' }, head, h('div', { class: 'table-wrap scroll-y' }, table), empty, moreWrap);
+  return h('div', { class: 'table-block' }, head, scrollable(h('div', { class: 'table-wrap scroll-y' }, table), t('pv.regionTable')), empty, moreWrap);
 }
 
 export function toggle(label: string, on: boolean, onChange: (v: boolean) => void): HTMLElement {
@@ -168,7 +168,7 @@ export function diffView(
     if (idx.length > limit) moreWrap.append(button({ label: t('pv.showAllCues', { count: num(idx.length) as unknown as number }), variant: 'text', onClick: () => { limit = limit < CUE_LIMIT ? CUE_LIMIT : Infinity; draw(); } }));
   };
   draw();
-  return h('div', { class: 'diff' }, toggle(t('pv.changedOnly'), true, (v) => { changedOnly = v; draw(); }), h('div', { class: 'scroll-y' }, list, empty), moreWrap);
+  return h('div', { class: 'diff' }, toggle(t('pv.changedOnly'), true, (v) => { changedOnly = v; draw(); }), scrollable(h('div', { class: 'scroll-y' }, list, empty), t('pv.regionChanges')), moreWrap);
 }
 
 /** Line-length view: overflow characters shaded. Returns element and a focus function. */
@@ -201,7 +201,7 @@ export function lineView(doc: SubtitleDoc, report: LineReport, limits: LineLimit
     if (idx.length > limit) moreWrap.append(button({ label: t('pv.showAllCues', { count: num(idx.length) as unknown as number }), variant: 'text', onClick: () => { limit = Infinity; draw(); } }));
   };
   draw();
-  const scroller = h('div', { class: 'scroll-y' }, list, empty);
+  const scroller = scrollable(h('div', { class: 'scroll-y' }, list, empty), t('pv.regionCues'));
   const el = h('div', { class: 'lines-view' }, toggle(t('pv.problemsOnly'), false, (v) => { problemsOnly = v; draw(); }), scroller, moreWrap);
   return {
     el,

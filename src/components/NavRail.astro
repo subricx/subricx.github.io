@@ -31,4 +31,18 @@ const cur = (id: string) => (active === id ? 'page' : undefined);
   </div>
   <p class="rail-foot-note"><Icon name="shield" size={16} />{t.site.privacyLine}</p>
 </nav>
+<script is:inline>
+  // Wide screens, expanded rail: bring the current page's item into the rail's view while the rail is still being
+  // parsed, i.e. before first paint, so a short screen never shows it jump once the page has drawn.
+  // Only the rail's own scrollTop changes; the page itself never scrolls.
+  // Same arithmetic as revealCurrent() in src/scripts/rail-reveal.ts, which runs when the rail is expanded by hand.
+  (function () {
+    var rail = document.getElementById('rail');
+    if (!rail || !document.body.classList.contains('rail-open')) return;
+    var cur = rail.querySelector('[aria-current="page"]');
+    if (!cur) return;
+    var r = cur.getBoundingClientRect(), box = rail.getBoundingClientRect();
+    if (r.top < box.top || r.bottom > box.bottom) rail.scrollTop += r.top - box.top - (box.height - r.height) / 2;
+  })();
+</script>
 <div class="scrim" data-menu-close></div>
