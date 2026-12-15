@@ -1,5 +1,6 @@
 import type { Cue, Msg, SubtitleDoc } from './types';
 import { formatTime } from './time';
+import { replaceMarkup } from './markup';
 
 /**
  * Shorts caption reflow: split every cue into short captions for vertical video, and share the
@@ -120,58 +121,34 @@ export function fallbackGraphemes(text: string): string[] {
 }
 
 /**
- * Subtitle markup that carries no words. Only tags a subtitle format actually defines are matched,
- * so a literal `<` in the text (`a<b and c>d`, `price <$5 and >$10`, `1 < 2 and 3 > 2`) is kept.
- * A `<` followed by an unknown name, a space or nothing is text, not a tag.
+ * Subtitle markup that carries no words. Which run is a tag is decided once, in markup.ts, so a literal
+ * `<` in the text (`a<b and c>d`, `price <$5 and >$10`, `1 < 2 and 3 > 2`) is kept as words. A tag no
+ * format defines — `<b class="x">`, `<span style="x">`, `<i.foo>` — is still a tag: it is removed and
+ * counted rather than left on screen as caption text.
  */
-const SUBTITLE_TAG = new RegExp(
-  [
-    // <i> <b> <u> <c.class> <ruby> <rt>, and their closers
-    String.raw`<\/?(?:i|b|u|c|ruby|rt)(?:\.[\w-]+)*>`,
-    // <font color="…" face="…" size="…">; attributes must look like attributes
-    String.raw`<\/?font(?:\s+(?:color|face|size)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s<>"']+))*\s*>`,
-    // <v Speaker>, <v.loud Speaker> and the closer
-    String.raw`<v(?:\.[\w-]+)*(?:\s[^<>]*)?>|<\/v>`,
-    // <lang en> and the closer
-    String.raw`<lang(?:\.[\w-]+)*\s+[\w-]{2,10}>|<\/lang>`,
-    // <br>, <br/>, </br>
-    String.raw`<\/?br\s*\/?>`,
-    // WebVTT word timing: <00:00:01.000> or <00:01.000>
-    String.raw`<\d{1,3}:\d{2}(?::\d{2})?[.,]\d{3}>`,
-    // ASS/SSA override code: {\an8}, {\pos(…)}
-    String.raw`\{\\[^}]*\}`,
-  ].join('|'),
-  'gi',
-);
+const WORD_TIMING = /^<\d/;
 
 /**
  * Remove subtitle markup (<i>, <font …>, {\an8}, VTT word-timing tags) and count it.
  * Opening tags are counted once, so `<i>x</i>` reports one tag, not two. Anything that is not a
- * known subtitle tag stays in the text.
+ * known tag stays in the text.
  */
 export function stripMarkup(text: string): { text: string; removed: number } {
   let removed = 0;
-  const out = text.replace(SUBTITLE_TAG, (m) => {
-    if (!m.startsWith('</')) removed++;
+  const out = replaceMarkup(text, (tag, token) => {
+    if (!tag) {
+      if (!token.startsWith('{') && !WORD_TIMING.test(token)) return token; // text, not markup
+      removed++; // an ASS override or a WebVTT word-timing tag: neither carries a word
+      return ' ';
+    }
+    if (!tag.close) removed++;
     // A space keeps "Hello<b>world</b>" from becoming "Helloworld".
     return ' ';
   });
   return { text: out, removed };
 }
 
-/**
- * A tag WebVTT itself understands, kept as it is when the text is escaped. It is as strict as the
- * stripper above, so text such as `<b and c>` stays text instead of becoming a broken tag.
- */
-const VTT_KEPT_TAG = new RegExp(
-  [
-    String.raw`<\/?(?:i|b|u|c|ruby|rt)(?:\.[\w-]+)*>`,
-    String.raw`<v(?:\.[\w-]+)*(?:\s[^<>]*)?>|<\/v>`,
-    String.raw`<lang(?:\.[\w-]+)*\s+[\w-]{2,10}>|<\/lang>`,
-  ].join('|'),
-  'gi',
-);
-
+/** Escape the characters WebVTT cue text cannot hold raw; an entity already written stays as it is. */
 const escapeText = (s: string) =>
   s
     // A character reference such as &amp; or &#38; is already text: it is not escaped again.
@@ -182,18 +159,24 @@ const escapeText = (s: string) =>
 
 /**
  * Cue text made safe for WebVTT: bare `&`, `<` and `>` (including the `>` of `-->`) are escaped,
- * an entity that is already written stays as it is, and a tag WebVTT knows is left alone.
- * The reflow output has no tags left, so in practice every angle bracket here is text.
+ * an entity that is already written stays as it is, and a tag WebVTT knows is left alone. Anything else
+ * in angle brackets is text.
  */
 export function escapeVttText(text: string): string {
-  let out = '';
-  let last = 0;
-  for (const m of text.matchAll(VTT_KEPT_TAG)) {
-    out += escapeText(text.slice(last, m.index));
-    out += m[0];
-    last = m.index + m[0].length;
-  }
-  return out + escapeText(text.slice(last));
+  return replaceMarkup(
+    text,
+    (tag, token) => {
+      if (!tag) return escapeText(token);
+      if (tag.kind === 'basic' || tag.kind === 'vtt') {
+        // The writer never puts a tag in HTML form into WebVTT; if one is here it was already removed and
+        // counted by the step before this one, so it is not written out as a broken tag.
+        if (tag.attributes) return '';
+        return token.replace(/^<(\/?)[a-zA-Z]+/, (_m, close: string) => `<${close}${tag.name}`);
+      }
+      return escapeText(token);
+    },
+    escapeText,
+  );
 }
 
 /** Write reflowed cues as WebVTT with escaped text (no shared serialiser needed). */

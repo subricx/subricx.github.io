@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:03,000
+<i>Italic</i> and <b>bold</b> plus <u>under</u>.
+
+2
+00:00:03,000 --> 00:00:06,000
+<font color="red">Red text</font> stays.
+
+3
+00:00:06,000 --> 00:00:09,000
+a<b and c>d price <$5 and >$10 <u1> 1 < 2 and 3 > 2
+
+4
+00:00:09,000 --> 00:00:12,000
+Tom &amp; Jerry --&gt; done &lt;tag&gt; and 100% sure
+
+5
+00:00:12,000 --> 00:00:15,000
+Math: 5 > 4 but 3 < 4.

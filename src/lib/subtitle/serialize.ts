@@ -3,6 +3,7 @@ import { formatTime } from './time';
 import { formatSbvTime } from './sbv';
 import { toAssText } from './ass';
 import { escapeVttText } from './reflow';
+import { breaksToNewlines, dropBlankLines, replaceMarkup } from './markup';
 
 export interface SrtStats {
   settingsRemoved: number;
@@ -13,21 +14,36 @@ export interface SrtStats {
 }
 
 
-/** Strip VTT-only markup (voice, class, ruby, lang, timestamp tags); keep <i>, <b>, <u>. */
+/**
+ * WebVTT cue text → SRT cue text: keep the styling SRT players render (`<i>`, `<b>`, `<u>` and the
+ * `<font color>` tag), drop what SRT has no counterpart for, and keep every word — `a<b and c>d` is
+ * text, and a `<span style>` or `<v Ann>` around a word does not take the word with it.
+ */
 export function vttTextToSrt(text: string): { text: string; removed: number } {
   let removed = 0;
-  const out = text
-    .replace(/<\/?(?:v|c|ruby|rt|lang)(?:[.\s][^>]*)?>|<\d{1,3}:\d{2}(?::\d{2})?[.,]\d{3}>|<\/?(?:i|b|u)\.[^>]*>/gi, (m) => {
-      // Class-annotated <i.foo> becomes plain <i>.
-      const cls = /^<(\/?)(i|b|u)\./i.exec(m);
-      removed++;
-      return cls ? `<${cls[1]}${cls[2].toLowerCase()}>` : '';
-    })
+  const out = replaceMarkup(breaksToNewlines(text), (tag, token) => {
+    if (!tag) {
+      // An ASS override is kept: ffmpeg-based SRT players read {\an8} as placement.
+      return token;
+    }
+    if (tag.kind === 'break') return '\n';
+    // A class or attribute cannot be written in SRT: <i.foo> and <b class="x"> become plain <i> and <b>,
+    // and the pair stays paired instead of leaving a closer with nothing to close.
+    if (tag.kind === 'basic') {
+      if (tag.classes || tag.annotation) removed++;
+      return `<${tag.close ? '/' : ''}${tag.name}>`;
+    }
+    // <font color> is the one colour tag SRT players render, so it is left as written.
+    if (tag.kind === 'foreign' && tag.name === 'font') return token;
+    removed++;
+    return '';
+  });
+  const decoded = out
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&nbsp;/g, '\u00a0')
     .replace(/&amp;/g, '&');
-  return { text: out, removed };
+  return { text: dropBlankLines(decoded), removed };
 }
 
 function srtNumber(cue: Cue, i: number, renumber: boolean): string {
@@ -61,44 +77,6 @@ export function toSrt(doc: SubtitleDoc, opts: { renumber?: boolean } = {}): { te
 }
 
 /**
- * WebVTT cue text has its own tags: <c>, <i>, <b>, <u>, <ruby>, <rt> (each may carry .classes),
- * <v Speaker> and <lang xx> (with an annotation), and </…> closers.
- */
-const VTT_TAG = /^<(?:(?:c|i|b|u|ruby|rt)(?:\.[\w-]+)*|v(?:\.[\w-]+)*(?:\s[^<>]*)?|lang(?:\.[\w-]+)*\s[^<>]+|\/(?:c|i|b|u|ruby|rt|v|lang))>$/i;
-
-/** Markup-looking text: a <…> run (no nested brackets) or an ASS override left in the text. */
-const MARKUP = /<[^<>]*>|\{\\[^{}]*\}/g;
-
-/**
- * Markup the other formats carry that WebVTT has no equivalent for: SRT's <font>/<span>, ASS overrides,
- * and HTML leftovers. These are not text, so they are removed and counted. A name that is not here is not
- * touched: `a<b and c>d` or `<u1>` is kept as text, because losing words is worse than showing brackets.
- */
-const FOREIGN = new Set([
-  'font', 'span', 'div', 'p', 'nobr', 'sup', 'sub', 'small', 'big', 'tt', 'em', 'strong', 'strike', 's',
-  'mark', 'a', 'img', 'blink', 'marquee', 'center', 'hr', 'ul', 'ol', 'li', 'table', 'tr', 'td', 'th',
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  // A VTT tag written in a form WebVTT does not allow (<b class="x">, bare <lang>) is still bold or lang.
-  'c', 'i', 'b', 'u', 'ruby', 'rt', 'v', 'lang',
-]);
-
-/**
- * Whether a <…> run is markup: a known name followed by the end, a self-closing slash, or attributes that
- * carry a value. `<font color="red">` is a tag; `a<b and c>d` and `5 < 10` are text that happens to have
- * angle brackets in it (prose is bare words inside brackets, real attributes have an =).
- */
-function tagName(token: string): string | null {
-  const body = token.slice(1, -1);
-  const name = /^\/?([a-zA-Z][a-zA-Z0-9-]*)/.exec(body);
-  if (!name) return null; // nothing after < or </: "< 10", "<3", "<5%"
-  const rest = body.slice(name[0].length);
-  if (!/^(?:\s|\/?$)/.test(rest)) return null; // name runs straight into more text
-  const attrs = rest.trim();
-  if (!(attrs === '' || attrs === '/' || attrs.includes('='))) return null; // bare words: prose
-  return name[1].toLowerCase();
-}
-
-/**
  * Escape the characters WebVTT cue text cannot hold raw. Entities already in the source are left alone, so
  * `Tom &amp; Jerry` does not turn into `&amp;amp;`. Called on text only, never on a tag we are keeping.
  */
@@ -110,61 +88,50 @@ function escapeCueText(text: string): string {
 }
 
 /**
- * HTML line breaks (<br>, <br/>) in SRT text: WebVTT has no such tag, so they become real line breaks
- * (PR #8). A blank line would end the cue in WebVTT, so empty lines are never left behind.
- */
-const BR = /(?:[ \t]*<br\s*\/?>[ \t]*)+/gi;
-function brToNewline(text: string): string {
-  if (!/<br\s*\/?>/i.test(text)) return text;
-  return text.replace(BR, '\n').split('\n').filter((l) => l.trim() !== '').join('\n');
-}
-
-/**
  * Turn SRT/SBV/ASS cue text into valid WebVTT cue text: keep the tags VTT defines (lower-cased), drop the
  * markup it has no equivalent for (<font …>, {\an8}…, counted), and escape everything else — `&`, `<` and `>`
  * included — so comparison text such as `a<b and c>d` survives as text instead of vanishing as a "tag".
  */
 function vttCueText(text: string): { text: string; removed: number } {
-  text = brToNewline(text);
-  let out = '';
-  let last = 0;
   let removed = 0;
   const open: string[] = [];
   // A closer is kept only when its opener was kept, so <b class="x">bold</b> never leaves an orphan </b>.
-  for (const m of text.matchAll(MARKUP)) {
-    out += escapeCueText(text.slice(last, m.index));
-    last = m.index + m[0].length;
-    const token = m[0];
-    if (token.startsWith('{')) {
-      removed++; // {\an8}, {\i1}… an ASS override that SRT text kept
-      continue;
-    }
-    if (VTT_TAG.test(token)) {
-      const name = /^<\/?([a-zA-Z]+)/.exec(token)![1].toLowerCase();
-      if (token.startsWith('</')) {
+  const out = replaceMarkup(
+    breaksToNewlines(text),
+    (tag, token) => {
+      if (!tag) {
+        if (!token.startsWith('{')) return escapeCueText(token); // prose with angle brackets stays text
+        removed++; // {\an8}, {\i1}… an ASS override SRT text kept: WebVTT has no such tag
+        return '';
+      }
+      if (tag.kind === 'break') return '\n';
+      if (tag.kind === 'foreign') {
+        if (!tag.close) removed++;
+        return '';
+      }
+      const name = tag.name;
+      if (tag.close) {
         const at = open.lastIndexOf(name);
-        if (at < 0) continue;
+        if (at < 0) return ''; // nothing was opened, so this closer goes too
         open.length = at;
-        out += `</${name}>`;
-        continue;
+        return `</${name}>`;
       }
       open.push(name);
-      // VTT tag names are lowercase: SRT's <I> becomes <i>.
-      out += token.replace(/^<[a-zA-Z]+/, `<${name}`);
-      continue;
-    }
-    const name = tagName(token);
-    if (name && FOREIGN.has(name)) {
-      if (!token.startsWith('</')) removed++;
-      continue;
-    }
-    // Not markup we know: keep it as text so no word vanishes.
-    out += escapeCueText(token);
-  }
-  out += escapeCueText(text.slice(last));
+      // WebVTT spellings (<i>, <i.class>, <v Ann>) are kept as written, with the name lower-cased. A tag
+      // written in HTML form (<b class="x">) cannot be written in WebVTT, so it is dropped and counted
+      // like the other tags WebVTT has no form for, and its closer goes with it.
+      if (tag.kind === 'basic' && tag.attributes) {
+        open.pop();
+        removed++;
+        return '';
+      }
+      return token.replace(/^<[a-zA-Z]+/, `<${name}`);
+    },
+    escapeCueText,
+  );
   // Removing markup can leave a line empty ({\an8}<br>x, <font><br>x</font>); a blank line ends the cue
   // in WebVTT, so the rest of the cue would be read as a new, timing-less block and lost (PR #8).
-  return { text: out.split('\n').filter((l) => l.trim() !== '').join('\n'), removed };
+  return { text: dropBlankLines(out), removed };
 }
 
 function countNonVttTags(doc: SubtitleDoc): number {
@@ -193,10 +160,16 @@ export function toVtt(doc: SubtitleDoc, opts: { renumber?: boolean; /** Escape c
   return withEol(out.join('\n\n') + '\n', doc.eol);
 }
 
-/** Remove every markup tag (<i>, <font …>, {\\an8} …); SBV is plain text. */
+/** Remove every markup tag (<i>, <font …>, {\an8} …); SBV is plain text. Text is never removed: `a<b and c>d` stays. */
 export function plainCueText(text: string): { text: string; removed: number } {
   let removed = 0;
-  const out = text.replace(/<\/?[a-zA-Z][^<>]*>|\{\\[^}]*\}/g, () => {
+  const out = replaceMarkup(breaksToNewlines(text), (tag, token) => {
+    if (!tag) {
+      if (!token.startsWith('{')) return token; // prose with angle brackets is text
+      removed++; // an ASS override: SBV has none
+      return '';
+    }
+    if (tag.kind === 'break') return '\n';
     removed++;
     return '';
   });

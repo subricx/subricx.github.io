@@ -6,6 +6,7 @@
  * The original header and fields are kept so an ASS file can be written back with its styles intact.
  */
 import type { AssInfo, Cue, ParseIssue, SubtitleDoc } from './types';
+import { breaksToNewlines, replaceMarkup } from './markup';
 
 const ASS_DEFAULT_FIELDS = ['layer', 'start', 'end', 'style', 'name', 'marginl', 'marginr', 'marginv', 'effect', 'text'];
 const SSA_DEFAULT_FIELDS = ['marked', 'start', 'end', 'style', 'name', 'marginl', 'marginr', 'marginv', 'effect', 'text'];
@@ -263,14 +264,21 @@ export const DEFAULT_ASS_HEAD = [
 
 const TAG_MAP: Record<string, string> = { i: '\\i', b: '\\b', u: '\\u' };
 
-/** SRT-style text → ASS Text field: <i>/<b>/<u> become override tags, other HTML tags go, \n becomes \N. */
+/**
+ * SRT-style text → ASS Text field: <i>/<b>/<u> (with or without a class or attribute) become override
+ * tags, a line break becomes \N, and markup ASS does not need (<font …>, <span …>, VTT-only tags) goes
+ * while its words stay. Text between angle brackets is never taken for a tag: `a<b and c>d` keeps
+ * “b and c” instead of turning into a stray {\b1}, and `<u1>` stays `<u1>`.
+ */
 export function textToAss(text: string, top = false): string {
-  let s = text
-    .replace(/<(\/?)([ibu])(?:\s[^>]*)?>/gi, (_m, close: string, tag: string) => `{${TAG_MAP[tag.toLowerCase()]}${close ? 0 : 1}}`)
-    .replace(/<\/?[a-zA-Z][^<>]*>/g, '')
-    .replace(/\r?\n/g, '\\N')
-    .replace(/\}\{/g, '');
-  if (top && !/^\{[^}]*\\an\d/.test(s)) s = `{\\an8}${s}`;
+  const out = replaceMarkup(breaksToNewlines(text), (tag, token) => {
+    if (!tag) return token; // prose with angle brackets, or an override the text already holds
+    if (tag.kind === 'break') return '\\N';
+    if (tag.kind === 'basic') return `{${TAG_MAP[tag.name]}${tag.close ? 0 : 1}}`;
+    return ''; // WebVTT-only and foreign markup: ASS has no equivalent, its words are kept
+  });
+  const s = out.replace(/\r?\n/g, '\\N').replace(/\}\{/g, '');
+  if (top && !/^\{[^}]*\\an\d/.test(s)) return `{\\an8}${s}`;
   return s;
 }
 

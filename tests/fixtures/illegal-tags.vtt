@@ -1,0 +1,7 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.000
+<b class="x">Bold class</b> and <i.foo>italic class</i> here.
+
+00:00:03.000 --> 00:00:06.000
+<font color="red">Red</font> and <span style="x">span</span> text.

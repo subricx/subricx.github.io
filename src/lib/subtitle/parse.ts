@@ -24,6 +24,11 @@ export function looksLikeVtt(text: string): boolean {
   return /^\uFEFF?WEBVTT(?:[ \t].*)?(?:\r?\n|\r|$)/.test(text);
 }
 
+/** Whether the text holds a real cue timing line (`00:00:01,000 --> 00:00:03,000`), not merely an arrow. */
+export function hasCueTiming(text: string): boolean {
+  return text.split(/\r\n?|\n/).some((l) => l.includes('-->') && matchTiming(l) !== null);
+}
+
 /** Detect the format from the content; the file extension is only a hint for content that could be either. */
 export function detectFormat(text: string, fileName?: string): Format {
   if (looksLikeVtt(text)) return 'vtt';
@@ -31,8 +36,9 @@ export function detectFormat(text: string, fileName?: string): Format {
   if (looksLikeSbv(text)) return 'sbv';
   const ext = fileName ? /\.([^.]+)$/.exec(fileName)?.[1]?.toLowerCase() : undefined;
   if (ext === 'vtt') return 'vtt';
-  if (ext === 'sbv' && !text.includes('-->')) return 'sbv';
-  if ((ext === 'ass' || ext === 'ssa') && !text.includes('-->')) return 'ass';
+  // A file in the format its extension names is read as that format; only a real timing line says SRT.
+  if (ext === 'sbv' && !hasCueTiming(text)) return 'sbv';
+  if ((ext === 'ass' || ext === 'ssa') && !hasCueTiming(text)) return 'ass';
   return 'srt';
 }
 

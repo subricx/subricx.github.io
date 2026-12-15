@@ -2,6 +2,7 @@ export * from './types';
 export * from './encoding';
 export * from './time';
 export * from './parse';
+export * from './markup';
 export * from './serialize';
 export * from './timing';
 export * from './clean';

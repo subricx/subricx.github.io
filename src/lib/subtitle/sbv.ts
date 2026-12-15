@@ -21,9 +21,12 @@ export function matchSbvTiming(line: string): { start: number; end: number; vali
   };
 }
 
-/** True when the first non-blank line is an SBV timing line (and the file has no SRT/VTT arrows). */
+/**
+ * True when the first non-blank line is an SBV timing line. A `-->` further down is a sign of SRT only
+ * when it is on a timing line: `>> Ann: hello --> world` is caption text, and reading it as SRT would
+ * refuse a perfectly good SBV file.
+ */
 export function looksLikeSbv(text: string): boolean {
-  if (text.includes('-->')) return false;
   const first = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/).find((l) => l.trim() !== '');
   return !!first && SBV_TIMING_RE.test(first);
 }
