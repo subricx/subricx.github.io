@@ -12,6 +12,7 @@ import {
   hasDialogueDash,
   lineLimitsOf,
   runPreflight,
+  scriptOfText,
   speakerLabelOf,
   srtPlayerRisk,
   voicesOf,
@@ -421,6 +422,7 @@ describe('preflight: Auto reads the subtitle text, not the interface language', 
   it('reads the script of the subtitle, and kana outranks Han', () => {
     const en = detectSubtitleScript([cue(0, 1000, 'Hello there, how are you?')]);
     expect([en.script, en.line, en.cps]).toEqual(['en', 'en42', 'en20']);
+    expect(en.mixed).toBe(false);
     const zh = detectSubtitleScript([cue(0, 1000, zhLine)]);
     expect([zh.script, zh.line, zh.cps]).toEqual(['zh', 'zh16', 'zh9']);
     // Japanese mixes kana with Han characters: Han must not take it away from Japanese.
@@ -430,9 +432,22 @@ describe('preflight: Auto reads the subtitle text, not the interface language', 
     // Korean may carry Hanja; Hangul decides.
     const ko = detectSubtitleScript([cue(0, 1000, '오늘은 漢字도 함께 씁니다')]);
     expect([ko.script, ko.line, ko.cps]).toEqual(['ko', 'ko16', 'ko12']);
-    // A Japanese title line in an otherwise English file still needs the Japanese limits.
+    // A Japanese title line in an English file: the file reads as English overall and says it is mixed;
+    // the Japanese line itself is still read as Japanese (run below).
     const mixed = detectSubtitleScript([cue(0, 1000, 'Welcome back'), cue(2000, 3000, 'こんにちは、みなさん')]);
-    expect(mixed.script).toBe('ja');
+    expect(mixed.script).toBe('en');
+    expect(mixed.mixed).toBe(true);
+    expect(mixed.present.map((p) => p.script)).toEqual(['en', 'ja']);
+  });
+
+  it('reads one cue at a time, so one Japanese line keeps Japanese limits and English keeps 42', () => {
+    const r = runPreflight(
+      doc([cue(0, 3000, 'Welcome back'), cue(3100, 6100, 'こんにちは、みなさん')]),
+      opts({ limits: null, cps: null }),
+    );
+    expect(r.auto?.mixed).toBe(true);
+    expect(r.auto?.limits.maxChars).toBe(42);
+    expect(r.issues.some((i) => i.code === 'pf.lineChars')).toBe(false);
   });
 
   it('does not report 32–40 character English lines against the Chinese 16', () => {
@@ -498,6 +513,112 @@ describe('preflight: Auto reads the subtitle text, not the interface language', 
     expect(lineOnly.auto).toMatchObject({ script: 'zh', cpsLimit: 0 });
     expect(lineOnly.issues.some((i) => i.code === 'pf.cps')).toBe(false);
     expect(lineOnly.issues.some((i) => i.code === 'pf.lineChars')).toBe(true);
+  });
+});
+
+describe('preflight: Auto never turns one foreign word into the file’s ruler', () => {
+  // 34 or 39 characters: over the Chinese 16 and the Japanese 13, under the English 42. In 2.8 s that is
+  // 12–14 CPS: under the English 20, over the Japanese 4.
+  const enLine = (i: number) => Array.from({ length: 7 + (i % 2) }, () => 'word').join(' ');
+  const english = (n: number) => Array.from({ length: n }, (_, i) => cue(i * 3000, i * 3000 + 2800, enLine(i)));
+  const englishLine = 'This English line has thirty two chr'; // 33 characters in 2 s = 16.5 CPS
+
+  it('keeps 60 English cues at 42/20 when one other cue says ラーメン', () => {
+    const withWord = runPreflight(doc([...english(60), cue(180000, 183000, 'ラーメン')]), opts({ limits: null, cps: null }));
+    const plain = runPreflight(doc(english(60)), opts({ limits: null, cps: null }));
+    expect(plain.stats.suggestions).toBe(0);
+    // The old whole-file rule made this 120 suggestions (60 long lines + 60 over 4 CPS). There are none now.
+    expect(withWord.issues.filter((i) => i.code === 'pf.lineChars' || i.code === 'pf.cps')).toHaveLength(0);
+    expect(withWord.stats.suggestions).toBe(0);
+    // The English cues are judged exactly as they are without the Japanese word in the file.
+    expect(withWord.checkedCues.slice(0, 60).map((c) => c.text)).toEqual(plain.checkedCues.map((c) => c.text));
+    expect(withWord.statsByCue.slice(0, 60).map((s) => s.maxLineChars)).toEqual(plain.statsByCue.map((s) => s.maxLineChars));
+    expect(withWord.auto).toMatchObject({ script: 'en', mixed: true, limits: { maxChars: 42, maxLines: 2 }, cpsLimit: 20 });
+  });
+
+  it('keeps 7 English cues at 20 CPS while the one Japanese cue is read at 4', () => {
+    // 9 kana in 1 s = 9 CPS: over the Japanese 4, well under the English 20.
+    const r = runPreflight(doc([...english(7), cue(21000, 22000, 'ラーメンはおいしい')]), opts({ limits: null, cps: null }));
+    const cps = r.issues.filter((i) => i.code === 'pf.cps');
+    expect(cps).toHaveLength(1);
+    expect(cps[0].cue).toBe(7);
+    expect(cps[0].params.limit).toBe(4);
+    expect(r.issues.filter((i) => i.code === 'pf.lineChars')).toHaveLength(0);
+    expect(r.statsByCue.slice(0, 7).every((s) => (s.cps ?? 0) < 20)).toBe(true);
+  });
+
+  it('keeps a sentence in English when one of its words is Japanese', () => {
+    expect(scriptOfText('Ramen ラーメン is delicious')).toBe('en');
+    expect(scriptOfText('We shot this in 東京 last year')).toBe('en');
+    expect(scriptOfText('字幕组 出品')).toBe('zh');
+    expect(scriptOfText('ラーメン')).toBe('ja');
+    expect(scriptOfText('오늘은 漢字도 함께 씁니다')).toBe('ko');
+    expect(scriptOfText('...')).toBe(null);
+    expect(scriptOfText('♪')).toBe(null);
+  });
+
+  it('judges each cue of a Chinese/English file by its own script', () => {
+    const zhLine19 = '我们今天去看电影然后一起吃饭再回家吧'; // 19 characters: over the Chinese 16, under the English 42
+    const r = runPreflight(doc([cue(0, 2000, englishLine), cue(2100, 5100, zhLine19)]), opts({ limits: null, cps: null }));
+    expect(r.auto?.mixed).toBe(true);
+    const lines = r.issues.filter((i) => i.code === 'pf.lineChars');
+    expect(lines).toHaveLength(1);
+    expect(lines[0].cue).toBe(1);
+    expect(lines[0].params).toMatchObject({ len: cpsChars(zhLine19), max: 16 });
+    // 33 English characters are not a long line at 42, and 19 Chinese characters in 3 s are under 9 CPS.
+    expect(r.issues.filter((i) => i.code === 'pf.cps')).toHaveLength(0);
+  });
+
+  it('gives a fast Chinese cue its 9 CPS while an English cue keeps 20', () => {
+    const zhFast = '我们今天去看电影然后一起吃饭'; // 1 s: well over the Chinese 9, under the English 20
+    const r = runPreflight(doc([cue(0, 2000, englishLine), cue(2100, 3100, zhFast)]), opts({ limits: null, cps: null }));
+    const cps = r.issues.filter((i) => i.code === 'pf.cps');
+    expect(cps).toHaveLength(1);
+    expect(cps[0].cue).toBe(1);
+    expect(cps[0].params).toMatchObject({ limit: 9, chars: cpsChars(zhFast) });
+  });
+
+  it('merges English fragments the same way whether or not the file holds a Japanese word', () => {
+    const frags = [cue(0, 1000, 'This is the first half'), cue(1100, 2000, 'of one sentence.')];
+    const plain = runPreflight(doc(frags), opts({ limits: null, cps: null, merge: true }));
+    const stray = runPreflight(doc([...frags, cue(3000, 4000, 'ラーメン')]), opts({ limits: null, cps: null, merge: true }));
+    expect(plain.counts.fragmentsMerged).toBe(1);
+    expect(stray.counts.fragmentsMerged).toBe(1);
+    expect(stray.checkedCues[0].text).toBe(plain.checkedCues[0].text);
+    expect(stray.checkedCues[0].text).toBe('This is the first half of one sentence.');
+  });
+
+  it('never merges two cues written in different scripts', () => {
+    const two = [cue(0, 1000, 'This is the first half'), cue(1100, 2000, 'これは続きです')];
+    expect(runPreflight(doc(two), opts({ limits: null, cps: null, merge: true })).counts.fragmentsMerged).toBe(0);
+    // A hand-picked width does not make two languages one sentence either.
+    const manual = runPreflight(doc(two), opts({ limits: { maxChars: 42, maxLines: 2 }, cps: 20, merge: true }));
+    expect(manual.counts.fragmentsMerged).toBe(0);
+  });
+
+  it('judges a merge of two Chinese fragments by the Chinese 16, not the English 42', () => {
+    // Each line is 31 characters: over the Chinese 16, under the English 42. The merge decision must use
+    // the same width the line check uses, or the merge would hide the finding.
+    const a = '我们今天去看电影然后一起吃饭再回家说明天上午也要早点起床去车站';
+    const b = '今晚先把行李收拾好再定闹钟记得带充电器和护照还有伞别忘了';
+    expect(cpsChars(a)).toBe(31);
+    expect(cpsChars(b)).toBe(28);
+    expect(cpsChars(a)).toBeGreaterThan(16);
+    expect(cpsChars(b)).toBeLessThan(42);
+    const r = runPreflight(doc([cue(0, 1000, a), cue(1100, 2000, b)]), opts({ limits: null, cps: null, merge: true }));
+    expect(r.auto?.limits.maxChars).toBe(16);
+    expect(r.counts.fragmentsMerged).toBe(0);
+  });
+
+  it('still lets a hand-fixed 42/20 cover every cue of a mixed file', () => {
+    const zhLine19 = '我们今天去看电影然后一起吃饭再回家吧';
+    const r = runPreflight(
+      doc([cue(0, 2000, englishLine), cue(2100, 5100, zhLine19)]),
+      opts({ limits: { maxChars: 42, maxLines: 2 }, cps: 20 }),
+    );
+    expect(r.auto).toBeNull();
+    expect(r.issues.filter((i) => i.code === 'pf.lineChars')).toHaveLength(0);
+    expect(r.issues.filter((i) => i.code === 'pf.cps')).toHaveLength(0);
   });
 });
 

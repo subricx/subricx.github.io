@@ -91,16 +91,48 @@ export type ScriptKind = 'ja' | 'ko' | 'zh' | 'en';
 export const lineLimitsOf = (id: LinePresetId): LineLimits => LINE_PRESETS.find((p) => p.id === id)!.limits;
 export const cpsLimitOf = (id: CpsPresetId): number => CPS_PRESETS.find((p) => p.id === id)!.limit;
 
+/** The line preset a script is checked with (Japanese, Korean, Chinese and English each have one). */
+export const linePresetOf = (script: ScriptKind): LinePresetId =>
+  script === 'ja' ? 'ja13' : script === 'ko' ? 'ko16' : script === 'zh' ? 'zh16' : 'en42';
+/** The reading-speed preset a script is checked with. */
+export const cpsPresetOf = (script: ScriptKind): CpsPresetId =>
+  script === 'ja' ? 'ja4' : script === 'ko' ? 'ko12' : script === 'zh' ? 'zh9' : 'en20';
+
+export interface ScriptLetters {
+  kana: number;
+  hangul: number;
+  han: number;
+  latin: number;
+  /** Letters in any of the four scripts; digits, punctuation, spaces and symbols are not counted. */
+  total: number;
+}
+
+/** One script's share of a file: the letters and cues written in it, and the numbers it is checked by. */
+export interface ScriptShare {
+  script: ScriptKind;
+  letters: number;
+  cues: number;
+  limits: LineLimits;
+  cpsLimit: number;
+}
+
 export interface ScriptDetection {
+  /** The script most of the file's letters are in: what the number fields show. */
   script: ScriptKind;
   line: LinePresetId;
   cps: CpsPresetId;
-  counts: { kana: number; hangul: number; han: number };
+  counts: ScriptLetters;
+  /** The scripts the file actually holds, most letters first. */
+  present: ScriptShare[];
+  /** True when more than one script is present, so no single language describes the file. */
+  mixed: boolean;
 }
 
 const KANA_RE = /[\p{Script=Hiragana}\p{Script=Katakana}]/gu;
 const HANGUL_RE = /[\p{Script=Hangul}]/gu;
 const HAN_RE = /[\p{Script=Han}]/gu;
+/** Latin letters, so a mixed line can be weighed against its CJK part instead of being assumed English. */
+const LATIN_RE = /\p{Script=Latin}/gu;
 
 const countScript = (re: RegExp, text: string) => {
   let n = 0;
@@ -109,36 +141,97 @@ const countScript = (re: RegExp, text: string) => {
   return n;
 };
 
+/** How many letters of each script a text holds. Tags are not read; digits and punctuation do not count. */
+export function scriptLetters(text: string): ScriptLetters {
+  const plain = stripTags(text).text;
+  const kana = countScript(KANA_RE, plain);
+  const hangul = countScript(HANGUL_RE, plain);
+  const han = countScript(HAN_RE, plain);
+  const latin = countScript(LATIN_RE, plain);
+  return { kana, hangul, han, latin, total: kana + hangul + han + latin };
+}
+
+/**
+ * The share of a text's letters a script must hold before the text counts as written in it. One foreign
+ * word in a sentence stays below it (a Latin sentence with one CJK word is around 1/5 of its letters), so
+ * one word never changes how the sentence or the file is read.
+ */
+const SCRIPT_SHARE = 0.3;
+
+const scriptOfLetters = (c: ScriptLetters): ScriptKind | null => {
+  if (!c.total) return null; // no letters at all (`...`, `♪`): nothing to read
+  // Kana only exists in Japanese and Hangul only in Korean, so their presence outweighs Han: Japanese
+  // mixes kana with Han characters and Korean writes Hanja inside Hangul text. Han alone reads as Chinese.
+  if (c.kana / c.total >= SCRIPT_SHARE) return 'ja';
+  if (c.hangul / c.total >= SCRIPT_SHARE) return 'ko';
+  if (c.han / c.total >= SCRIPT_SHARE) return 'zh';
+  return 'en';
+};
+
+/**
+ * The script of one cue, read from that cue's own text, or null when it holds no letters at all.
+ *
+ * The judgement is a share of the cue's letters, not "does one appear": a mostly English line with a
+ * Japanese word (`Ramen ラーメン is delicious`) stays English, and an English file with one Japanese line
+ * keeps its English cues at 42 characters and 20 CPS. Japanese with kanji and kana is Japanese, and Korean
+ * with Hanja is Korean, because kana and Hangul are checked before Han.
+ * A cue written only in Han characters cannot be told apart from Chinese by Unicode alone, so it reads as
+ * Chinese here; the preset can be switched by hand.
+ */
+export function scriptOfText(text: string): ScriptKind | null {
+  return scriptOfLetters(scriptLetters(text));
+}
+
 /**
  * The script a subtitle is written in, read from the subtitle's own text rather than from the language
  * of the page (a Chinese page should not check an English file against 16 characters).
  *
- * The order is the rule, and the first match wins:
- *   1. kana (hiragana or katakana) anywhere -> Japanese (13/2, 4 CPS). Japanese text mixes kana with
- *      Han characters, so Han alone must never take it away from Japanese.
- *   2. otherwise Hangul anywhere -> Korean (16/2, 12 CPS). Korean may carry Hanja, so Han does not
- *      override it either.
- *   3. otherwise Han anywhere -> Chinese (16/2, 9 CPS). Japanese written without any kana cannot be told
- *      apart from Chinese by Unicode alone, so it reads as Chinese here; the preset can be switched.
- *   4. otherwise -> English/Latin (42/2, the English adult 20 CPS preset).
- * A single occurrence is enough: a mostly Latin file with a Japanese title line still needs the wider
- * character limits for that line. Mixed files therefore follow the narrower CJK limits, which is the
- * safe direction: a 16-character limit only ever asks for a shorter line.
+ * The checks themselves follow each cue (scriptOfText), so this is the overview the page shows: the
+ * script holding most of the file's letters, every script the file holds (most letters first), and
+ * whether it is mixed. It is never used as one ruler for every cue.
  */
 export function detectSubtitleScript(cues: { text: string }[]): ScriptDetection {
-  const text = cues.map((c) => stripTags(c.text).text).join('\n');
-  const counts = { kana: countScript(KANA_RE, text), hangul: countScript(HANGUL_RE, text), han: countScript(HAN_RE, text) };
-  const script: ScriptKind = counts.kana > 0 ? 'ja' : counts.hangul > 0 ? 'ko' : counts.han > 0 ? 'zh' : 'en';
+  const counts: ScriptLetters = { kana: 0, hangul: 0, han: 0, latin: 0, total: 0 };
+  const letters: Record<ScriptKind, number> = { ja: 0, ko: 0, zh: 0, en: 0 };
+  const cuesIn: Record<ScriptKind, number> = { ja: 0, ko: 0, zh: 0, en: 0 };
+  const order: ScriptKind[] = ['ja', 'ko', 'zh', 'en'];
+  for (const c of cues) {
+    const l = scriptLetters(c.text);
+    counts.kana += l.kana;
+    counts.hangul += l.hangul;
+    counts.han += l.han;
+    counts.latin += l.latin;
+    counts.total += l.total;
+    const s = scriptOfLetters(l);
+    if (!s) continue;
+    letters[s] += l.total;
+    cuesIn[s]++;
+  }
+  const present: ScriptShare[] = order
+    .filter((s) => cuesIn[s] > 0)
+    .map((s) => ({
+      script: s,
+      letters: letters[s],
+      cues: cuesIn[s],
+      limits: lineLimitsOf(linePresetOf(s)),
+      cpsLimit: cpsLimitOf(cpsPresetOf(s)),
+    }))
+    // Most letters first; on a tie the earlier script in `order` stays first.
+    .sort((a, b) => b.letters - a.letters);
+  const script: ScriptKind = present[0]?.script ?? 'en';
   return {
     script,
-    line: script === 'ja' ? 'ja13' : script === 'ko' ? 'ko16' : script === 'zh' ? 'zh16' : 'en42',
-    cps: script === 'ja' ? 'ja4' : script === 'ko' ? 'ko12' : script === 'zh' ? 'zh9' : 'en20',
+    line: linePresetOf(script),
+    cps: cpsPresetOf(script),
     counts,
+    present,
+    mixed: present.length > 1,
   };
 }
 
-/** What Auto chose for a run, so the page can show the subtitle's script and the numbers it set. */
+/** What Auto chose for a run, so the page can show the subtitle's scripts and the numbers it set. */
 export interface PreflightAuto extends ScriptDetection {
+  /** The numbers in the fields: those of the script most of the file is written in. */
   limits: LineLimits;
   cpsLimit: number;
 }
@@ -336,11 +429,25 @@ function joinFragments(a: string, b: string): string {
   return `${left}${needSpace ? ' ' : ''}${right}`;
 }
 
-/** Options with Auto already resolved to the numbers the run uses. */
+/** Options as the run uses them: Auto stays unresolved (null) and is read per cue, by that cue's text. */
 interface ResolvedOptions extends PreflightOptions {
-  limits: LineLimits;
-  cps: number;
+  limits: LineLimits | null;
+  cps: number | null;
+  /** The script a cue with no letters at all (`...`, `♪`) is read as under Auto. */
+  fallback: ScriptKind;
 }
+
+/** The line limits a cue's own text is checked by: the hand-fixed ones, or its script's under Auto. */
+const limitsForText = (text: string, opts: ResolvedOptions): LineLimits =>
+  opts.limits ?? lineLimitsOf(linePresetOf(scriptOfText(text) ?? opts.fallback));
+
+/** The CPS ceiling a cue's own text is checked by: the hand-fixed one, or its script's under Auto. */
+const cpsForText = (text: string, opts: ResolvedOptions): number =>
+  opts.cps ?? cpsLimitOf(cpsPresetOf(scriptOfText(text) ?? opts.fallback));
+
+/** The limits a fragment merge of these two cues must fit (they are in the same script). */
+const mergeLimits = (a: Tracked, b: Tracked, opts: ResolvedOptions): LineLimits =>
+  opts.limits ?? lineLimitsOf(linePresetOf(scriptOfText(a.text) ?? scriptOfText(b.text) ?? opts.fallback));
 
 /**
  * Whether two neighbouring cues are fragments of one utterance that can be shown together.
@@ -368,11 +475,18 @@ function canMerge(a: Tracked, b: Tracked, opts: ResolvedOptions): boolean {
   // in one cue. The label is never removed from the text.
   if (speakerLabelOf(a.text) !== null || speakerLabelOf(b.text) !== null) return false;
   if (voicesOf(a.text).length || voicesOf(b.text).length) return false;
+  // Fragments of one sentence are written in one script. Two cues in different scripts are two different
+  // texts, whatever their width: an English fragment is never forced into a Japanese cue or the reverse.
+  const scriptA = scriptOfText(a.text);
+  const scriptB = scriptOfText(b.text);
+  if (scriptA && scriptB && scriptA !== scriptB) return false;
+  // Under Auto each script has its own characters per line, so the pair is judged by theirs.
+  const limits = opts.limits ?? lineLimitsOf(linePresetOf(scriptA ?? scriptB ?? opts.fallback));
   const joined = joinFragments(a.text, b.text);
-  if (visibleLength(joined) <= opts.limits.maxChars) return true;
+  if (visibleLength(joined) <= limits.maxChars) return true;
   // Too long for one line: two lines are allowed when each of them fits.
   const lines = [...a.text.split('\n'), ...b.text.split('\n')].map((l) => l.trim()).filter((l) => l !== '');
-  return lines.length <= opts.limits.maxLines && lines.every((l) => visibleLength(l) <= opts.limits.maxChars);
+  return lines.length <= limits.maxLines && lines.every((l) => visibleLength(l) <= limits.maxChars);
 }
 
 /** Merge neighbouring fragments in time order, growing a cue until the next one no longer fits. */
@@ -382,9 +496,10 @@ function mergeFragments(cues: Tracked[], opts: ResolvedOptions): { cues: Tracked
   for (const cue of cues) {
     const prev = out[out.length - 1];
     if (prev && canMerge(prev, cue, opts)) {
+      const limits = mergeLimits(prev, cue, opts);
       const oneLine = joinFragments(prev.text, cue.text);
       const lines = [...prev.text.split('\n'), ...cue.text.split('\n')].map((l) => l.trim()).filter((l) => l !== '');
-      prev.text = visibleLength(oneLine) <= opts.limits.maxChars ? oneLine : lines.join('\n');
+      prev.text = visibleLength(oneLine) <= limits.maxChars ? oneLine : lines.join('\n');
       prev.end = cue.end;
       prev.srcEnd = cue.srcEnd;
       merged++;
@@ -418,16 +533,18 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
     reordered: false,
     fragmentsMerged: 0,
   };
-  // Auto: the line limits and the CPS ceiling come from the subtitle's own script, once, before any
-  // step uses them, so merging and the line check both judge the file by the same numbers.
+  // Auto: the line limits and the CPS ceiling are read from each cue's own script, so an English cue keeps
+  // 42 characters and 20 CPS even when the file also holds a Japanese line. The detection here is the
+  // file overview the page shows (dominant script, every script present, mixed) and the fallback for cues
+  // without letters; it is never used as one ruler for every cue.
   const detection = opts.limits === null || opts.cps === null ? detectSubtitleScript(doc.cues) : null;
-  const eff: ResolvedOptions = {
-    ...opts,
-    limits: opts.limits ?? lineLimitsOf(detection!.line),
-    cps: opts.cps ?? cpsLimitOf(detection!.cps),
-  };
+  const eff: ResolvedOptions = { ...opts, fallback: detection?.script ?? 'en' };
   const auto: PreflightAuto | null = detection
-    ? { ...detection, limits: eff.limits, cpsLimit: eff.cps }
+    ? {
+        ...detection,
+        limits: opts.limits ?? lineLimitsOf(detection.line),
+        cpsLimit: opts.cps ?? cpsLimitOf(detection.cps),
+      }
     : null;
   // A literal `<v Ann>` or `<c.x>` in an SRT source is markup to the clean step and is removed as a tag,
   // so the name inside it does not reach the file. Note which cues, instead of claiming no text is lost.
@@ -508,7 +625,7 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
   let cpsOver = 0;
   let zeroDuration = 0;
 
-  const lineReport = checkLines(checkedDoc, eff.limits);
+  const lineReport = checkLines(checkedDoc, (c) => limitsForText(c.text, eff));
   for (const is of lineReport.issues) {
     const cue = cues[is.cue];
     if (!cue) continue;
@@ -523,6 +640,7 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
 
   cues.forEach((c, i) => {
     const ms = c.end - c.start;
+    const cpsLimit = cpsForText(c.text, eff);
     const chars = cpsChars(c.text);
     const lines = stripTags(c.text).text.split('\n');
     const stat: PreflightCueStat = {
@@ -551,12 +669,12 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
       const value = chars / (ms / 1000);
       stat.cps = value;
       if (value > cpsMax) cpsMax = value;
-      if (eff.cps > 0 && value > eff.cps + 1e-9) {
+      if (cpsLimit > 0 && value > cpsLimit + 1e-9) {
         cpsOver++;
         issues.push({
           severity: 'suggestion',
           code: 'pf.cps',
-          params: { value: round1(value), limit: eff.cps, chars, seconds: round1(ms / 1000) },
+          params: { value: round1(value), limit: cpsLimit, chars, seconds: round1(ms / 1000) },
           cue: i,
           line: c.line,
         });

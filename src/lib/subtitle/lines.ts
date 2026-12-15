@@ -1,4 +1,4 @@
-import type { SubtitleDoc } from './types';
+import type { Cue, SubtitleDoc } from './types';
 import { stripTags } from './clean';
 import { formatTime } from './time';
 
@@ -37,25 +37,33 @@ export function visibleLength(line: string): number {
   return Array.from(stripTags(line).text).length;
 }
 
-export function checkLines(doc: SubtitleDoc, limits: LineLimits): LineReport {
+/**
+ * The limits a check uses: one set for every cue, or one chosen for each cue by its own text (Auto in
+ * the preflight, where an English cue and a Japanese cue are read at their own characters per line).
+ */
+export type LineLimitsFor = LineLimits | ((cue: Cue, index: number) => LineLimits);
+
+export function checkLines(doc: SubtitleDoc, limits: LineLimitsFor): LineReport {
+  const limitOf = (cue: Cue, i: number): LineLimits => (typeof limits === 'function' ? limits(cue, i) : limits);
   const issues: LineIssue[] = [];
   let linesOver = 0;
   let cuesOverLines = 0;
   const bad = new Set<number>();
   const cues = doc.cues.map((c, i) => {
+    const lim = limitOf(c, i);
     const lines = stripTags(c.text).text.split('\n');
     const lengths = lines.map((l) => Array.from(l).length);
     lengths.forEach((len, k) => {
-      if (len > limits.maxChars) {
+      if (len > lim.maxChars) {
         linesOver++;
         bad.add(i);
-        issues.push({ cue: i, kind: 'chars', lineNo: k + 1, length: len, limit: limits.maxChars });
+        issues.push({ cue: i, kind: 'chars', lineNo: k + 1, length: len, limit: lim.maxChars });
       }
     });
-    if (lines.length > limits.maxLines) {
+    if (lines.length > lim.maxLines) {
       cuesOverLines++;
       bad.add(i);
-      issues.push({ cue: i, kind: 'lines', length: lines.length, limit: limits.maxLines });
+      issues.push({ cue: i, kind: 'lines', length: lines.length, limit: lim.maxLines });
     }
     return { lines, lengths };
   });

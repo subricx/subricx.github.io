@@ -252,7 +252,25 @@ for (const width of widths) {
       check(`${tag} auto names Korean`, /Korean|韩语/.test(ko.help), ko.help.slice(0, 120));
 
       const mix = await runAuto('preflight-mixed.srt');
-      check(`${tag} auto follows mixed text to Japanese`, mix.chars === '13', mix.chars);
+      check(`${tag} mixed file shows its dominant width in the fields`, mix.chars === '42', mix.chars);
+      check(`${tag} mixed file says each caption is read by its own text`, /混合|mixed/i.test(mix.help), mix.help.slice(0, 160));
+      check(`${tag} mixed help lists the Japanese 13/4 too`, /13/.test(mix.help) && /日语|Japanese/.test(mix.help), mix.help.slice(0, 200));
+
+      // One foreign word never becomes the file's ruler: 7 English cues keep 42/20 and only the Japanese
+      // cue is read at 4 CPS.
+      const one = await runAuto('pf-7en-1ja.srt');
+      check(`${tag} one Japanese word keeps the English 42`, one.chars === '42', one.chars);
+      check(`${tag} one Japanese word: 1 suggestion, not 7`, one.suggestions === 1, String(one.suggestions));
+      check(`${tag} one Japanese word: the suggestion is the Japanese 4 CPS`, /上限 4|limit 4/.test(one.result), one.result.slice(0, 200));
+      check(`${tag} one Japanese word: no line-width suggestion`, !/13 字|13 character/.test(one.result), one.result.slice(0, 200));
+
+      const big = await runAuto('pf-60en-1ja.srt');
+      check(`${tag} 60 English cues + one Japanese word: no suggestions`, big.suggestions === 0, String(big.suggestions));
+      check(`${tag} 60 English cues + one Japanese word: never 120 suggestions`, !/120/.test(big.result), big.result.slice(0, 200));
+
+      const bi = await runAuto('pf-bilingual.srt');
+      check(`${tag} bilingual file: only its 5 Chinese lines are long`, bi.suggestions === 5, String(bi.suggestions));
+      check(`${tag} bilingual file says it is mixed`, /混合|mixed/i.test(bi.help), bi.help.slice(0, 160));
 
       // A preset picked by hand stays picked: the next file must not be detected again.
       await page.selectOption('#pf-preset', 'en42');
@@ -266,6 +284,25 @@ for (const width of widths) {
       };
       check(`${tag} hand-picked 42/2 survives a new file`, manual.preset === 'en42' && manual.chars === '42', `${manual.preset}/${manual.chars}`);
       check(`${tag} hand-picked 42/2 stops the 16 suggestions`, manual.suggestions === 0, String(manual.suggestions));
+      // The same hand-fixed 42/20 covers every cue of a mixed file, including its Chinese lines.
+      await page.setInputFiles('[data-input]', FX + 'pf-bilingual.srt');
+      await page.waitForSelector('[data-result] .summary');
+      check(`${tag} hand-picked 42/20 leaves the bilingual file with 0`, Number((await page.locator('[data-result] .metric').nth(2).locator('.metric-value').textContent()) ?? '-1') === 0);
+
+      // English fragments merge into one cue even when a Japanese word appears elsewhere in the file.
+      await page.reload();
+      await page.setInputFiles('[data-input]', FX + 'pf-frag.srt');
+      await page.waitForSelector('[data-result] [data-download-btn]');
+      const fragPlain = await download(page, `${width}-${lang ? 'zh' : 'en'}-fragments`);
+      await page.reload();
+      await page.setInputFiles('[data-input]', FX + 'pf-frag-1ja.srt');
+      await page.waitForSelector('[data-result] [data-download-btn]');
+      const fragStray = await download(page, `${width}-${lang ? 'zh' : 'en'}-fragments-stray`);
+      const plainFirst = parseSrt(fragPlain.text)[0].text.trim();
+      const strayFirst = parseSrt(fragStray.text)[0].text.trim();
+      check(`${tag} English fragments merge next to a Japanese cue`, strayFirst === 'This is the first half of one sentence.', strayFirst);
+      check(`${tag} the merge is identical with and without the stray word`, strayFirst === plainFirst, `${plainFirst} | ${strayFirst}`);
+      check(`${tag} the stray Japanese cue stays its own cue`, parseSrt(fragStray.text).length === 2, String(parseSrt(fragStray.text).length));
 
       // A typed number becomes Custom and is not reset by the next file either.
       await page.fill('#pf-chars', '10');

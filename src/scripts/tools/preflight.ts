@@ -42,6 +42,8 @@ let lastOptions: PreflightOptions | null = null;
 let runId = 0;
 /** What Auto chose for the file on screen, so the fields can show it. Null until a run under Auto. */
 let detected: PreflightResult['auto'] = null;
+/** The Auto reading of the result on screen, for wording that depends on whether the file is mixed. */
+let lastAuto: PreflightResult['auto'] = null;
 const presetHelp = document.getElementById('pf-preset-help');
 
 const ws = new Workspace(root, {
@@ -202,6 +204,15 @@ function renderPresetHelp() {
     presetHelp.textContent = t('pf.autoNote');
     return;
   }
+  // A mixed file has no single language: say that each cue is read by its own text, and list the numbers
+  // each script it holds is checked by, instead of naming one language for the whole file.
+  if (detected.mixed) {
+    const list = detected.present
+      .map((p) => t('pf.perPairs', { script: t(`pf.script.${p.script}`), chars: p.limits.maxChars, cps: p.cpsLimit }))
+      .join(t('pf.listSep'));
+    presetHelp.textContent = t(lineAuto && cpsAuto ? 'pf.autoMixed' : lineAuto ? 'pf.autoMixedLine' : 'pf.autoMixedCps', { list });
+    return;
+  }
   const params = {
     script: t(`pf.script.${detected.script}`),
     chars: detected.limits.maxChars,
@@ -237,6 +248,7 @@ async function run() {
   // Auto resolved inside the run: show the numbers it chose in the fields and in the summary.
   const auto = r.ok ? r.preflight?.auto ?? null : null;
   detected = auto;
+  lastAuto = auto;
   if (auto && read.options.limits === null) {
     charsEl.value = String(auto.limits.maxChars);
     linesEl.value = String(auto.limits.maxLines);
@@ -299,7 +311,12 @@ function render(r: FileResult) {
       ? t('pf.subSplit', { cuesIn: pf.stats.cuesIn, captions: pf.stats.cuesOut })
       : t('pf.sub', { cuesIn: pf.stats.cuesIn, cuesOut: pf.stats.cuesOut }),
   ];
-  if (lastOptions?.cps) sub.push(pf.stats.cpsOver ? t('pf.subCpsOver', { count: pf.stats.cpsOver, limit: lastOptions.cps }) : t('pf.subCps', { value: pf.stats.cpsMax }));
+  if (lastOptions?.cps) {
+    if (!pf.stats.cpsOver) sub.push(t('pf.subCps', { value: pf.stats.cpsMax }));
+    // A mixed file under Auto has no single limit: every cue was read against its own script's ceiling.
+    else if (lastAuto?.mixed) sub.push(t('pf.subCpsOverMixed', { count: pf.stats.cpsOver }));
+    else sub.push(t('pf.subCpsOver', { count: pf.stats.cpsOver, limit: lastOptions.cps }));
+  }
 
   const download = button({
     label: t('act.download', { name: r.outName! }), variant: 'primary', size: 'lg', icon: 'download', attrs: { 'data-download-btn': '' },
