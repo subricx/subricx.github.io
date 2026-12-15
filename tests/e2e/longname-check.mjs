@@ -10,6 +10,7 @@
 //   - the button keeps the full file name as its accessible name while the visible label truncates with an ellipsis;
 //   - the file row and the results table keep their names inside the screen;
 //   - a rejected file keeps its long name inside the dropzone error without widening the page;
+//   - a format-mismatch error keeps its 86-character name inside the result panel's headline (`.panel-title`);
 //   - keyboard focus reaches the download button with a visible ring and Enter downloads.
 // It also runs axe on a long-name result and fails on pages that log console errors.
 //
@@ -389,6 +390,56 @@ for (const lang of LANGS) {
     }
   }
   check('390px: no console or page errors in the state checks', errs.length === 0, errs.join(' | ').slice(0, 200));
+  await ctx.close();
+}
+
+// ---------- 3b. Error panel: the file name in the result headline (`.panel-title`) ----------
+// A VTT body uploaded as .srt is refused ("This file is already VTT…" / 这已经是 VTT), and that panel's headline is
+// "Couldn't process {name}" — the only reachable place where a file name lands in `.panel-title` (`.msg` has no
+// file-name use in src/). At 320/390 an 86-character name without a break opportunity widened the page to 738px from
+// this headline before `.panel-title { overflow-wrap: anywhere }` existed, so this case is what covers that rule.
+const ERR_NAME = 'clientexportfinalreviewv2copyeditedpleasethisonejustforthereviewersandkeepitlonger.srt';
+
+async function expectErrorHeadline(page, label, name) {
+  await page.setInputFiles('[data-input]', { name, mimeType: 'text/plain', buffer: vtt });
+  const shown = await page.waitForSelector('[data-result] .panel-error .panel-title', { timeout: 8000 }).then(() => true).catch(() => false);
+  check(`${label}: error panel appears`, shown, 'no error panel after upload');
+  if (!shown) return;
+  await page.waitForTimeout(150);
+  const d = await page.evaluate(() => {
+    const doc = document.documentElement;
+    const vw = doc.clientWidth;
+    const title = document.querySelector('[data-result] .panel-error .panel-title');
+    const panel = title.closest('.panel-error');
+    const r = title.getBoundingClientRect();
+    const pr = panel.getBoundingClientRect();
+    const cs = getComputedStyle(title);
+    return {
+      vw, scrollW: doc.scrollWidth,
+      text: title.textContent.trim(),
+      title: { left: r.left, right: r.right, height: r.height, lineHeight: parseFloat(cs.lineHeight) || 24, clip: title.scrollWidth - title.clientWidth },
+      panel: { left: pr.left, right: pr.right },
+      wrap: cs.overflowWrap,
+    };
+  });
+  check(`${label}: page stays inside ${d.vw}px with the name in the error headline`, d.scrollW <= d.vw, `scrollWidth ${d.scrollW} of ${d.vw}`);
+  check(`${label}: error headline text stays inside its own box`, d.title.clip <= 1, `${d.title.clip}px of the name spills out (overflow-wrap: ${d.wrap})`);
+  check(`${label}: error headline wraps onto more than one line`, d.title.height > d.title.lineHeight * 1.5, `${Math.round(d.title.height)}px tall in ${d.title.lineHeight}px lines`);
+  check(`${label}: error headline sits inside the screen`, d.title.left >= -0.5 && d.title.right <= d.vw + 0.5, `left ${Math.round(d.title.left)} right ${Math.round(d.title.right)} of ${d.vw}`);
+  check(`${label}: error panel sits inside the screen`, d.panel.left >= -0.5 && d.panel.right <= d.vw + 0.5, `left ${Math.round(d.panel.left)} right ${Math.round(d.panel.right)} of ${d.vw}`);
+  check(`${label}: error headline keeps the full file name`, d.text.includes(name), `"${d.text.slice(0, 70)}"`);
+}
+
+for (const w of WIDTHS) {
+  const ctx = await mobileCtx(w, w <= 360 ? 740 : w <= 390 ? 844 : 960);
+  await ctx.route('https://www.googletagmanager.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: '' }));
+  const page = await ctx.newPage();
+  for (const lang of LANGS) {
+    const label = `${w}px ${lang} /srt-to-vtt/ VTT body as .srt, ${[...ERR_NAME].length}ch name in the error headline`;
+    await page.goto(`${BASE}${lang === 'zh' ? '/zh' : ''}/srt-to-vtt/?noga=1`, { waitUntil: 'load' });
+    await expectErrorHeadline(page, label, ERR_NAME);
+    if (w === 390 && lang === 'en') await page.screenshot({ path: `${SCREENS}/longname-390-en-error-headline.png` });
+  }
   await ctx.close();
 }
 
