@@ -4,12 +4,15 @@ import { processFile } from '../../src/lib/subtitle/pipeline';
 import { stripTags } from '../../src/lib/subtitle/clean';
 import {
   CPS_PRESETS,
-  DEFAULT_LINE_PRESET,
   DEFAULT_PREFLIGHT,
   LINE_PRESETS,
   cpsChars,
+  cpsLimitOf,
+  detectSubtitleScript,
   hasDialogueDash,
+  lineLimitsOf,
   runPreflight,
+  speakerLabelOf,
   srtPlayerRisk,
   voicesOf,
   type PreflightOptions,
@@ -169,8 +172,8 @@ describe('preflight: line width presets', () => {
       ['ja13', 13, 2],
     ]);
     for (const p of LINE_PRESETS) expect(p.source, p.id).toMatch(/^https:\/\/studiopartner\.netflix\.net\/studio\//);
-    // The Chinese page starts on the Chinese guide, the English page on the English one.
-    expect(DEFAULT_LINE_PRESET).toEqual({ en: 'en42', zh: 'zh16' });
+    expect(lineLimitsOf('zh16')).toEqual({ maxChars: 16, maxLines: 2 });
+    expect(cpsLimitOf('zh9')).toBe(9);
   });
 
   it('checks Chinese lines against 16 characters instead of the English 42', () => {
@@ -404,5 +407,170 @@ describe('preflight: output is always parseable, nothing vanishes', () => {
     expect(parsed.cues).toHaveLength(1);
     // The file holds character references; a player shows the characters they stand for.
     expect(pf.output).toContain('R&amp;D budget &lt; 5% &amp; more');
+  });
+});
+
+describe('preflight: Auto reads the subtitle text, not the interface language', () => {
+  const en20 = Array.from({ length: 20 }, (_, i) =>
+    cue(i * 3000, i * 3000 + 2800, Array.from({ length: 7 + (i % 2) }, () => 'word').join(' ')),
+  ); // each line is 34 or 39 characters: over the Chinese 16, under the English 42
+  const zhLine = '我们今天去看电影然后一起吃饭再回家吧明天见还可以再聊一会儿';
+  const jaLine = 'これは日本語の字幕でとても長い一行です'; // 24 chars, kana + Han
+  const koLine = '오늘은 우리 함께 영화를 보고 저녁을 먹으러 갑니다';
+
+  it('reads the script of the subtitle, and kana outranks Han', () => {
+    const en = detectSubtitleScript([cue(0, 1000, 'Hello there, how are you?')]);
+    expect([en.script, en.line, en.cps]).toEqual(['en', 'en42', 'en20']);
+    const zh = detectSubtitleScript([cue(0, 1000, zhLine)]);
+    expect([zh.script, zh.line, zh.cps]).toEqual(['zh', 'zh16', 'zh9']);
+    // Japanese mixes kana with Han characters: Han must not take it away from Japanese.
+    const ja = detectSubtitleScript([cue(0, 1000, jaLine)]);
+    expect([ja.script, ja.line, ja.cps]).toEqual(['ja', 'ja13', 'ja4']);
+    expect(ja.counts.han).toBeGreaterThan(0);
+    // Korean may carry Hanja; Hangul decides.
+    const ko = detectSubtitleScript([cue(0, 1000, '오늘은 漢字도 함께 씁니다')]);
+    expect([ko.script, ko.line, ko.cps]).toEqual(['ko', 'ko16', 'ko12']);
+    // A Japanese title line in an otherwise English file still needs the Japanese limits.
+    const mixed = detectSubtitleScript([cue(0, 1000, 'Welcome back'), cue(2000, 3000, 'こんにちは、みなさん')]);
+    expect(mixed.script).toBe('ja');
+  });
+
+  it('does not report 32–40 character English lines against the Chinese 16', () => {
+    expect(en20.every((c) => c.text.length >= 32 && c.text.length <= 40)).toBe(true);
+    const auto = runPreflight(doc(en20), opts({ limits: null, cps: null }));
+    expect(auto.auto).toMatchObject({ script: 'en', line: 'en42', cps: 'en20', limits: { maxChars: 42, maxLines: 2 }, cpsLimit: 20 });
+    expect(auto.issues.filter((i) => i.code === 'pf.lineChars')).toHaveLength(0);
+    expect(auto.issues.filter((i) => i.code === 'pf.cps')).toHaveLength(0);
+  });
+
+  it('checks Chinese and Japanese text at 16 and 13 with their own CPS', () => {
+    const zh = runPreflight(doc([cue(0, 3000, zhLine)]), opts({ limits: null, cps: null }));
+    expect(zh.auto).toMatchObject({ script: 'zh', limits: { maxChars: 16 }, cpsLimit: 9 });
+    expect(zh.issues.some((i) => i.code === 'pf.lineChars')).toBe(true);
+    // 34 characters in 3 s is over 9 CPS for Chinese; the same text under 20 CPS would not be.
+    expect(zh.issues.some((i) => i.code === 'pf.cps' && i.params.limit === 9)).toBe(true);
+
+    const ja = runPreflight(doc([cue(0, 6000, jaLine)]), opts({ limits: null, cps: null }));
+    expect(ja.auto).toMatchObject({ script: 'ja', limits: { maxChars: 13 }, cpsLimit: 4 });
+    expect(ja.issues.some((i) => i.code === 'pf.lineChars' && i.params.max === 13)).toBe(true);
+
+    const ko = runPreflight(doc([cue(0, 4000, koLine)]), opts({ limits: null, cps: null }));
+    expect(ko.auto).toMatchObject({ script: 'ko', limits: { maxChars: 16 }, cpsLimit: 12 });
+    expect(ko.issues.some((i) => i.code === 'pf.lineChars' && i.params.max === 16)).toBe(true);
+  });
+
+  it('merges English fragments by the 42 rule under Auto', () => {
+    const pf = runPreflight(
+      doc([cue(0, 1000, 'This is the first half'), cue(1100, 2000, 'of one sentence.')]),
+      opts({ limits: null, cps: null, merge: true, mergeGapMs: 300 }),
+    );
+    expect(pf.auto?.script).toBe('en');
+    expect(pf.counts.fragmentsMerged).toBe(1);
+    expect(pf.checkedCues[0].text).toBe('This is the first half of one sentence.');
+    expect(pf.statsByCue[0].maxLineChars).toBeLessThanOrEqual(42);
+    // Under the Chinese 16 the same two fragments cannot share one line.
+    const narrow = runPreflight(
+      doc([cue(0, 1000, 'This is the first half'), cue(1100, 2000, 'of one sentence.')]),
+      opts({ limits: lineLimitsOf('zh16'), cps: 9, merge: true, mergeGapMs: 300 }),
+    );
+    expect(narrow.counts.fragmentsMerged).toBe(0);
+  });
+
+  it('merges Chinese fragments into two lines that each fit 16 under Auto', () => {
+    const pf = runPreflight(
+      doc([cue(0, 1000, '我们今天去看电影吧'), cue(1100, 2000, '然后一起吃饭好吗')]),
+      opts({ limits: null, cps: null, merge: true, mergeGapMs: 300 }),
+    );
+    expect(pf.auto?.script).toBe('zh');
+    expect(pf.counts.fragmentsMerged).toBe(1);
+    expect(pf.checkedCues[0].text).toBe('我们今天去看电影吧\n然后一起吃饭好吗');
+    expect(pf.issues.some((i) => i.code === 'pf.lineChars')).toBe(false);
+  });
+
+  it('leaves Auto alone when the user fixed the numbers by hand', () => {
+    // A hand-fixed English preset on Chinese text is obeyed: Auto does not jump back in.
+    const manual = runPreflight(doc([cue(0, 3000, zhLine)]), opts({ limits: { maxChars: 42, maxLines: 2 }, cps: 20 }));
+    expect(manual.auto).toBeNull();
+    expect(manual.issues.some((i) => i.code === 'pf.lineChars')).toBe(false);
+    expect(manual.statsByCue[0].maxLineChars).toBeGreaterThan(16);
+    // Auto for the line limits only, with the CPS check switched off by hand.
+    const lineOnly = runPreflight(doc([cue(0, 3000, zhLine)]), opts({ limits: null, cps: 0 }));
+    expect(lineOnly.auto).toMatchObject({ script: 'zh', cpsLimit: 0 });
+    expect(lineOnly.issues.some((i) => i.code === 'pf.cps')).toBe(false);
+    expect(lineOnly.issues.some((i) => i.code === 'pf.lineChars')).toBe(true);
+  });
+});
+
+describe('preflight: ANN:/BOB: speaker labels', () => {
+  const run = (name: string, text: string) =>
+    processFile({ name, bytes: new TextEncoder().encode(text) }, { kind: 'preflight', options: DEFAULT_PREFLIGHT }).preflight!;
+  const srt = '1\n00:00:01,000 --> 00:00:02,000\nANN: Where are we going?\n\n2\n00:00:02,100 --> 00:00:03,000\nBOB: To the station.\n';
+
+  it('reads an all-capitals label and ignores an ordinary sentence colon', () => {
+    expect(speakerLabelOf('ANN: Where are we going?')).toBe('ann');
+    expect(speakerLabelOf('NARRATOR: Somewhere far away')).toBe('narrator');
+    expect(speakerLabelOf('MAN 1: I was there')).toBe('man 1');
+    expect(speakerLabelOf('Note: this matters')).toBeNull();
+    expect(speakerLabelOf('In the end: we left')).toBeNull();
+    expect(speakerLabelOf('ANN:Where are we going?')).toBeNull(); // no space after the colon
+  });
+
+  it('keeps two labelled speakers in separate cues, with their names', () => {
+    const pf = run('names.srt', srt);
+    expect(pf.counts.fragmentsMerged).toBe(0);
+    expect(pf.checkedCues.map((c) => c.text)).toEqual(['ANN: Where are we going?', 'BOB: To the station.']);
+    expect(pf.output).toContain('ANN: Where are we going?');
+    expect(pf.output).toContain('BOB: To the station.');
+    expect(expectParseable(pf.output).cues).toHaveLength(2);
+  });
+
+  it('does not fold two cues of the same labelled speaker together either', () => {
+    const pf = run('same.srt', '1\n00:00:01,000 --> 00:00:02,000\nANN: Where are we\n\n2\n00:00:02,100 --> 00:00:03,000\nANN: going?\n');
+    expect(pf.counts.fragmentsMerged).toBe(0);
+    expect(pf.output.match(/ANN:/g)).toHaveLength(2);
+  });
+
+  it('still merges a plain sentence that happens to hold a colon', () => {
+    const pf = run('colon.srt', '1\n00:00:01,000 --> 00:00:02,000\nNote: this matters.\n\n2\n00:00:02,100 --> 00:00:03,000\nIt really does.\n');
+    expect(pf.counts.fragmentsMerged).toBe(1);
+    expect(pf.checkedCues[0].text).toBe('Note: this matters. It really does.');
+  });
+});
+
+describe('preflight: WebVTT tags written inside an SRT file', () => {
+  const run = (text: string, clean = true) =>
+    processFile({ name: 'vtt-tags.srt', bytes: new TextEncoder().encode(text) }, { kind: 'preflight', options: { ...DEFAULT_PREFLIGHT, clean } }).preflight!;
+  const srt = '1\n00:00:01,000 --> 00:00:02,000\nUse <v Ann> for speakers\n\n2\n00:00:03,000 --> 00:00:04,000\nplain line\n';
+
+  it('counts a literal <v Ann> and says it was removed, instead of claiming no text is lost', () => {
+    const pf = run(srt);
+    expect(pf.counts.vttTagsRemoved).toBe(1);
+    expect(pf.srtVttTagCues).toEqual([0]);
+    const issue = pf.issues.find((i) => i.code === 'pf.srtVttTag');
+    expect(issue).toMatchObject({ cue: 0, severity: 'suggestion', params: { count: 1 } });
+    // The behaviour is what the report says: the tag, and the name inside it, are not in the file.
+    expect(pf.output).not.toContain('<v Ann>');
+    expect(pf.output).toContain('Use for speakers');
+    // It is no longer reported as a player risk (the text with the tag is gone).
+    expect(pf.playerRisks).toEqual([]);
+  });
+
+  it('leaves the literal tags in place when cleaning is switched off, and flags the player risk', () => {
+    const pf = run(srt, false);
+    expect(pf.counts.vttTagsRemoved).toBe(0);
+    expect(pf.srtVttTagCues).toEqual([]);
+    expect(pf.output).toContain('<v Ann>');
+    expect(pf.playerRisks).toEqual([0]);
+  });
+
+  it('counts <lang> and <c.x> too, and nothing for ordinary comparison text', () => {
+    const pf = run('1\n00:00:01,000 --> 00:00:02,000\n<c.yellow>Hello</c> a<b and c>d\n');
+    expect(pf.counts.vttTagsRemoved).toBe(2);
+    expect(pf.srtVttTagCues).toEqual([0]);
+    expect(pf.output).toContain('a<b and c>d');
+    expect(pf.playerRisks).toEqual([0]);
+    const plain = run('1\n00:00:01,000 --> 00:00:02,000\n1 < 2 and 3 > 2\n');
+    expect(plain.counts.vttTagsRemoved).toBe(0);
+    expect(plain.srtVttTagCues).toEqual([]);
   });
 });

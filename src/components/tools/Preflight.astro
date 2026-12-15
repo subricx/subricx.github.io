@@ -7,11 +7,11 @@ import InfoTip from '../InfoTip.astro';
 import Icon from '../Icon.astro';
 import type { Dict } from '../../i18n';
 import { format } from '../../i18n/format';
-import { DEFAULT_LINE_PRESET, LINE_PRESETS } from '../../lib/subtitle/preflight';
+import { LINE_PRESETS } from '../../lib/subtitle/preflight';
 interface Props { t: Dict }
 const { t } = Astro.props;
 const u = t.ui;
-const linePreset = LINE_PRESETS.find((p) => p.id === DEFAULT_LINE_PRESET[t.lang])!;
+const linePreset = LINE_PRESETS.find((p) => p.id === 'en42')!;
 const linePresetLabel: Record<string, string> = {
   en42: u['pf.presetEn42'],
   zh16: u['pf.presetZh16'],
@@ -33,7 +33,8 @@ const linePresetLabel: Record<string, string> = {
       <InfoTip text={u['pf.cpsTip']} label={t.common.info} />
     </div>
     <div class="field-grid">
-      <Field id="pf-preset" label={u['pf.preset']} value={linePreset.id} help={u['pf.lineSourceNote']} select={[
+      <Field id="pf-preset" label={u['pf.preset']} value="auto" help={u['pf.autoNote']} select={[
+        { value: 'auto', label: u['pf.presetAuto'] },
         ...LINE_PRESETS.map((p) => ({ value: p.id, label: linePresetLabel[p.id] })),
         { value: 'custom', label: u['pf.presetCustom'] },
       ]} />
@@ -41,7 +42,8 @@ const linePresetLabel: Record<string, string> = {
       <Field id="pf-lines" label={u['pf.maxLines']} value={String(linePreset.limits.maxLines)} help={format(u, 'pf.maxLinesHelp', { count: linePreset.limits.maxLines })} inputmode="numeric" />
     </div>
     <div class="field-grid">
-      <Field id="pf-cps" label={u['pf.cps']} value="en20" select={[
+      <Field id="pf-cps" label={u['pf.cps']} value="auto" select={[
+        { value: 'auto', label: u['pf.cpsAuto'] },
         { value: 'off', label: u['pf.cpsOff'] },
         { value: 'en20', label: u['pf.cpsEn20'] },
         { value: 'en17', label: u['pf.cpsEn17'] },

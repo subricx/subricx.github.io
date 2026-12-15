@@ -40,6 +40,9 @@ const LINE: Record<string, { maxChars: number; maxLines: number }> = Object.from
 let lastKey = '';
 let lastOptions: PreflightOptions | null = null;
 let runId = 0;
+/** What Auto chose for the file on screen, so the fields can show it. Null until a run under Auto. */
+let detected: PreflightResult['auto'] = null;
+const presetHelp = document.getElementById('pf-preset-help');
 
 const ws = new Workspace(root, {
   multiple: false,
@@ -47,6 +50,9 @@ const ws = new Workspace(root, {
     ws.clearResult();
     optionsEl.hidden = false;
     lastKey = '';
+    // A new file is read again: Auto must follow its text, not the previous file's.
+    detected = null;
+    renderPresetHelp();
     if (paste) {
       paste.open = false;
       paste.hidden = true;
@@ -57,6 +63,8 @@ const ws = new Workspace(root, {
     runId++;
     optionsEl.hidden = false;
     lastKey = '';
+    detected = null;
+    renderPresetHelp();
     if (paste) paste.hidden = false;
   },
 });
@@ -75,6 +83,8 @@ const reflowPreset = () =>
 /** Read the settings; null when a custom number is not usable. Fields that do not apply are ignored. */
 function readOptions(): { options: PreflightOptions; key: string } | null {
   let ok = true;
+  const lineAuto = presetSel.value === 'auto';
+  const cpsAuto = cpsSel.value === 'auto';
   const int = (el: HTMLInputElement, min: number, max: number) => {
     const v = el.value.trim();
     const n = /^\d+$/.test(v) ? Number(v) : NaN;
@@ -83,8 +93,12 @@ function readOptions(): { options: PreflightOptions; key: string } | null {
     if (bad) ok = false;
     return n;
   };
-  const maxChars = int(charsEl, 1, 200);
-  const maxLines = int(linesEl, 1, 200);
+  const maxChars = lineAuto ? 0 : int(charsEl, 1, 200);
+  const maxLines = lineAuto ? 0 : int(linesEl, 1, 200);
+  if (lineAuto) {
+    setFieldError(charsEl, null);
+    setFieldError(linesEl, null);
+  }
 
   const cpsId = cpsSel.value;
   const cps = cpsId === 'custom' ? int(cpsCustomEl, 1, 60) : CPS[cpsId] ?? 0;
@@ -112,8 +126,9 @@ function readOptions(): { options: PreflightOptions; key: string } | null {
   if (!ok) return null;
   const options: PreflightOptions = {
     clean: cleanEl.checked,
-    limits: { maxChars, maxLines },
-    cps,
+    // null means Auto: the run reads the subtitle's own script and picks the numbers (preflight.ts).
+    limits: lineAuto ? null : { maxChars, maxLines },
+    cps: cpsAuto ? null : cps,
     repairTiming: repairEl.checked,
     merge,
     mergeGapMs: gap,
@@ -129,6 +144,7 @@ function sync() {
   reflowCustom.hidden = !reflowEl.checked || reflowPreset() !== 'custom';
   const read = readOptions();
   if (!read) return;
+  renderPresetHelp();
   // A result made with other settings is stale: keep its download bar out of the way so the
   // settings and the run button are not covered on a phone.
   if (!lastKey || read.key !== lastKey) ws.setSticky(null);
@@ -154,6 +170,7 @@ linesEl.addEventListener('input', syncPreset);
 linesEl.addEventListener('change', syncPreset);
 
 presetSel.addEventListener('change', () => {
+  // Picking Auto (again) is a request to follow the subtitle's text; picking a language fixes it.
   const p = LINE[presetSel.value];
   if (p) {
     charsEl.value = String(p.maxChars);
@@ -161,11 +178,38 @@ presetSel.addEventListener('change', () => {
     setFieldError(charsEl, null);
     setFieldError(linesEl, null);
   }
+  renderPresetHelp();
   sync();
 });
 optionsEl.addEventListener('change', sync);
 optionsEl.addEventListener('input', sync);
 sync();
+
+/**
+ * The help under the line preset says what Auto read and chose, so the choice is never silent.
+ * It only ever describes the selects' current state; the fields themselves are never moved back
+ * to Auto by an `input` event, so a number a user typed stays theirs.
+ */
+function renderPresetHelp() {
+  if (!presetHelp) return;
+  const lineAuto = presetSel.value === 'auto';
+  const cpsAuto = cpsSel.value === 'auto';
+  if (!lineAuto && !cpsAuto) {
+    presetHelp.textContent = t('pf.presetFixed');
+    return;
+  }
+  if (!detected) {
+    presetHelp.textContent = t('pf.autoNote');
+    return;
+  }
+  const params = {
+    script: t(`pf.script.${detected.script}`),
+    chars: detected.limits.maxChars,
+    lines: detected.limits.maxLines,
+    cps: detected.cpsLimit,
+  };
+  presetHelp.textContent = t(lineAuto && cpsAuto ? 'pf.autoBoth' : lineAuto ? 'pf.autoLine' : 'pf.autoCps', params);
+}
 runBtn.addEventListener('click', () => (ws.files[0] ? run() : ws.pick()));
 
 async function run() {
@@ -190,7 +234,14 @@ async function run() {
   }
   if (id !== runId || !r) return;
   lastKey = read.key;
-  lastOptions = read.options;
+  // Auto resolved inside the run: show the numbers it chose in the fields and in the summary.
+  const auto = r.ok ? r.preflight?.auto ?? null : null;
+  detected = auto;
+  if (auto && read.options.limits === null) {
+    charsEl.value = String(auto.limits.maxChars);
+    linesEl.value = String(auto.limits.maxLines);
+  }
+  lastOptions = auto ? { ...read.options, limits: auto.limits, cps: auto.cpsLimit } : read.options;
   if (r.ok) ws.setMeta(file, { cues: r.preflight!.finalCues.length });
   render(r);
   // After the result exists: a stale-settings banner (and the run button the phone layout hides behind it)
@@ -298,6 +349,17 @@ function render(r: FileResult) {
         h('p', {}, h('a', { href: PATHS['srt-to-vtt'] ?? '/srt-to-vtt/' }, t('pf.warn.srtTagLink')))))
     : null;
 
+  // `<v Ann>` / `<lang>` / `<c.x>` in an SRT source: the clean step removed them as tags, so the name
+  // inside is gone from the written file. Counted and said on the page; not claimed as "no words lost".
+  const vttTagNote = pf.srtVttTagCues.length
+    ? h('div', { class: 'panel panel-warning', role: 'note', 'data-vtt-tag-note': '' },
+      h('span', { class: 'status-ic st-warning' }, icon('warning', 20)),
+      h('div', { class: 'panel-body' },
+        h('strong', {}, t('pf.warn.vttTagTitle', { count: pf.srtVttTagCues.length })),
+        h('p', {}, t('pf.warn.vttTagBody')),
+        h('p', {}, h('a', { href: PATHS['srt-to-vtt'] ?? '/srt-to-vtt/' }, t('pf.warn.srtTagLink')))))
+    : null;
+
   const tabDefs = [
     { id: 'diff', label: t('pf.pv.beforeAfter'), render: () => view.el },
     { id: 'output', label: t('pv.output'), render: () => codeView(r.output!) },
@@ -311,6 +373,7 @@ function render(r: FileResult) {
     actionsBar(download, [copy, again]),
     messages(warningsOf(r)) ?? '',
     playerNote ?? '',
+    vttTagNote ?? '',
     pf.reflow ? messages([{ status: 'info', text: t('pf.splitNote') }]) ?? '' : '',
     errorList ?? '',
     suggestionList ?? '',

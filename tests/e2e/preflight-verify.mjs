@@ -177,6 +177,7 @@ for (const width of widths) {
       // 6. Shorts/CJK split with a grapheme-heavy line.
       await page.reload();
       await page.setInputFiles('[data-input]', FX + 'shorts.srt');
+      await page.locator('#pf-reflow').scrollIntoViewIfNeeded();
       await page.check('#pf-reflow', { force: true });
       await page.locator('[data-options] [data-run]').click();
       await page.waitForSelector('[data-result] [data-download-btn]');
@@ -214,6 +215,94 @@ for (const width of widths) {
       check(`${tag} shared-start zero cue left as written`, zc[0].start === 1000 && zc[0].end === 1000, `${zc[0].start}–${zc[0].end}`);
       check(`${tag} next cue keeps its times`, zc[1].start === 1000 && zc[1].end === 3000, `${zc[1].start}–${zc[1].end}`);
       check(`${tag} zero-length cue reported as an error`, /显示时长|Display time/.test(await page.locator('[data-result]').textContent()));
+
+      // 9. Auto reads the subtitle's own script, on either language page, and a hand-fixed
+      //    setting is never taken back by a run, an input event or a new file.
+      const runAuto = async (fx) => {
+        await page.reload();
+        await page.setInputFiles('[data-input]', FX + fx);
+        await page.waitForSelector('[data-result] .summary');
+        return {
+          chars: await page.inputValue('#pf-chars'),
+          lines: await page.inputValue('#pf-lines'),
+          preset: await page.inputValue('#pf-preset'),
+          cps: await page.inputValue('#pf-cps'),
+          help: (await page.textContent('#pf-preset-help')) ?? '',
+          suggestions: Number((await page.locator('[data-result] .metric').nth(2).locator('.metric-value').textContent()) ?? '0'),
+          result: (await page.textContent('[data-result]')) ?? '',
+        };
+      };
+      const en = await runAuto('preflight-en-34.srt');
+      check(`${tag} auto keeps 34–39 char English at 42`, en.chars === '42' && en.lines === '2', `${en.chars}/${en.lines}`);
+      check(`${tag} auto leaves English suggestions at zero`, en.suggestions === 0, String(en.suggestions));
+      check(`${tag} auto stays selected after a run`, en.preset === 'auto' && en.cps === 'auto', `${en.preset}/${en.cps}`);
+      check(`${tag} auto names the detected script`, /English|英语/.test(en.help) && /42/.test(en.help), en.help.slice(0, 120));
+
+      const zh = await runAuto('preflight-zh.srt');
+      check(`${tag} auto checks Chinese at 16 with its own CPS`, zh.chars === '16' && zh.lines === '2', `${zh.chars}/${zh.lines}`);
+      check(`${tag} auto reports Chinese line and CPS findings`, zh.suggestions >= 2 && /16/.test(zh.result) && /9/.test(zh.result), String(zh.suggestions));
+      check(`${tag} auto names Chinese`, /Chinese|中文/.test(zh.help), zh.help.slice(0, 120));
+
+      const ja = await runAuto('preflight-ja.srt');
+      check(`${tag} auto checks Japanese at 13 (kana outranks Han)`, ja.chars === '13', ja.chars);
+      check(`${tag} auto names Japanese`, /Japanese|日语/.test(ja.help), ja.help.slice(0, 120));
+
+      const ko = await runAuto('preflight-ko.srt');
+      check(`${tag} auto checks Korean at 16`, ko.chars === '16', ko.chars);
+      check(`${tag} auto names Korean`, /Korean|韩语/.test(ko.help), ko.help.slice(0, 120));
+
+      const mix = await runAuto('preflight-mixed.srt');
+      check(`${tag} auto follows mixed text to Japanese`, mix.chars === '13', mix.chars);
+
+      // A preset picked by hand stays picked: the next file must not be detected again.
+      await page.selectOption('#pf-preset', 'en42');
+      await page.selectOption('#pf-cps', 'en20');
+      await page.setInputFiles('[data-input]', FX + 'preflight-zh.srt');
+      await page.waitForSelector('[data-result] .summary');
+      const manual = {
+        chars: await page.inputValue('#pf-chars'),
+        preset: await page.inputValue('#pf-preset'),
+        suggestions: Number((await page.locator('[data-result] .metric').nth(2).locator('.metric-value').textContent()) ?? '0'),
+      };
+      check(`${tag} hand-picked 42/2 survives a new file`, manual.preset === 'en42' && manual.chars === '42', `${manual.preset}/${manual.chars}`);
+      check(`${tag} hand-picked 42/2 stops the 16 suggestions`, manual.suggestions === 0, String(manual.suggestions));
+
+      // A typed number becomes Custom and is not reset by the next file either.
+      await page.fill('#pf-chars', '10');
+      check(`${tag} typing a number selects Custom`, (await page.inputValue('#pf-preset')) === 'custom', await page.inputValue('#pf-preset'));
+      await page.setInputFiles('[data-input]', FX + 'preflight-en-34.srt');
+      await page.waitForSelector('[data-result] .summary');
+      check(`${tag} typed 10 survives a new file`, (await page.inputValue('#pf-chars')) === '10' && (await page.inputValue('#pf-preset')) === 'custom', `${await page.inputValue('#pf-preset')}/${await page.inputValue('#pf-chars')}`);
+      check(`${tag} typed 10 reports the long English lines`, Number((await page.locator('[data-result] .metric').nth(2).locator('.metric-value').textContent()) ?? '0') > 0);
+
+      // Back on Auto, a new input is read again from its own text.
+      await page.selectOption('#pf-preset', 'auto');
+      await page.selectOption('#pf-cps', 'auto');
+      await page.setInputFiles('[data-input]', FX + 'preflight-zh.srt');
+      await page.waitForSelector('[data-result] .summary');
+      check(`${tag} Auto re-detects the new file`, (await page.inputValue('#pf-chars')) === '16', await page.inputValue('#pf-chars'));
+
+      // 10. ANN:/BOB: labels are kept, and a literal <v Ann> in an SRT is counted, not denied.
+      await page.reload();
+      await page.setInputFiles('[data-input]', FX + 'preflight-names.srt');
+      await page.waitForSelector('[data-result] [data-download-btn]');
+      const names = await download(page, `${width}-${lang ? 'zh' : 'en'}-names`);
+      const nameCues = parseSrt(names.text);
+      check(`${tag} ANN:/BOB: cues stay apart`, nameCues.length === 2 && nameCues[0].text.trim() === 'ANN: Where are we going?' && nameCues[1].text.trim() === 'BOB: To the station.', JSON.stringify(nameCues.map((c) => c.text)));
+      check(`${tag} ANN:/BOB: names kept`, names.text.includes('ANN:') && names.text.includes('BOB:'));
+
+      await page.reload();
+      await page.locator('[data-paste] summary').click();
+      await page.fill('#pf-paste', '1\n00:00:01,000 --> 00:00:02,000\nUse <v Ann> for speakers\n');
+      await page.locator('[data-paste-use]').click();
+      await page.waitForSelector('[data-result] [data-download-btn]');
+      const vttNote = page.locator('[data-vtt-tag-note]');
+      check(`${tag} literal <v Ann> in an SRT is announced`, await vttNote.isVisible(), 'no [data-vtt-tag-note]');
+      const vttNoteText = (await vttNote.textContent()) ?? '';
+      check(`${tag} the notice names the removal`, /removed|删/.test(vttNoteText) && /<v Ann>/.test(vttNoteText), vttNoteText.slice(0, 120));
+      check(`${tag} the notice does not promise every word`, !/no words|nothing was deleted|没有删字/.test(vttNoteText), vttNoteText.slice(0, 160));
+      const tagged = await download(page, `${width}-${lang ? 'zh' : 'en'}-vtt-tag`);
+      check(`${tag} SRT output drops the WebVTT tag`, !tagged.text.includes('<v Ann>') && tagged.text.includes('Use for speakers'), tagged.text.slice(0, 80));
 
       check(`${tag} no console errors`, errors.length === 0, errors.join(' | '));
     } catch (e) {

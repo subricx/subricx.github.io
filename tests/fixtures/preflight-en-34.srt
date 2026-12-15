@@ -1,0 +1,79 @@
+1
+00:00:00,000 --> 00:00:02,800
+word word word word word word word
+
+2
+00:00:03,000 --> 00:00:05,800
+word word word word word word word word
+
+3
+00:00:06,000 --> 00:00:08,800
+word word word word word word word
+
+4
+00:00:09,000 --> 00:00:11,800
+word word word word word word word word
+
+5
+00:00:12,000 --> 00:00:14,800
+word word word word word word word
+
+6
+00:00:15,000 --> 00:00:17,800
+word word word word word word word word
+
+7
+00:00:18,000 --> 00:00:20,800
+word word word word word word word
+
+8
+00:00:21,000 --> 00:00:23,800
+word word word word word word word word
+
+9
+00:00:24,000 --> 00:00:26,800
+word word word word word word word
+
+10
+00:00:27,000 --> 00:00:29,800
+word word word word word word word word
+
+11
+00:00:30,000 --> 00:00:32,800
+word word word word word word word
+
+12
+00:00:33,000 --> 00:00:35,800
+word word word word word word word word
+
+13
+00:00:36,000 --> 00:00:38,800
+word word word word word word word
+
+14
+00:00:39,000 --> 00:00:41,800
+word word word word word word word word
+
+15
+00:00:42,000 --> 00:00:44,800
+word word word word word word word
+
+16
+00:00:45,000 --> 00:00:47,800
+word word word word word word word word
+
+17
+00:00:48,000 --> 00:00:50,800
+word word word word word word word
+
+18
+00:00:51,000 --> 00:00:53,800
+word word word word word word word word
+
+19
+00:00:54,000 --> 00:00:56,800
+word word word word word word word
+
+20
+00:00:57,000 --> 00:00:59,800
+word word word word word word word word
