@@ -14,6 +14,7 @@
     "test:layout": "node tests/e2e/layout-check.mjs",
     "test:seo": "node tests/e2e/seo-check.mjs",
     "test:a11y": "node tests/e2e/a11y-check.mjs",
+    "test:longname": "node tests/e2e/longname-check.mjs",
     "test:noga": "node tests/e2e/noga-check.mjs",
     "images": "node --experimental-strip-types scripts/generate-images.mjs",
     "indexnow": "node scripts/indexnow.mjs"

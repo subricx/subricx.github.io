@@ -23,6 +23,7 @@ No sign-up, no upload, no backend. Live site (once DNS is pointed): https://subr
 | `npm run preview` | Serve `dist/` |
 | `npm run test:e2e` | Playwright smoke test on every tool page, EN + ZH, 390×844 and 1440×900 (needs `npx playwright install chromium` and a build). Screenshots go to `./screens` or `$SCREENS` |
 | `node tests/e2e/layout-check.mjs` | Overflow/clipping check on every page at 360–1920 px |
+| `npm run test:longname` | Long output file names on phones: every tool that shows the name, EN + ZH, at 320/360/390/540 (plus 1440/1920 for regressions) — page must not widen, primary and sticky download buttons stay on screen and tappable, full name kept as the accessible name. Give it another path (`node tests/e2e/longname-check.mjs /path/to/dist`) to run it against a different build |
 | `npm run test:seo` | Static SEO checks on `dist/`: one H1 and no skipped heading levels, meta/OG/Twitter tags, icons, JSON-LD parses and FAQ answers are visible, internal links, sitemap coverage + alternates, robots, 404 noindex, IndexNow key |
 | `npm run images` | Regenerate the social share images (`public/og/{en,zh}/*.png`) and icons. Needs Roboto + Noto Sans CJK SC installed; output is committed, so the build and CI never run it |
 | `npm run indexnow` | Print the IndexNow payload from `dist/sitemap.xml` (`-- --send` posts it) |
