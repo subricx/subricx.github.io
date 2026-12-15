@@ -1,0 +1,23 @@
+1
+00:00:00,500 --> 00:00:02,000
+<font color="#ff0000">This</font>   line  is long enough to go over forty two characters easily.
+
+2
+00:00:02,100 --> 00:00:02,900
+and this fragment
+
+3
+00:00:02,950 --> 00:00:04,000
+continues right after it.
+
+4
+00:00:05,000 --> 00:00:05,000
+Zero length cue
+
+5
+00:00:06,000 --> 00:00:07,000
+我们今天👨‍👩‍👧‍👦去看电影吧，然后一起吃饭。
+
+6
+00:00:07,500 --> 00:00:09,500
+a<b and c>d proves <br>a line break<br>is not lost.

@@ -311,6 +311,100 @@ const tests = {
       if (!words.includes('Tom & Jerry say a < b and c > d.')) throw new Error(`SRT text ${words}`);
     });
   },
+  'subtitle-preflight': async (page) => {
+    // One file with a tag, extra spaces, fragments, a zero-duration cue, CJK + an emoji, and <br>/comparison text.
+    await page.setInputFiles('[data-input]', FX + 'preflight.srt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await page.waitForSelector('[data-result] .metric');
+    const metrics = await page.locator('[data-result] .metric-value').count();
+    if (metrics !== 4) throw new Error(`${metrics} metrics`);
+    const summary = (await page.locator('[data-result] .summary-title').textContent()) ?? '';
+    if (!/suggestion|建议/i.test(summary)) throw new Error(`headline ${summary}`);
+    const issues = await page.locator('[data-result] .issues .issue').count();
+    if (issues < 1) throw new Error('no issues listed');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'preflight.preflight.srt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8');
+      if (/<font|<br\s*\/?>/i.test(out)) throw new Error('markup left in output');
+      if (/ {2,}/.test(out)) throw new Error('extra spaces left');
+      if (!out.includes('a<b and c>d')) throw new Error('comparison text lost');
+      if (!out.includes('a line break') || !out.includes('is not lost')) throw new Error('<br> text lost');
+      if (!out.includes('我们今天') || !out.includes('👨‍👩‍👧‍👦')) throw new Error('CJK or emoji lost');
+      if (!out.includes('and this fragment') || !out.includes('continues right after it')) throw new Error('fragment lost');
+      const blocks = out.trim().split(/\n{2,}/);
+      const time = (v) => {
+        const m = /^(\d{2}):(\d{2}):(\d{2}),(\d{3})$/.exec(v);
+        if (!m) throw new Error(`bad time ${v}`);
+        return ((+m[1] * 60 + +m[2]) * 60 + +m[3]) * 1000 + +m[4];
+      };
+      let prevEnd = -1;
+      for (const b of blocks) {
+        const lines = b.split('\n');
+        const m = /^(\S+) --> (\S+)$/.exec(lines[1] ?? '');
+        if (!m) throw new Error(`bad cue ${b.slice(0, 40)}`);
+        const start = time(m[1]);
+        const end = time(m[2]);
+        if (end <= start) throw new Error(`non-positive cue ${m[1]} --> ${m[2]}`);
+        if (start < prevEnd) throw new Error(`overlap left at ${m[1]}`);
+        prevEnd = end;
+      }
+      if (blocks.some((b) => b.includes('00:00:05,000 --> 00:00:05,000'))) throw new Error('zero duration not repaired');
+    });
+    // With timing repair off, the zero-duration cue is an error on screen, not a quiet success.
+    await page.uncheck('#pf-repair', { force: true });
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] .summary-error');
+    const errorText = (await page.locator('[data-result] .issues').allTextContents()).join(' ');
+    if (!/5000|5,000|显示时长|Display time/.test(errorText)) throw new Error(`zero duration not reported: ${errorText.slice(0, 80)}`);
+    if (!(await page.locator('[data-result] [data-download-btn]').count())) throw new Error('no download after repair off');
+
+    // Pasted WebVTT: bare &, <, > and --> are escaped so the download stays a valid VTT.
+    await page.reload();
+    await page.locator('[data-paste] summary').click();
+    await page.fill('#pf-paste', 'WEBVTT\n\n00:00:00.000 --> 00:00:04.000\nTom & Jerry say a < b and c > d, then use --> carefully.\n');
+    await page.locator('[data-paste-use]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'pasted.preflight.vtt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8');
+      if (!out.startsWith('WEBVTT\n')) throw new Error('no WEBVTT header');
+      if (!out.includes('Tom &amp; Jerry')) throw new Error('bare & not escaped');
+      if (!out.includes('a &lt; b') || !out.includes('c &gt; d')) throw new Error('comparison text not escaped');
+      if (!out.includes('--&gt;')) throw new Error('--> not escaped');
+      if (out.includes('&amp;amp;')) throw new Error('escaped twice');
+      if ((out.match(/-->/g) || []).length !== 1) throw new Error('cue broken by text -->');
+    });
+
+    // UTF-16 without a BOM is read, not reported as an empty file.
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'utf16le-nobom.srt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'utf16le-nobom.preflight.srt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8');
+      if (!out.includes('UTF-16 无 BOM')) throw new Error(`text ${out.slice(0, 80)}`);
+      if (buf[0] === 0xff || buf[0] === 0xfe) throw new Error('UTF-16 BOM in output');
+    });
+
+    // Optional Shorts/CJK split: short captions, every word kept, times marked as an estimate.
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'shorts.srt');
+    await page.check('#pf-reflow', { force: true });
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    const estimate = (await page.locator('[data-result] [role="tablist"]').textContent()) ?? '';
+    if (!(await page.locator('[data-result]').textContent()).match(/估算|estimated/i)) throw new Error('no estimate label');
+    if (!estimate.includes('Captions') && !estimate.includes('短字幕')) throw new Error('no captions tab');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'shorts.preflight.srt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8').trim();
+      const blocks = out.split(/\n{2,}/);
+      const words = blocks.map((b) => b.split('\n').slice(2).join(' ')).join(' ');
+      for (const w of ['quick', 'brown', 'fox', 'lazy', 'dog', '电影', '吃饭']) if (!words.includes(w)) throw new Error(`lost ${w}`);
+      if (blocks.length < 5) throw new Error(`only ${blocks.length} captions`);
+      if (/<[a-z/]|\{\\/i.test(words)) throw new Error('markup left');
+    });
+  },
   'youtube-chapters': async (page) => {
     await page.fill('#ch-input', '00:00 Intro\n00:10 Part one\n00:20 Part two');
     await page.locator('[data-chapters] [data-run]').click();

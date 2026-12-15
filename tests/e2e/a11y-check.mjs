@@ -30,7 +30,7 @@ const check = (label, ok, detail = '') => {
 const PAGES = [
   '/', '/tools/', '/privacy/', '/about/',
   '/srt-to-vtt/', '/vtt-to-srt/', '/srt-to-sbv/', '/sbv-to-srt/', '/sbv-to-vtt/', '/srt-to-ass/', '/ass-to-srt/', '/ass-to-vtt/',
-  '/subtitle-timing-fixer/', '/subtitle-cleaner/', '/subtitle-line-checker/', '/batch-subtitle-processor/',
+  '/subtitle-timing-fixer/', '/subtitle-cleaner/', '/subtitle-line-checker/', '/subtitle-preflight/', '/batch-subtitle-processor/',
   '/shorts-caption-reflow/', '/youtube-chapters/',
 ];
 
@@ -213,6 +213,19 @@ try {
       await page.waitForSelector('[data-result] [data-copy-report]');
       await page.waitForTimeout(500);
       await axeScan(page, `${tag} /subtitle-line-checker/ result`);
+
+      // Preflight result: issues with reveal buttons, a before/after list, download and tabs.
+      await page.goto(`${BASE}${lang}/subtitle-preflight/`);
+      await page.setInputFiles('[data-input]', FX + 'preflight.srt');
+      await page.waitForSelector('[data-result] [data-download-btn]');
+      await page.waitForTimeout(500);
+      await axeScan(page, `${tag} /subtitle-preflight/ result`);
+      const preflightWalk = await tabWalk(page, '[data-result] .issue .btn');
+      check(`${tag} preflight issue action reached with Tab`, preflightWalk.found, `${preflightWalk.stops.length} stops`);
+      const preflightBoxes = await page.evaluate((fn) => [...document.querySelectorAll('[data-result] .code, [data-result] .scroll-y')].map((el) => ({ cls: el.className.split(' ')[0], overflows: eval(fn)(el), tabindex: el.getAttribute('tabindex'), label: el.getAttribute('aria-label') })), OVERFLOWS);
+      for (const b of preflightBoxes) {
+        check(`${tag} preflight ${b.cls} tab stop only while it overflows`, b.overflows ? b.tabindex === '0' && !!b.label : b.tabindex === null, JSON.stringify(b));
+      }
 
       /* ---------- Part 2: copy and small a11y fixes ---------- */
       // Links in running text are underlined, not only coloured.

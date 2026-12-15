@@ -6,6 +6,7 @@ import { applyTiming, type TimingChanges, type TimingOptions } from './timing';
 import { cleanSubtitles, detectRolling, type CleanCounts, type CleanOptions } from './clean';
 import { convertedName, extOf, suffixedName } from './files';
 import { reflowSubtitles, writeVtt, type ReflowOptions, type ReflowStats } from './reflow';
+import { runPreflight, type PreflightOptions, type PreflightResult } from './preflight';
 
 export type Operation =
   | { kind: 'inspect'; /** Merge YouTube rolling-caption repeats first, as the timing fixer will. */ collapseRolling?: boolean }
@@ -13,6 +14,7 @@ export type Operation =
   | { kind: 'timing'; options: TimingOptions }
   | { kind: 'clean'; options: CleanOptions }
   | { kind: 'reflow'; options: ReflowOptions; /** Output format: Shorts captions are written as SRT or VTT. */ format: 'srt' | 'vtt' }
+  | { kind: 'preflight'; options: PreflightOptions }
   | {
       kind: 'batch';
       format: 'keep' | Format;
@@ -45,6 +47,7 @@ export interface FileResult {
   timing?: { changes: TimingChanges; changed: Array<{ start: boolean; end: boolean }>; sourceIndex: number[] };
   clean?: { counts: CleanCounts; changes: Array<{ index: number; before: string; after: string | null; reason?: string }> };
   reflow?: { stats: ReflowStats; notes: Msg[] };
+  preflight?: PreflightResult;
 }
 
 /** A valid timing line in the file's own format, shown in the "no subtitles found" message. */
@@ -236,6 +239,28 @@ export function processFile(input: FileInput, op: Operation): FileResult {
       res.outName = suffixedName(input.name, 'reflow', op.format);
       res.cueCount = r.doc.cues.length;
       res.reflow = { stats: r.stats, notes: r.notes };
+      break;
+    }
+    case 'preflight': {
+      // One pass for creators: only the two web formats this workflow delivers. A file in another
+      // format is refused with a plain message rather than converted behind the user's back.
+      if (doc.format !== 'srt' && doc.format !== 'vtt') {
+        res.error = { code: 'err.preflightFormat', params: { format: doc.format.toUpperCase() } };
+        return res;
+      }
+      const pf = runPreflight(doc, op.options);
+      // Everything was empty: never hand back a file that looks like a successful preflight of nothing.
+      if (pf.finalCues.length === 0) {
+        res.error = { code: 'pf.noCues' };
+        return res;
+      }
+      res.outDoc = pf.doc;
+      res.outFormat = doc.format;
+      res.output = pf.output;
+      res.outName = suffixedName(input.name, 'preflight', outExt(doc, doc.format));
+      res.cueCount = pf.finalCues.length;
+      res.preflight = pf;
+      res.notes.push(...pf.notes);
       break;
     }
     case 'batch': {

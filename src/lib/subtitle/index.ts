@@ -6,6 +6,7 @@ export * from './serialize';
 export * from './timing';
 export * from './clean';
 export * from './lines';
+export * from './preflight';
 export * from './files';
 export * from './pipeline';
 export * from './sbv';

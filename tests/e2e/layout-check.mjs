@@ -6,7 +6,7 @@ const ROOT = new URL('../../dist', import.meta.url).pathname;
 const SCREENS = process.env.SCREENS || '/tmp/shots';
 const FX = new URL('../fixtures/', import.meta.url).pathname;
 const PORT = 4331;
-const pages = ['/', '/tools/', '/srt-to-vtt/', '/vtt-to-srt/', '/srt-to-sbv/', '/sbv-to-srt/', '/sbv-to-vtt/', '/srt-to-ass/', '/ass-to-srt/', '/ass-to-vtt/', '/subtitle-timing-fixer/', '/subtitle-cleaner/', '/shorts-caption-reflow/', '/subtitle-line-checker/', '/youtube-chapters/', '/batch-subtitle-processor/', '/privacy/', '/about/'];
+const pages = ['/', '/tools/', '/srt-to-vtt/', '/vtt-to-srt/', '/srt-to-sbv/', '/sbv-to-srt/', '/sbv-to-vtt/', '/srt-to-ass/', '/ass-to-srt/', '/ass-to-vtt/', '/subtitle-timing-fixer/', '/subtitle-cleaner/', '/shorts-caption-reflow/', '/subtitle-line-checker/', '/subtitle-preflight/', '/youtube-chapters/', '/batch-subtitle-processor/', '/privacy/', '/about/'];
 const all = [...pages, ...pages.map((p) => `/zh${p}`), '/does-not-exist/'];
 const server = await serve(ROOT, PORT);
 const browser = await chromium.launch();

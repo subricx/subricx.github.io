@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:02,600
+word word word word word word word
+
+2
+00:00:03,000 --> 00:00:05,600
+word word word word word word word word
+
+3
+00:00:06,000 --> 00:00:08,600
+word word word word word word word
+
+4
+00:00:09,000 --> 00:00:11,600
+word word word word word word word word
+
+5
+00:00:12,000 --> 00:00:14,600
+word word word word word word word
+
+6
+00:00:15,000 --> 00:00:17,600
+word word word word word word word word
+
+7
+00:00:18,000 --> 00:00:20,600
+word word word word word word word
+
+8
+00:00:21,000 --> 00:00:22,000
+ラーメンはおいしい
