@@ -122,6 +122,12 @@ for (const width of widths) {
       check(`${tag} zero duration repaired`, !cues.some((c) => c.end === c.start));
       const zero = await page.locator('[data-result] .summary-error').count();
       check(`${tag} defaults report no error`, zero === 0);
+      // The SRT holds `a<b and c>d`: the page must say what a player may do with it, with a way to VTT.
+      const playerNote = page.locator('[data-player-note]');
+      check(`${tag} SRT player note visible`, await playerNote.isVisible(), 'no [data-player-note]');
+      const noteText = (await playerNote.textContent()) ?? '';
+      check(`${tag} player note names the risk`, /player|播放器/i.test(noteText) && /VTT/.test(noteText), noteText.slice(0, 120));
+      check(`${tag} player note links to the VTT converter`, (await playerNote.locator('a').getAttribute('href')) === `${lang}/srt-to-vtt/`);
       // The phone action bar fades in; measure it at rest (same rule as tests/e2e/a11y-check.mjs).
       await page.waitForTimeout(600);
       const serious = await axe(page);
@@ -181,6 +187,33 @@ for (const width of widths) {
       check(`${tag} split kept every word`, ['quick', 'brown', 'fox', 'lazy', 'dog', '电影', '吃饭'].every((w) => capText.includes(w)));
       check(`${tag} split made short captions`, caps.length >= 5, String(caps.length));
       check(`${tag} estimated label shown`, /估算|estimated/i.test(await page.locator('[data-result]').textContent()));
+
+      // 7. Two speakers: SRT dialogue lines and VTT voices are never merged, and the name survives.
+      await page.reload();
+      await page.setInputFiles('[data-input]', FX + 'preflight-speakers.srt');
+      await page.waitForSelector('[data-result] [data-download-btn]');
+      const spk = await download(page, `${width}-${lang ? 'zh' : 'en'}-speakers`);
+      const spkCues = parseSrt(spk.text);
+      check(`${tag} SRT dialogue lines kept apart`, spkCues.length === 2 && spkCues[0].text.trim() === '-Hello?' && spkCues[1].text.trim() === '-In a minute.', JSON.stringify(spkCues.map((c) => c.text)));
+      check(`${tag} no fragment merge claimed for dialogue`, !/Merged 1 short fragment|合并 1 条碎片/.test(await page.locator('[data-result]').textContent()));
+
+      await page.reload();
+      await page.setInputFiles('[data-input]', FX + 'preflight-speakers.vtt');
+      await page.waitForSelector('[data-result] [data-download-btn]');
+      const voices = await download(page, `${width}-${lang ? 'zh' : 'en'}-speakers-vtt`);
+      const vc = parseVtt(voices.text);
+      check(`${tag} VTT speakers kept apart`, vc.length === 2, String(vc.length));
+      check(`${tag} VTT speaker names kept`, vc[0].text.trim().startsWith('<v Ann>') && vc[1].text.trim().startsWith('<v Bob>'), JSON.stringify(vc.map((c) => c.text)));
+
+      // 8. A zero-length cue that shares its start with the next one: left as written, not stretched over it.
+      await page.reload();
+      await page.setInputFiles('[data-input]', FX + 'zero-same-start.srt');
+      await page.waitForSelector('[data-result] [data-download-btn]');
+      const zs = await download(page, `${width}-${lang ? 'zh' : 'en'}-zero-same-start`);
+      const zc = parseSrt(zs.text);
+      check(`${tag} shared-start zero cue left as written`, zc[0].start === 1000 && zc[0].end === 1000, `${zc[0].start}–${zc[0].end}`);
+      check(`${tag} next cue keeps its times`, zc[1].start === 1000 && zc[1].end === 3000, `${zc[1].start}–${zc[1].end}`);
+      check(`${tag} zero-length cue reported as an error`, /显示时长|Display time/.test(await page.locator('[data-result]').textContent()));
 
       check(`${tag} no console errors`, errors.length === 0, errors.join(' | '));
     } catch (e) {

@@ -53,6 +53,23 @@ describe('timing fixes', () => {
     expect(r.changes.invalidFixed).toBe(1);
     expect(r.doc.cues[2].end).toBe(6999);
   });
+  it('leaves an invalid cue as written when the next cue starts at the same time', () => {
+    const d = parseSubtitle('1\n00:00:01,000 --> 00:00:01,000\nA\n\n2\n00:00:01,000 --> 00:00:03,000\nB\n').doc;
+    const r = applyTiming(d, { fixInvalid: true });
+    expect(r.changes.invalidFixed).toBe(0);
+    expect(r.changes.invalidUnfixable).toBe(1);
+    // Two seconds over the next cue (the old behaviour) is not a repair.
+    expect(r.doc.cues[0]).toMatchObject({ start: 1000, end: 1000 });
+    expect(r.changed[0]).toEqual({ start: false, end: false });
+    expect(r.changes.overlapsUnfixable).toBe(0);
+  });
+  it('never ends a repaired cue inside the next one, even 1 ms before it', () => {
+    const d = parseSubtitle('1\n00:00:01,000 --> 00:00:01,000\nA\n\n2\n00:00:01,001 --> 00:00:03,000\nB\n').doc;
+    const r = applyTiming(d, { fixInvalid: true });
+    expect(r.doc.cues[0].end).toBe(1001);
+    expect(r.changes.invalidFixed).toBe(1);
+    expect(r.changes.overlapsUnfixable).toBe(0);
+  });
   it('sorts out-of-order cues when fixing invalid timestamps', () => {
     const d = parseSubtitle('1\n00:00:05,000 --> 00:00:06,000\nB\n\n2\n00:00:01,000 --> 00:00:02,000\nA\n').doc;
     const r = applyTiming(d, { fixInvalid: true });

@@ -79,12 +79,16 @@ const TAG_CANDIDATE = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^<>]*)>/g;
 /** Basic formatting that SRT and VTT players both render; kept by the cleaner. */
 const BASIC_RE = /^<\/?[ibu]>$/i;
 
-/** Remove tags. With keepBasic, plain <i>, <b>, <u> (and closers) stay. Text with bare angle brackets stays. */
-export function stripTags(text: string, keepBasic = false): { text: string; count: number } {
+/**
+ * Remove tags. With keepBasic, plain <i>, <b>, <u> (and closers) stay. With keepVoice, `<v Ann>` and
+ * `</v>` stay too. Text with bare angle brackets stays.
+ */
+export function stripTags(text: string, keepBasic = false, keepVoice = false): { text: string; count: number } {
   let count = 0;
   let out = text.replace(TAG_CANDIDATE, (m, name: string, rest: string) => {
     if (!isSubtitleMarkup(name, rest)) return m;
     if (keepBasic && BASIC_RE.test(m)) return m;
+    if (keepVoice && name.toLowerCase() === 'v') return m;
     count++;
     // <br> is a line break, not nothing: joining the words on either side would invent a new word.
     return name.toLowerCase() === 'br' && !m.startsWith('</') ? '\n' : '';
@@ -133,6 +137,10 @@ export function normalizeSpaces(text: string): { text: string; count: number } {
 
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
 
+/** The speaker names a cue's VTT voice tags carry, so a rolling merge never joins two speakers. */
+const voices = (text: string) =>
+  [...text.matchAll(/<v(?:\.[\w-]+)*\s+([^<>]*)>/gi)].map((m) => m[1].trim().toLowerCase()).join('|');
+
 /** Visible lines of a cue: tags removed, blank lines dropped, spaces collapsed. */
 const visibleLines = (text: string) =>
   stripTags(text).text.split('\n').map((l) => l.replace(/[ \t\u00a0]+/g, ' ').trim()).filter((l) => l !== '');
@@ -176,7 +184,12 @@ export function hasSingleLineRuns(cues: Cue[]): boolean {
   return false;
 }
 
-export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResult {
+/**
+ * Clean a document. `keepVoice` keeps WebVTT voice tags (`<v Ann>`, `</v>`) when tags are removed:
+ * Preflight writes VTT back as VTT, where `<v Ann>` says who is speaking rather than being markup a
+ * player hides. Off by default, so the Cleaner keeps removing them.
+ */
+export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions, keepVoice = false): CleanResult {
   const counts: CleanCounts = { tags: 0, spaces: 0, empty: 0, duplicates: 0, rolling: 0, renumbered: 0 };
   const changes: CueChange[] = [];
   const out: Cue[] = [];
@@ -197,7 +210,8 @@ export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResul
         counts.rolling++;
         changes.push({ index: i, before: c.text, after: null, reason: 'rolling' });
         return;
-      } else if (singleLine && lines.length === 1 && norm(lines[0]) === shown && out.length) {
+      } else if (singleLine && lines.length === 1 && norm(lines[0]) === shown && out.length &&
+                 voices(out[out.length - 1].text) === voices(text)) {
         // The whole cue repeats the line already on screen (one-line rolling captions): keep what is shown
         // and drop the repeat. Guarded by hasSingleLineRuns, so a line said twice on purpose is never merged.
         const prev = out[out.length - 1];
@@ -210,7 +224,8 @@ export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResul
         // even if it happens to read the same (a word said twice is real speech).
         const raw = text.split('\n');
         const first = raw.findIndex((l) => stripTags(l).text.trim() !== '');
-        if (lines.length > 1 && norm(lines[0]) === shown) {
+        if (lines.length > 1 && norm(lines[0]) === shown &&
+            (!out.length || voices(out[out.length - 1].text) === voices(text))) {
           raw.splice(0, first + 1);
           text = raw.join('\n');
           counts.rolling++;
@@ -219,7 +234,7 @@ export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResul
       }
     }
     if (opts.removeTags) {
-      const r = stripTags(text, true);
+      const r = stripTags(text, true, keepVoice);
       text = r.text;
       counts.tags += r.count;
     }
@@ -238,6 +253,7 @@ export function cleanSubtitles(doc: SubtitleDoc, opts: CleanOptions): CleanResul
     // Once the repeated line is dropped the bridge and the next cue read the same: merge them as part of
     // the rolling repeat. Only a bridge of ≤50 ms (BRIDGE_MS) qualifies, so a line really said twice is never merged.
     if (rolling && prev && norm(prev.text) === norm(text) && norm(text) !== '' &&
+        voices(prev.text) === voices(text) &&
         (prev.end - prev.start <= BRIDGE_MS || c.end - c.start <= BRIDGE_MS)) {
       counts.rolling++;
       if (c.end > prev.end) prev.end = c.end;

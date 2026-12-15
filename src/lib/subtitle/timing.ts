@@ -49,6 +49,11 @@ export interface TimingChanges {
   /** Cues whose start moved before 0:00 and was clamped to 0:00, so they got shorter. */
   clampedToZero: number;
   invalidFixed: number;
+  /**
+   * Cues that end before they start and were left as written: the next cue starts at the same time, so a
+   * usable end would have to overlap it. Reported instead of inventing an overlap.
+   */
+  invalidUnfixable: number;
   reordered: boolean;
   overlapsFixed: number;
   overlapsUnfixable: number;
@@ -90,6 +95,7 @@ export function applyTiming(doc: SubtitleDoc, opts: TimingOptions): TimingResult
     removedBeforeZero: 0,
     clampedToZero: 0,
     invalidFixed: 0,
+    invalidUnfixable: 0,
     reordered: false,
     overlapsFixed: 0,
     overlapsUnfixable: 0,
@@ -122,10 +128,19 @@ export function applyTiming(doc: SubtitleDoc, opts: TimingOptions): TimingResult
     cues.forEach((c, i) => {
       if (c.end > c.start) return;
       const next = cues[i + 1];
-      let end = c.start + 2000;
-      if (next && next.start > c.start) end = Math.min(end, next.start - gap);
-      if (end <= c.start) end = c.start + Math.max(1, opts.duration?.minMs ?? 1);
-      c.end = end;
+      // The next cue owns the screen from its start on, so the new end has to fall before it. When both
+      // cues start at the same time there is no such moment: leaving the cue as written is the safe
+      // outcome, because stretching it to 2 s (the old behaviour) put two cues on screen at once.
+      if (next) {
+        if (next.start <= c.start) {
+          changes.invalidUnfixable++;
+          return;
+        }
+        // Prefer the usual 1 ms gap, but never reach past the next cue's start.
+        c.end = Math.min(c.start + 2000, Math.max(next.start - gap, c.start + 1));
+      } else {
+        c.end = c.start + 2000;
+      }
       changes.invalidFixed++;
     });
   }

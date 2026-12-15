@@ -4,9 +4,14 @@ import { processFile } from '../../src/lib/subtitle/pipeline';
 import { stripTags } from '../../src/lib/subtitle/clean';
 import {
   CPS_PRESETS,
+  DEFAULT_LINE_PRESET,
   DEFAULT_PREFLIGHT,
+  LINE_PRESETS,
   cpsChars,
+  hasDialogueDash,
   runPreflight,
+  srtPlayerRisk,
+  voicesOf,
   type PreflightOptions,
 } from '../../src/lib/subtitle/preflight';
 import type { Cue, SubtitleDoc } from '../../src/lib/subtitle/types';
@@ -152,6 +157,146 @@ describe('preflight: fragment merge', () => {
   it('never merges across markup, so tags are not nested or broken', () => {
     const pf = runPreflight(doc([cue(0, 1000, '<i>Hello</i>'), cue(1100, 2000, 'world')]), opts({ merge: true, mergeGapMs: 300 }));
     expect(pf.counts.fragmentsMerged).toBe(0);
+  });
+});
+
+describe('preflight: line width presets', () => {
+  it('offers a preset per language, from the same Netflix guides as the CPS presets', () => {
+    expect(LINE_PRESETS.map((p) => [p.id, p.limits.maxChars, p.limits.maxLines])).toEqual([
+      ['en42', 42, 2],
+      ['zh16', 16, 2],
+      ['ko16', 16, 2],
+      ['ja13', 13, 2],
+    ]);
+    for (const p of LINE_PRESETS) expect(p.source, p.id).toMatch(/^https:\/\/studiopartner\.netflix\.net\/studio\//);
+    // The Chinese page starts on the Chinese guide, the English page on the English one.
+    expect(DEFAULT_LINE_PRESET).toEqual({ en: 'en42', zh: 'zh16' });
+  });
+
+  it('checks Chinese lines against 16 characters instead of the English 42', () => {
+    const zh = LINE_PRESETS.find((p) => p.id === 'zh16')!.limits;
+    const ok = runPreflight(doc([cue(0, 2000, '我们今天去看电影然后一起吃饭再回家吧')]), opts({ limits: zh }));
+    expect(ok.issues.some((i) => i.code === 'pf.lineChars')).toBe(true);
+    // Two 13-character fragments merge into two lines that each fit, not one 26-character line.
+    const merged = runPreflight(
+      doc([cue(0, 1000, '我们今天去看电影吧'), cue(1100, 2000, '然后一起吃饭好吗')]),
+      opts({ merge: true, mergeGapMs: 300, limits: zh }),
+    );
+    expect(merged.counts.fragmentsMerged).toBe(1);
+    expect(merged.checkedCues[0].text).toBe('我们今天去看电影吧\n然后一起吃饭好吗');
+    expect(merged.issues.some((i) => i.code === 'pf.lineChars')).toBe(false);
+    // The English 42-character limit would have put both on one line.
+    const wide = runPreflight(
+      doc([cue(0, 1000, '我们今天去看电影吧'), cue(1100, 2000, '然后一起吃饭好吗')]),
+      opts({ merge: true, mergeGapMs: 300, limits: { maxChars: 42, maxLines: 2 } }),
+    );
+    expect(wide.checkedCues[0].text).toBe('我们今天去看电影吧然后一起吃饭好吗');
+  });
+});
+
+describe('preflight: speakers are never merged away', () => {
+  const speakersSrt = '1\n00:00:01,000 --> 00:00:02,000\n-Hello?\n\n2\n00:00:02,100 --> 00:00:03,000\n-In a minute.\n';
+  const speakersVtt = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v Ann>Where are we going?\n\n00:00:02.100 --> 00:00:03.000\n<v Bob>To the station.\n';
+  const run = (name: string, text: string) =>
+    processFile({ name, bytes: new TextEncoder().encode(text) }, { kind: 'preflight', options: DEFAULT_PREFLIGHT }).preflight!;
+
+  it('reads the speaker markers', () => {
+    expect(hasDialogueDash('-Hello?')).toBe(true);
+    expect(hasDialogueDash('–Hello?')).toBe(true);
+    expect(hasDialogueDash('Hello?')).toBe(false);
+    expect(voicesOf('<v Ann>Hi')).toEqual(['ann']);
+    expect(voicesOf('<v.loud Bob>Hi</v>')).toEqual(['bob']);
+  });
+
+  it('keeps two SRT dialogue lines apart', () => {
+    const pf = run('dialogue.srt', speakersSrt);
+    expect(pf.counts.fragmentsMerged).toBe(0);
+    expect(pf.checkedCues.map((c) => c.text)).toEqual(['-Hello?', '-In a minute.']);
+    expect(pf.output).toContain('-Hello?');
+    expect(pf.output).toContain('-In a minute.');
+  });
+
+  it('still merges the same two lines when neither marks a speaker', () => {
+    const pf = run('plain.srt', '1\n00:00:01,000 --> 00:00:02,000\nHello?\n\n2\n00:00:02,100 --> 00:00:03,000\nIn a minute.\n');
+    expect(pf.counts.fragmentsMerged).toBe(1);
+    expect(pf.checkedCues.map((c) => c.text)).toEqual(['Hello? In a minute.']);
+  });
+
+  it('keeps two VTT speakers apart and keeps both names', () => {
+    const pf = run('speakers.vtt', speakersVtt);
+    expect(pf.counts.fragmentsMerged).toBe(0);
+    expect(pf.checkedCues).toHaveLength(2);
+    expect(pf.output).toContain('<v Ann>Where are we going?');
+    expect(pf.output).toContain('<v Bob>To the station.');
+    const parsed = expectParseable(pf.output, 'vtt');
+    expect(parsed.cues.map((c) => c.text)).toEqual(['<v Ann>Where are we going?', '<v Bob>To the station.']);
+  });
+
+  it('leaves two cues of the same speaker alone too, and keeps the name on both', () => {
+    const pf = run('same.vtt', 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n<v Ann>Where are we\n\n00:00:02.100 --> 00:00:03.000\n<v Ann>going?\n');
+    expect(pf.counts.fragmentsMerged).toBe(0);
+    expect(pf.output.match(/<v Ann>/g)).toHaveLength(2);
+    expect(pf.output).toContain('<v Ann>Where are we');
+    expect(pf.output).toContain('<v Ann>going?');
+  });
+});
+
+describe('preflight: what a player may do to written SRT', () => {
+  const run = (name: string, text: string) =>
+    processFile({ name, bytes: new TextEncoder().encode(text) }, { kind: 'preflight', options: DEFAULT_PREFLIGHT }).preflight!;
+
+  it('detects only what a player may read as markup', () => {
+    expect(srtPlayerRisk('a<b and c>d')).toBe(true);
+    expect(srtPlayerRisk('an arrow --> here')).toBe(true);
+    expect(srtPlayerRisk('<i>italic</i> and <font color="red">red</font>')).toBe(false);
+    expect(srtPlayerRisk('1 < 2 and 3 > 2')).toBe(false);
+  });
+
+  it('flags the cue, keeps its text and never claims the SRT shows it as text', () => {
+    const pf = run('risk.srt', '1\n00:00:01,000 --> 00:00:03,000\na<b and c>d proves it\n\n2\n00:00:04,000 --> 00:00:05,000\nplain line\n');
+    expect(pf.playerRisks).toEqual([0]);
+    const issue = pf.issues.find((i) => i.code === 'pf.srtTagRisk');
+    expect(issue?.cue).toBe(0);
+    expect(issue?.severity).toBe('suggestion');
+    // The words are in the file, untouched: the warning is about the player, not about our output.
+    expect(pf.output).toContain('a<b and c>d proves it');
+    expect(pf.stats.errors).toBe(0);
+  });
+
+  it('has nothing to warn about for a VTT file, which escapes instead', () => {
+    const pf = run('risk.vtt', 'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\na<b and c>d proves it\n');
+    expect(pf.playerRisks).toEqual([]);
+    expect(pf.output).toContain('a&lt;b and c&gt;d');
+  });
+});
+
+describe('preflight: a zero-length cue that shares its start', () => {
+  const srt = '1\n00:00:01,000 --> 00:00:01,000\nZero A\n\n2\n00:00:01,000 --> 00:00:03,000\nB\n';
+
+  it('is left as written instead of being stretched over its neighbour', () => {
+    const pf = processFile({ name: 'zero.srt', bytes: new TextEncoder().encode(srt) }, { kind: 'preflight', options: DEFAULT_PREFLIGHT }).preflight!;
+    expect(pf.counts.invalidFixed).toBe(0);
+    expect(pf.counts.invalidUnfixable).toBe(1);
+    expect(pf.finalCues[0]).toMatchObject({ start: 1000, end: 1000 });
+    expect(pf.finalCues[1]).toMatchObject({ start: 1000, end: 3000 });
+    // No invented overlap, and no claim that the cue was repaired.
+    expect(pf.issues.some((i) => i.code === 'pf.overlap')).toBe(false);
+    expect(pf.issues.some((i) => i.code === 'pf.zeroDuration' && i.severity === 'error')).toBe(true);
+    expect(pf.issues.some((i) => i.code === 'pf.zeroSameStart' && i.severity === 'suggestion')).toBe(true);
+    expect(pf.stats.changes).toBe(0);
+    // The zero-length cue is not folded into its neighbour either: both lines stay.
+    expect(pf.counts.fragmentsMerged).toBe(0);
+    expect(words(pf.doc)).toContain('Zero A');
+    expect(words(pf.doc)).toContain('B');
+    const out = expectParseable(pf.output);
+    expect(out.cues[0].end).toBe(out.cues[0].start);
+  });
+
+  it('is repaired when the next cue starts later', () => {
+    const pf = processFile({ name: 'zero2.srt', bytes: new TextEncoder().encode(srt.replace('00:00:01,000 --> 00:00:03,000\nB', '00:00:05,000 --> 00:00:07,000\nB')) }, { kind: 'preflight', options: DEFAULT_PREFLIGHT }).preflight!;
+    expect(pf.counts.invalidFixed).toBe(1);
+    expect(pf.counts.invalidUnfixable).toBe(0);
+    expect(pf.finalCues[0].end).toBe(3000);
   });
 });
 

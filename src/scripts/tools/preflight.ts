@@ -1,11 +1,11 @@
 /** Subtitle Preflight: one file (or pasted text) → clean, retime, merge, check → download. */
 import type { FileResult } from '../../lib/subtitle/pipeline';
-import { DEFAULT_PREFLIGHT, type PreflightIssue, type PreflightOptions, type PreflightResult } from '../../lib/subtitle/preflight';
+import { LINE_PRESETS, type PreflightIssue, type PreflightOptions, type PreflightResult } from '../../lib/subtitle/preflight';
 import type { SubtitleDoc } from '../../lib/subtitle/types';
 import { formatTimeFor } from '../../lib/subtitle/time';
 import { Workspace } from '../workspace';
 import { runFiles } from '../runner';
-import { announce, button, copyText, downloadFile, h, icon, nextFrame, num, scrollable, setLoading, t, toast } from '../ui';
+import { announce, button, copyText, downloadFile, h, icon, nextFrame, num, scrollable, setLoading, t, toast, PATHS } from '../ui';
 import { actionsBar, errorPanel, messages, optionsChangedBanner, skeleton, summary, warningsOf } from '../results';
 import { codeView, tabs, timingTable, toggle } from '../preview';
 import { pasteToFile } from '../paste';
@@ -33,6 +33,10 @@ const pasteArea = optionsEl.querySelector<HTMLTextAreaElement>('#pf-paste');
 const pasteErr = optionsEl.querySelector<HTMLElement>('[data-paste-err]');
 
 const CPS: Record<string, number> = { off: 0, en20: 20, en17: 17, zh9: 9, ko12: 12, ja4: 4 };
+/** Line-length presets the page offers, by id (the source of each is in preflight.ts). */
+const LINE: Record<string, { maxChars: number; maxLines: number }> = Object.fromEntries(
+  LINE_PRESETS.map((p) => [p.id, p.limits]),
+);
 let lastKey = '';
 let lastOptions: PreflightOptions | null = null;
 let runId = 0;
@@ -81,7 +85,6 @@ function readOptions(): { options: PreflightOptions; key: string } | null {
   };
   const maxChars = int(charsEl, 1, 200);
   const maxLines = int(linesEl, 1, 200);
-  presetSel.value = maxChars === DEFAULT_PREFLIGHT.limits.maxChars && maxLines === DEFAULT_PREFLIGHT.limits.maxLines ? 'common' : 'custom';
 
   const cpsId = cpsSel.value;
   const cps = cpsId === 'custom' ? int(cpsCustomEl, 1, 60) : CPS[cpsId] ?? 0;
@@ -133,10 +136,28 @@ function sync() {
   if (slot && !ws.result.hidden) slot.replaceChildren(lastKey && read.key !== lastKey ? optionsChangedBanner(() => run()) : '');
 }
 
+/**
+ * Show the preset whose numbers the fields hold, or Custom. Called when a number is edited, never when the
+ * preset itself changes: the browser fires `input` before `change` on a <select>, so reading the numbers
+ * here would reset the selection the user just made back to the old preset.
+ */
+function syncPreset() {
+  const maxChars = Number(charsEl.value);
+  const maxLines = Number(linesEl.value);
+  const chosen = LINE[presetSel.value];
+  if (chosen && chosen.maxChars === maxChars && chosen.maxLines === maxLines) return;
+  presetSel.value = LINE_PRESETS.find((p) => p.limits.maxChars === maxChars && p.limits.maxLines === maxLines)?.id ?? 'custom';
+}
+charsEl.addEventListener('input', syncPreset);
+charsEl.addEventListener('change', syncPreset);
+linesEl.addEventListener('input', syncPreset);
+linesEl.addEventListener('change', syncPreset);
+
 presetSel.addEventListener('change', () => {
-  if (presetSel.value === 'common') {
-    charsEl.value = String(DEFAULT_PREFLIGHT.limits.maxChars);
-    linesEl.value = String(DEFAULT_PREFLIGHT.limits.maxLines);
+  const p = LINE[presetSel.value];
+  if (p) {
+    charsEl.value = String(p.maxChars);
+    linesEl.value = String(p.maxLines);
     setFieldError(charsEl, null);
     setFieldError(linesEl, null);
   }
@@ -266,6 +287,17 @@ function render(r: FileResult) {
   const errorList = issueSection(t('pf.errorsTitle'), errors, 'error', checked, view.reveal);
   const suggestionList = issueSection(t('pf.suggestionsTitle'), suggestions, 'suggestion', checked, view.reveal);
 
+  // SRT cannot escape `<` or `-->`: the text is in the file exactly as written, and some players still
+  // read those characters as a tag or a timing line. Say so on the page, with a way to get VTT output.
+  const playerNote = pf.playerRisks.length
+    ? h('div', { class: 'panel panel-warning', role: 'note', 'data-player-note': '' },
+      h('span', { class: 'status-ic st-warning' }, icon('warning', 20)),
+      h('div', { class: 'panel-body' },
+        h('strong', {}, t('pf.warn.srtTagTitle', { count: pf.playerRisks.length })),
+        h('p', {}, t('pf.warn.srtTagBody')),
+        h('p', {}, h('a', { href: PATHS['srt-to-vtt'] ?? '/srt-to-vtt/' }, t('pf.warn.srtTagLink')))))
+    : null;
+
   const tabDefs = [
     { id: 'diff', label: t('pf.pv.beforeAfter'), render: () => view.el },
     { id: 'output', label: t('pv.output'), render: () => codeView(r.output!) },
@@ -278,6 +310,7 @@ function render(r: FileResult) {
     sum,
     actionsBar(download, [copy, again]),
     messages(warningsOf(r)) ?? '',
+    playerNote ?? '',
     pf.reflow ? messages([{ status: 'info', text: t('pf.splitNote') }]) ?? '' : '',
     errorList ?? '',
     suggestionList ?? '',

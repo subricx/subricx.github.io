@@ -59,6 +59,38 @@ export const DEFAULT_PREFLIGHT: PreflightOptions = {
 };
 
 /**
+ * Line-length presets, from the same source as the CPS presets: the ceiling Netflix publishes for its
+ * own deliveries in that language (Netflix, not YouTube, and not a rule for every platform).
+ * Sources checked 2026-12-15:
+ *   English (US)          42 characters per line, https://studiopartner.netflix.net/studio/us-english-timed-text-style-guide
+ *   Chinese (Simplified)  16 characters per line, https://studiopartner.netflix.net/studio/chinese-simplified-timed-text-style-guide
+ *   Korean                16 characters per line, https://studiopartner.netflix.net/studio/korean-timed-text-style-guide
+ *   Japanese              13 full-width characters per line (horizontal), https://studiopartner.netflix.net/studio/japanese-timed-text-style-guide
+ * All four guides allow a maximum of two lines. Netflix counts half-width characters in Korean and
+ * Japanese text as 0.5; this tool counts every character as 1, so mixed Latin/CJK lines read as longer
+ * here than in Netflix's own count.
+ */
+export interface LinePreset {
+  id: 'en42' | 'zh16' | 'ko16' | 'ja13';
+  limits: LineLimits;
+  source: string;
+}
+
+export const LINE_PRESETS: LinePreset[] = [
+  { id: 'en42', limits: { maxChars: 42, maxLines: 2 }, source: 'https://studiopartner.netflix.net/studio/us-english-timed-text-style-guide' },
+  { id: 'zh16', limits: { maxChars: 16, maxLines: 2 }, source: 'https://studiopartner.netflix.net/studio/chinese-simplified-timed-text-style-guide' },
+  { id: 'ko16', limits: { maxChars: 16, maxLines: 2 }, source: 'https://studiopartner.netflix.net/studio/korean-timed-text-style-guide' },
+  { id: 'ja13', limits: { maxChars: 13, maxLines: 2 }, source: 'https://studiopartner.netflix.net/studio/japanese-timed-text-style-guide' },
+];
+
+/**
+ * The starting line preset for each interface language: the guide for the language the page is written
+ * in. A Chinese page must not quietly check Chinese subtitles against the English 42, and an English
+ * page keeps the 42 it names. Either is one selection away from any other language.
+ */
+export const DEFAULT_LINE_PRESET: Record<'en' | 'zh', LinePreset['id']> = { en: 'en42', zh: 'zh16' };
+
+/**
  * Reading-speed presets. Every number is the ceiling Netflix publishes for its own timed-text
  * deliveries in that language, not a rule for YouTube (YouTube publishes no CPS standard).
  * Sources checked 2026-12-15:
@@ -100,6 +132,8 @@ export interface PreflightCounts {
   emptyRemoved: number;
   rollingMerged: number;
   invalidFixed: number;
+  /** Cues that end before they start and had no room for a duration (the next cue starts at the same time). */
+  invalidUnfixable: number;
   overlapsFixed: number;
   overlapsUnfixable: number;
   reordered: boolean;
@@ -139,6 +173,8 @@ export interface PreflightResult {
   /** Source cues removed by the safe clean, with the reason. */
   removed: { src: number; reason: 'empty' | 'rolling' }[];
   issues: PreflightIssue[];
+  /** 0-based indices into `checkedCues` whose text a player may read as markup in the written SRT. */
+  playerRisks: number[];
   counts: PreflightCounts;
   statsByCue: PreflightCueStat[];
   reflow?: { stats: ReflowStats; notes: Msg[] };
@@ -177,6 +213,34 @@ const hasMarkup = (text: string) => /<[^<>]*>|\{\\[^}]*\}/.test(text);
 const CJK_EDGE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]$/u;
 const CJK_START = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
+/** A first line that opens with a dialogue hyphen or dash is one speaker's line: `-Hello?` */
+const DIALOGUE_DASH = /^\s*[-–—]\s?\S/;
+/** WebVTT voice tags and the speaker name each one carries. */
+const VOICE_TAG = /<v(?:\.[\w-]+)*\s+([^<>]*)>/gi;
+
+const firstLine = (text: string) => text.split('\n').find((l) => l.trim() !== '') ?? '';
+
+/** Whether a cue opens with a dialogue hyphen, the SRT/Netflix way of marking who speaks. */
+export function hasDialogueDash(text: string): boolean {
+  return DIALOGUE_DASH.test(firstLine(text));
+}
+
+/** The speaker names a cue's `<v Ann>` tags carry, lower-cased. */
+export function voicesOf(text: string): string[] {
+  return [...text.matchAll(VOICE_TAG)].map((m) => m[1].trim().toLowerCase());
+}
+
+/**
+ * SRT has no escape mechanism. A player reads `<` + a name as a tag and `-->` as the start of a timing
+ * line, so such a run in the text can make a player show less than the file holds. The basic tags SRT
+ * players render (<i>, <b>, <u>, <font …>) are not a risk.
+ */
+const SRT_RENDERED_TAG = /<\/?(?:i|b|u)>|<\/?font(?:\s[^<>]*)?>/gi;
+export function srtPlayerRisk(text: string): boolean {
+  const rest = text.replace(SRT_RENDERED_TAG, '');
+  return /<[A-Za-z!/]/.test(rest) || /-->/.test(rest);
+}
+
 /** Join two fragments the way a reader expects: a space between words, none between CJK characters. */
 function joinFragments(a: string, b: string): string {
   const left = a.trimEnd();
@@ -194,12 +258,21 @@ function joinFragments(a: string, b: string): string {
  */
 function canMerge(a: Tracked, b: Tracked, opts: PreflightOptions): boolean {
   if (b.start < a.end) return false; // an overlap is a timing problem, not a fragment
+  // A cue with no display time is not half of a sentence: it cannot be shown at all, so the user has to
+  // see it as it is (with its error) instead of finding its words folded into the next cue.
+  if (a.end <= a.start || b.end <= b.start) return false;
   if (b.start - a.end > opts.mergeGapMs) return false;
   if (b.end - a.start > MAX_MERGED_MS) return false;
   // A cue whose time had to be invented is not a fragment of its neighbour: joining them would put
   // two unrelated lines in one cue and hide the repair.
   if (a.repaired || b.repaired) return false;
   if (hasMarkup(a.text) || hasMarkup(b.text)) return false;
+  // Who is speaking: a dialogue hyphen (`-Hello?` / `-In a minute.`) or a VTT voice tag names the speaker,
+  // so those cues are never one utterance. Merging them would put two people's lines in one cue or drop
+  // the `<v Ann>` name; two cues of the same speaker are left alone as well, because nothing marks them
+  // as one sentence and the merge would still rewrite what the speaker label applies to.
+  if (hasDialogueDash(a.text) || hasDialogueDash(b.text)) return false;
+  if (voicesOf(a.text).length || voicesOf(b.text).length) return false;
   const joined = joinFragments(a.text, b.text);
   if (visibleLength(joined) <= opts.limits.maxChars) return true;
   // Too long for one line: two lines are allowed when each of them fits.
@@ -243,6 +316,7 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
     emptyRemoved: 0,
     rollingMerged: 0,
     invalidFixed: 0,
+    invalidUnfixable: 0,
     overlapsFixed: 0,
     overlapsUnfixable: 0,
     reordered: false,
@@ -256,6 +330,8 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
     const r = cleanSubtitles(
       { ...doc, cues: cues.map(stripTracking) },
       { removeTags: true, extraSpaces: true, removeEmpty: true, removeDuplicates: false, collapseRolling: true, renumber: false },
+      // A VTT file is written back as VTT, where `<v Ann>` is who is speaking, not markup to remove.
+      doc.format === 'vtt',
     );
     for (const ch of r.changes) {
       if (ch.after !== null) continue;
@@ -290,6 +366,7 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
       repaired: before[r.sourceIndex[i]].repaired || !!(r.changed[i]?.start || r.changed[i]?.end),
     }));
     counts.invalidFixed = r.changes.invalidFixed;
+    counts.invalidUnfixable = r.changes.invalidUnfixable;
     counts.overlapsFixed = r.changes.overlapsFixed;
     counts.overlapsUnfixable = r.changes.overlapsUnfixable;
     counts.reordered = r.changes.reordered;
@@ -306,6 +383,7 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
   const checkedDoc: SubtitleDoc = { ...doc, cues: cues.map(stripTracking), blocks: [] };
   const issues: PreflightIssue[] = [];
   const statsByCue: PreflightCueStat[] = [];
+  const playerRisks: number[] = [];
   let cpsMax = 0;
   let cpsOver = 0;
   let zeroDuration = 0;
@@ -335,6 +413,7 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
       maxLineChars: lines.reduce((n, l) => Math.max(n, Array.from(l).length), 0),
     };
     statsByCue.push(stat);
+    const next = cues[i + 1];
     if (c.text.trim() === '') {
       issues.push({ severity: 'error', code: 'pf.noText', params: {}, cue: i, line: c.line });
     }
@@ -342,6 +421,12 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
       // Zero or negative display time: CPS is undefined, so it is reported on its own.
       zeroDuration++;
       issues.push({ severity: 'error', code: 'pf.zeroDuration', params: { ms }, cue: i, line: c.line });
+      // Repair could only have helped if the cue had room before the next one: with the next cue starting
+      // at the same time there is no such moment, so the cue is left as written instead of being stretched
+      // over its neighbour.
+      if (opts.repairTiming && next && next.start <= c.start) {
+        issues.push({ severity: 'suggestion', code: 'pf.zeroSameStart', params: { next: i + 2 }, cue: i, line: c.line });
+      }
     } else {
       const value = chars / (ms / 1000);
       stat.cps = value;
@@ -359,7 +444,11 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
       if (ms < MIN_CUE_MS) issues.push({ severity: 'suggestion', code: 'pf.short', params: { ms }, cue: i, line: c.line });
       else if (ms > MAX_MERGED_MS) issues.push({ severity: 'suggestion', code: 'pf.long', params: { ms }, cue: i, line: c.line });
     }
-    const next = cues[i + 1];
+    // SRT is written back as SRT, and SRT has no way to escape `<` or `-->`: say what a player may do with it.
+    if (doc.format === 'srt' && srtPlayerRisk(c.text)) {
+      playerRisks.push(i);
+      issues.push({ severity: 'suggestion', code: 'pf.srtTagRisk', params: {}, cue: i, line: c.line });
+    }
     if (next && next.start < c.end) {
       issues.push({ severity: 'error', code: 'pf.overlap', params: { next: i + 2, ms: c.end - next.start }, cue: i, line: c.line });
     }
@@ -437,6 +526,7 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
     finalCues: finalCues.map(ref),
     removed,
     issues,
+    playerRisks,
     counts,
     statsByCue,
     reflow,
