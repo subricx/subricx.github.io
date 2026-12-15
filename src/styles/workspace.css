@@ -33,8 +33,13 @@
   .dz-cta { width: auto; }
 }
 .dz-error { margin-top: 10px !important; display: flex; flex-direction: column; gap: 6px; color: var(--error); font-size: 14px; }
-.dz-error-line { display: flex; gap: 8px; align-items: flex-start; }
+.dz-error-line { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
 .dz-error-line .ic { margin-top: 1px; }
+.dz-error-line > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Text that can carry a file name (error headlines, messages, the file row's subtitle): a name without spaces breaks
+   inside its box instead of widening the page. */
+.panel-title, .msg, .summary-sub, .file-sub { overflow-wrap: anywhere; }
 
 /* File rows */
 .file-list { display: flex; flex-direction: column; gap: 8px; }
@@ -407,6 +412,11 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
 /* Buttons never overflow their row: long labels (file names, English copy) truncate. */
 .btn { max-width: 100%; }
 .btn .btn-label, .btn > span:not(.ic) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* The download label carries the output file name, which is one unbreakable word. Its wrapper is a flex item, and a
+   flex item's automatic minimum size is that word's width, so without a clamp the label pushes the whole page sideways
+   on a phone (390px viewport, 38-character name → page 433px). The label then truncates with an ellipsis while the
+   full name stays in the DOM for screen readers (and in the file row above, which wraps to two lines). */
+.actions-main { min-width: 0; max-width: 100%; }
 
 .file-row-actions .btn { padding: 0 12px; }
 .ws-result > .result-actions, .ws-result > .op-list { margin-top: 16px; }
