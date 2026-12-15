@@ -948,6 +948,7 @@ const en: Dict = {
     'pf.note.merged': 'Merged {count} short fragments',
     'pf.note.merged_one': 'Merged 1 short fragment',
     'pf.note.blocks': 'Removed {count} VTT NOTE/STYLE blocks when splitting',
+    'pf.note.split': 'Split {cues} cues into {captions} short captions (times estimated)',
     'pf.note.settings': 'Dropped {count} VTT position settings when splitting',
     'pf.note.settings_one': 'Dropped 1 VTT position setting when splitting',
     'pf.note.blocks_one': 'Removed 1 VTT NOTE/STYLE block when splitting',

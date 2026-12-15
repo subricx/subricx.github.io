@@ -905,6 +905,7 @@ const zh: Dict = {
     'pf.note.merged': '合并 {count} 条碎片',
     'pf.note.merged_one': '合并 1 条碎片',
     'pf.note.blocks': '重切分时移除 {count} 个 VTT NOTE/STYLE 块',
+    'pf.note.split': '把 {cues} 条字幕切成 {captions} 条短字幕（时间估算）',
     'pf.note.settings': '重切分时去掉 {count} 个 VTT 位置设置',
     'pf.note.settings_one': '重切分时去掉 1 个 VTT 位置设置',
     'pf.note.blocks_one': '重切分时移除 1 个 VTT NOTE/STYLE 块',

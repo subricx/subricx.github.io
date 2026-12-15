@@ -182,6 +182,8 @@ describe('preflight: optional Shorts/CJK split', () => {
     );
     expect(pf.stats.cuesOut).toBeGreaterThan(1);
     expect(pf.reflow?.stats.cuesIn).toBe(1);
+    expect(pf.notes.some((n) => n.code === 'pf.note.split')).toBe(true);
+    expect(pf.stats.changes).toBeGreaterThan(0);
     expect(words(pf.doc)).toBe('The quick brown fox jumps over the lazy dog.');
     expectParseable(pf.output);
   });

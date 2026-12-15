@@ -377,6 +377,7 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
     });
     reflow = { stats: r.stats, notes: r.notes };
     notes.push(...r.notes);
+    notes.push({ code: 'pf.note.split', params: { cues: cues.length, captions: finalCues.length } });
     if (doc.blocks.length) notes.push({ code: 'pf.note.blocks', params: { count: doc.blocks.length } });
     const settings = cues.filter((c) => c.settings).length;
     if (settings) notes.push({ code: 'pf.note.settings', params: { count: settings } });
@@ -415,7 +416,8 @@ export function runPreflight(doc: SubtitleDoc, opts: PreflightOptions): Prefligh
     counts.rollingMerged +
     counts.invalidFixed +
     counts.overlapsFixed +
-    counts.fragmentsMerged;
+    counts.fragmentsMerged +
+    (opts.reflow ? Math.max(0, finalCues.length - cues.length) : 0);
   const errors = issues.filter((i) => i.severity === 'error').length;
 
   const ref = (c: Tracked): PreflightCueRef => ({
