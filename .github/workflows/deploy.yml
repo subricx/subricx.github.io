@@ -31,6 +31,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run test:layout
+      # Long output file names on phones (every name-bearing tool at 320/360/390/540, desktop regressions, the
+      # format-mismatch error headline): pure regression against dist/, no new dependency, 3-5 minutes.
+      - run: npm run test:longname
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
