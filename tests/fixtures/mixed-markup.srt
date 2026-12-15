@@ -1,0 +1,7 @@
+1
+00:00:01,000 --> 00:00:03,000
+<b class="x">Bold</b> and a<b and c>d
+
+2
+00:00:03,000 --> 00:00:05,000
+<span style="x">Span</span> text <u1> 1 < 2

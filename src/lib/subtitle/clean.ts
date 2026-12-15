@@ -1,4 +1,5 @@
 import type { Cue, SubtitleDoc } from './types';
+import { replaceMarkup } from './markup';
 
 export interface CleanOptions {
   removeTags: boolean;
@@ -47,61 +48,47 @@ export interface CleanResult {
   changes: CueChange[];
 }
 
-const TIMESTAMP_TAG = /<\d{1,3}:\d{2}(?::\d{2})?[.,]\d{3}>/g;
-const ASS_OVERRIDE = /\{\\[^{}]*\}/g;
-
-/** Names that are real subtitle/HTML markup. Anything else inside angle brackets is text. */
-const MARKUP_NAMES = new Set([
-  'i', 'b', 'u', 'c', 'font', 'v', 'lang', 'ruby', 'rt', 'br', 'span', 'div', 'p', 'strong', 'em', 's',
-  'strike', 'sup', 'sub', 'small', 'big', 'tt', 'mark', 'a', 'img', 'nobr', 'blink', 'marquee', 'center',
-  'hr', 'ul', 'ol', 'li', 'table', 'tr', 'td', 'th', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-]);
-
-/**
- * Whether `<name rest>` is markup rather than text that happens to contain angle brackets.
- * A known name with no attributes, a class (`.loud`), a speaker/language annotation (`<v Ann>`),
- * or attributes that carry a value (`color="red"`) is a tag. `a<b and c>d` and `1 < 2 and 3 > 2`
- * are prose: the name runs straight into bare words, so they stay as text (never silently deleted).
- */
-export function isSubtitleMarkup(name: string, rest = ''): boolean {
-  const n = name.toLowerCase();
-  if (!MARKUP_NAMES.has(n)) return false;
-  let r = rest.trim();
-  if (r.endsWith('/')) r = r.slice(0, -1).trim();
-  if (r === '') return true;
-  if (/^\.[\w-]+/.test(r)) return true;
-  if (n === 'v' || n === 'lang') return true;
-  return r.includes('=');
-}
-
-const TAG_CANDIDATE = /<\/?([a-zA-Z][a-zA-Z0-9-]*)([^<>]*)>/g;
-
-/** Basic formatting that SRT and VTT players both render; kept by the cleaner. */
-const BASIC_RE = /^<\/?[ibu]>$/i;
-
 /**
  * Remove tags. With keepBasic, plain <i>, <b>, <u> (and closers) stay. With keepVoice, `<v Ann>` and
- * `</v>` stay too. Text with bare angle brackets stays.
+ * `</v>` stay too. Text with bare angle brackets stays: which run is a tag is decided in markup.ts, so
+ * `a<b and c>d`, `1 < 2`, `<u1>`, `<3>` and `<10:30>` are words rather than markup, while a real
+ * word-level timestamp (`<00:00:03.500>`) is markup and is removed and counted.
  */
 export function stripTags(text: string, keepBasic = false, keepVoice = false): { text: string; count: number } {
   let count = 0;
-  let out = text.replace(TAG_CANDIDATE, (m, name: string, rest: string) => {
-    if (!isSubtitleMarkup(name, rest)) return m;
-    if (keepBasic && BASIC_RE.test(m)) return m;
-    if (keepVoice && name.toLowerCase() === 'v') return m;
+  const open: Array<{ name: string; kept: boolean }> = [];
+  const out = replaceMarkup(text, (tag, token) => {
+    if (!tag) {
+      if (!token.startsWith('{')) return token; // text, not markup
+      count++; // an ASS override
+      return '';
+    }
+    if (tag.kind === 'wordTiming') {
+      count++; // a WebVTT word-level timestamp carries no word
+      return '';
+    }
+    if (tag.kind === 'break') {
+      if (!tag.close) count++;
+      // <br> is a line break, not nothing: joining the words on either side would invent a new word.
+      return tag.close ? '' : '\n';
+    }
+    // Basic styling stays as it was written when asked, and only in its plain form (<i>, <B>, </i>).
+    const kept = (keepBasic && tag.kind === 'basic' && !tag.classes && !tag.annotation) ||
+      (keepVoice && tag.name === 'v' && tag.kind === 'vtt');
+    if (tag.close) {
+      // A closer only stays when its own opener stayed: keeping `</b>` after <b class="x"> was removed
+      // would leave that text on screen.
+      const at = open.map((o) => o.name).lastIndexOf(tag.name);
+      const opened = at < 0 ? false : open.splice(at)[0].kept;
+      if (opened && kept) return token;
+      count++;
+      return '';
+    }
+    open.push({ name: tag.name, kept });
+    if (kept) return token;
     count++;
-    // <br> is a line break, not nothing: joining the words on either side would invent a new word.
-    return name.toLowerCase() === 'br' && !m.startsWith('</') ? '\n' : '';
+    return '';
   });
-  out = out
-    .replace(TIMESTAMP_TAG, () => {
-      count++;
-      return '';
-    })
-    .replace(ASS_OVERRIDE, () => {
-      count++;
-      return '';
-    });
   return { text: out, count };
 }
 

@@ -83,6 +83,17 @@ const tests = {
       if (name !== 'styled.srt') throw new Error(`name ${name}`);
       if (!buf.toString('utf8').startsWith('1\n00:00:01,000 --> 00:00:03,000\nHello there')) throw new Error('bad srt');
     });
+    // A tag written in HTML form is normalised or dropped, never written into SRT as literal text (audit 2026-12-15).
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'illegal-tags.vtt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'illegal-tags.srt') throw new Error(`name ${name}`);
+      const s = buf.toString('utf8');
+      if (!s.includes('<b>Bold class</b>') || !s.includes('<i>italic class</i>')) throw new Error(`class tags not normalised: ${s.slice(0, 160)}`);
+      if (s.includes('class=') || s.includes('<span')) throw new Error('illegal tag left as text');
+      if (!s.includes('<font color="red">Red</font>')) throw new Error('supported colour tag dropped');
+    });
   },
   'srt-to-sbv': async (page) => {
     await page.setInputFiles('[data-input]', FX + 'basic.srt');
@@ -91,6 +102,18 @@ const tests = {
       if (name !== 'basic.sbv') throw new Error(`name ${name}`);
       if (!buf.toString('utf8').startsWith('0:00:01.000,0:00:03.000\nHello')) throw new Error('bad sbv');
     });
+    // A comparison in the text is not a tag: SBV is plain text, but no word may disappear (audit 2026-12-15).
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'markup-tags.srt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    const tagCount = (await page.locator('[data-result] .panel-info').textContent().catch(() => '')) ?? '';
+    if (!/8 (?:个格式标签|formatting tags)/.test(tagCount)) throw new Error(`removed-tag count: ${tagCount.slice(0, 120)}`);
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'markup-tags.sbv') throw new Error(`name ${name}`);
+      const s = buf.toString('utf8');
+      if (!s.includes('a<b and c>d price <$5 and >$10 <u1> 1 < 2 and 3 > 2')) throw new Error('comparison text lost in SBV');
+      if (s.includes('\nad\n')) throw new Error('comparison read as a tag');
+    });
   },
   'sbv-to-srt': async (page) => {
     await page.setInputFiles('[data-input]', FX + 'youtube.sbv');
@@ -98,6 +121,16 @@ const tests = {
     await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
       if (name !== 'youtube.srt') throw new Error(`name ${name}`);
       if (!buf.toString('utf8').startsWith('1\n00:00:01,000 --> 00:00:03,000\nHello there\n\n2\n')) throw new Error('bad srt');
+    });
+    // A caption line holding `-->` is text, not a sign that the file is SRT (audit 2026-12-15).
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'arrow.sbv');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'arrow.srt') throw new Error(`name ${name}`);
+      const s = buf.toString('utf8');
+      if (!s.includes('Speaker A --> Speaker B: hello')) throw new Error('arrow text lost');
+      if ((s.match(/-->/g) || []).length !== 4) throw new Error(`cue count ${(s.match(/-->/g) || []).length}`);
     });
   },
   'sbv-to-vtt': async (page) => {
@@ -121,6 +154,26 @@ const tests = {
       if (name !== 'basic.ass') throw new Error(`name ${name}`);
       const s = buf.toString('utf8');
       if (!s.startsWith('[Script Info]') || !s.includes('Style: Default,Arial,48,') || !s.includes('Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,')) throw new Error('bad ass');
+    });
+    // <br> is ASS's \N, and a comparison is not a tag: no word may be dropped or glued (audit 2026-12-15).
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'br.srt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'br.ass') throw new Error(`name ${name}`);
+      const s = buf.toString('utf8');
+      if (!s.includes('First line\\NSecond line\\NThird line')) throw new Error('line break lost in ASS');
+      if (s.includes('lineSecond')) throw new Error('words glued together');
+    });
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'markup-tags.srt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'markup-tags.ass') throw new Error(`name ${name}`);
+      const s = buf.toString('utf8');
+      if (!s.includes('a<b and c>d price <$5 and >$10 <u1> 1 < 2 and 3 > 2')) throw new Error('comparison text lost in ASS');
+      if (s.includes('{\\b1}d')) throw new Error('comparison text read as a bold tag');
+      if (!s.includes('{\\i1}Italic{\\i0}') || !s.includes('{\\u1}under{\\u0}')) throw new Error('italic or underline not mapped');
     });
   },
   'ass-to-srt': async (page) => {
@@ -201,6 +254,18 @@ const tests = {
       if ((s.match(/-->/g) || []).length !== 2) throw new Error(`cue count ${(s.match(/-->/g) || []).length}`);
       if (!s.includes('00:00:01.000 --> 00:00:04.000\nhello')) throw new Error('merged hello missing');
       if (!s.includes('00:00:04.000 --> 00:00:06.000\nworld')) throw new Error('merged world missing');
+    });
+    // A tag in an HTML form goes with its closer, and a comparison stays words (audit 2026-12-15).
+    await page.reload();
+    await page.setInputFiles('[data-input]', FX + 'mixed-markup.srt');
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'mixed-markup.cleaned.srt') throw new Error(`name ${name}`);
+      const s = buf.toString('utf8');
+      if (s.includes("<span") || s.includes("class=") || s.includes("Bold</b>")) throw new Error(`tag or orphan closer left: ${s.slice(0, 160)}`);
+      if (!s.includes('Bold and a<b and c>d')) throw new Error(`comparison text lost: ${s.slice(0, 160)}`);
+      if (!s.includes('Span text <u1> 1 < 2')) throw new Error(`words lost: ${s.slice(0, 160)}`);
     });
   },
   'subtitle-line-checker': async (page) => {
@@ -309,6 +374,21 @@ const tests = {
       if (/&(?:amp|lt|gt);/.test(out)) throw new Error('character reference left in SRT');
       const words = out.trim().split(/\n\n+/).map((b) => b.split('\n').slice(2).join(' ')).join(' ').replace(/\s+/g, ' ').trim();
       if (!words.includes('Tom & Jerry say a < b and c > d.')) throw new Error(`SRT text ${words}`);
+    });
+    // A tag in an illegal form is removed and counted, never shown as caption text (audit 2026-12-15).
+    await page.reload();
+    await page.check('input[name="rf-format"][value="srt"]', { force: true });
+    await page.setInputFiles('[data-input]', FX + 'illegal-tags.vtt');
+    await page.locator('[data-options] [data-run]').click();
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    const reflowNotes = (await page.locator('[data-result] .msgs').textContent().catch(() => '')) ?? '';
+    if (!/4 (?:个格式标签|formatting tags)/.test(reflowNotes)) throw new Error(`removed-tag count: ${reflowNotes.slice(0, 120)}`);
+    await expectDownload(page, '[data-result] [data-download-btn]', (name, buf) => {
+      if (name !== 'illegal-tags.reflow.srt') throw new Error(`name ${name}`);
+      const out = buf.toString('utf8');
+      const words = out.trim().split(/\n\n+/).map((b) => b.split('\n').slice(2).join(' ')).join(' ').replace(/\s+/g, ' ').trim();
+      if (/[<>]/.test(words)) throw new Error(`tag left on screen: ${words}`);
+      if (words !== 'Bold class and italic class here. Red and span text.') throw new Error(`caption text ${words}`);
     });
   },
   'subtitle-preflight': async (page) => {
