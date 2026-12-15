@@ -368,9 +368,10 @@ mark.overflow { background: var(--error-bg); color: var(--error); border-radius:
 /* Toast */
 .toast {
   position: fixed; z-index: 70; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 16px;
-  max-width: calc(100vw - 32px); padding: 12px 16px; border-radius: var(--r-fill); background: #0f0f0f; color: #fff; box-shadow: var(--shadow-menu); font-size: 14px;
+  width: max-content; max-width: calc(100vw - 32px); padding: 12px 16px; border-radius: var(--r-fill); background: #0f0f0f; color: #fff; box-shadow: var(--shadow-menu); font-size: 14px;
 }
-.toast-action { border: 0; background: transparent; color: #8ab4f8; font-weight: 500; padding: 6px 4px; white-space: nowrap; }
+.toast > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-action { border: 0; background: transparent; color: #8ab4f8; font-weight: 500; padding: 6px 4px; white-space: nowrap; flex: none; }
 @media (max-width: 639.98px) { .toast { bottom: calc(var(--tabbar-h) + 84px + env(safe-area-inset-bottom)); } }
 
 .is-busy .dropzone { pointer-events: none; }

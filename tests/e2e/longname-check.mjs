@@ -471,6 +471,25 @@ for (const w of WIDTHS) {
     page.keyboard.press('Enter'),
   ]);
   check('keyboard: Enter downloads the file', !!dl && dl.suggestedFilename().includes('The.Big.Bang.Theory'), dl ? dl.suggestedFilename() : 'no download event');
+  // The download toast must keep its content on its own dark surface: a long output name used to
+  // push the "Process another file" action out past the toast's edge, where its #8ab4f8 label sat on
+  // the white page (2.1:1). CI's axe run caught exactly that; this keeps it measurable everywhere.
+  const toast = await page.evaluate(() => {
+    const el = document.querySelector('[data-toast]');
+    const btn = el && !el.hidden && el.querySelector('.toast-action');
+    if (!btn) return null;
+    const t = el.getBoundingClientRect(), b = btn.getBoundingClientRect(), s = el.querySelector('span').getBoundingClientRect();
+    const inside = (r) => r.left >= t.left + 0.5 && r.right <= t.right - 0.5 && r.top >= t.top - 0.5 && r.bottom <= t.bottom - 0.5;
+    return {
+      label: btn.textContent.trim(),
+      toast: [Math.round(t.left), Math.round(t.width)],
+      actionInside: inside(b), messageInside: inside(s),
+      pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  check('toast: download toast keeps its action on its own surface', !!toast && toast.actionInside === true, JSON.stringify(toast));
+  check('toast: download toast keeps its message on its own surface', !!toast && toast.messageInside === true, JSON.stringify(toast));
+  check('toast: download toast does not widen the page', !!toast && toast.pageOverflow <= 0, JSON.stringify(toast));
   // axe over the long-name result state.
   await page.addScriptTag({ path: AXE });
   const axe = await page.evaluate(async () => {
