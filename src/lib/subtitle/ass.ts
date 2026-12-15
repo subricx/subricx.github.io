@@ -268,11 +268,14 @@ const TAG_MAP: Record<string, string> = { i: '\\i', b: '\\b', u: '\\u' };
  * SRT-style text → ASS Text field: <i>/<b>/<u> (with or without a class or attribute) become override
  * tags, a line break becomes \N, and markup ASS does not need (<font …>, <span …>, VTT-only tags) goes
  * while its words stay. Text between angle brackets is never taken for a tag: `a<b and c>d` keeps
- * “b and c” instead of turning into a stray {\b1}, and `<u1>` stays `<u1>`.
+ * “b and c” instead of turning into a stray {\b1}, and `<u1>` stays `<u1>`. A word-level timestamp
+ * (`<00:00:03.500>`) stays as written too: SRT, SBV and ASS have no such syntax, so it is text there
+ * (a VTT source has it removed and counted by vttTextToSrt() first).
  */
 export function textToAss(text: string, top = false): string {
   const out = replaceMarkup(breaksToNewlines(text), (tag, token) => {
     if (!tag) return token; // prose with angle brackets, or an override the text already holds
+    if (tag.kind === 'wordTiming') return token;
     if (tag.kind === 'break') return '\\N';
     if (tag.kind === 'basic') return `{${TAG_MAP[tag.name]}${tag.close ? 0 : 1}}`;
     return ''; // WebVTT-only and foreign markup: ASS has no equivalent, its words are kept

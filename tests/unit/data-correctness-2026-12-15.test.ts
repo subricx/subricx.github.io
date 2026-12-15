@@ -9,7 +9,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFLIGHT, detectFormat, parseSubtitle, processFile, serialize, looksLikeSbv, hasCueTiming, type Format } from '../../src/lib/subtitle';
-import { stripMarkup } from '../../src/lib/subtitle/reflow';
+import { stripMarkup, escapeVttText } from '../../src/lib/subtitle/reflow';
+import { parseTag } from '../../src/lib/subtitle/markup';
 
 const enc = (s: string) => new TextEncoder().encode(s);
 const run = (name: string, text: string, op: Parameters<typeof processFile>[1]) => processFile({ name, bytes: enc(text) }, op);
@@ -274,13 +275,91 @@ describe('tag or text', () => {
     ['price <$5 and >$10', 'price <$5 and >$10'],
     ['<u1> placeholder', '<u1> placeholder'],
     ['<xyz and more>', '<xyz and more>'],
+    // Number-leading brackets are words unless the whole run is a timestamp (#13 rework).
+    ['<3>', '<3>'],
+    ['<2024>', '<2024>'],
+    ['<2 weeks>', '<2 weeks>'],
+    ['<5%>', '<5%>'],
+    ['<10:30>', '<10:30>'],
     ['<i>a</i>', ' a '],
     ['<b class="x">a</b>', ' a '],
     ['<span style="x">a</span>', ' a '],
     ['<v Ann>a</v>', ' a '],
     ['x<br>y', 'x y'],
+    // A whole timestamp is markup, not a word.
+    ['<00:00:03.500>a', ' a'],
+    ['a<00:03.500>', 'a '],
   ])('every angle-bracket run (%#)', (input, want) => {
     expect(stripMarkup(input).text).toBe(want);
+  });
+});
+
+/* ---------- 16b. a word-level timestamp is the whole run, never a number-leading opener ---------- */
+
+describe('word-level timestamps', () => {
+  const clean = { kind: 'clean' as const, options: { removeTags: true, extraSpaces: true, removeEmpty: true, removeDuplicates: false, collapseRolling: true, renumber: true } };
+  /** `<3>`, `<10:30>`, `<2 weeks>`, `<5%>` and `<2024>` are words; the three timestamps are not. */
+  const SRT = '1\n00:00:01,000 --> 00:00:05,000\n<00:00:01.500>i <3> you <00:00:02.000>and <10:30> meet\n';
+  const VTT = 'WEBVTT\n\n00:00:01.000 --> 00:00:05.000\n<00:00:01.500>i <3> you and <10:30> meet at <2 weeks> for <5%> in <2024> <00:02.000>and <1:00:04.500>done\n';
+  const WORDS = 'i <3> you and <10:30> meet at <2 weeks> for <5%> in <2024> and done';
+
+  it('only a whole timestamp is markup: every other number-leading bracket is a word', () => {
+    for (const t of ['<00:00:03.500>', '<00:03.500>', '<1:02:03,500>']) expect(parseTag(t)?.kind).toBe('wordTiming');
+    for (const t of ['<3>', '<2024>', '<2 weeks>', '<5%>', '<10:30>', '<00:00:03.5>', '<00:00:03.5000>', '< 00:00:03.500 >']) {
+      expect(parseTag(t)).toBeNull();
+    }
+  });
+
+  it('the cleaner keeps the words and removes only the two real timestamps', () => {
+    const r = run('a.srt', SRT, clean);
+    expect(r.outDoc!.cues.map((c) => c.text)).toEqual(['i <3> you and <10:30> meet']);
+    expect(r.clean!.counts).toMatchObject({ tags: 2, empty: 0 });
+  });
+
+  it('Shorts keeps them word for word and reports the timestamps it dropped', () => {
+    const r = run('a.srt', SRT, { kind: 'reflow', options: { maxWords: 3, maxChars: 0 }, format: 'srt' });
+    const texts = cueTexts(r.output!, 'a.srt');
+    expect(texts.join(' ').replace(/\s+/g, ' ')).toBe('i <3> you and <10:30> meet');
+    expect(r.reflow!.notes).toContainEqual({ code: 'note.reflow.tags', params: { count: 2 } });
+  });
+
+  it('Preflight keeps the words on both a SRT and a VTT source', () => {
+    const srt = run('a.srt', SRT, { kind: 'preflight', options: DEFAULT_PREFLIGHT });
+    expect(srt.output).toBe('1\n00:00:01,000 --> 00:00:05,000\ni <3> you and <10:30> meet\n');
+    expect(srt.notes).toContainEqual({ code: 'pf.note.tags', params: { count: 2 } });
+    // VTT is written back as VTT, where a bare < would end the tag: the words are escaped, not lost.
+    const vtt = run('a.vtt', VTT, { kind: 'preflight', options: DEFAULT_PREFLIGHT });
+    expect(seen(cueTexts(vtt.output!, 'a.vtt')[0], 'vtt')).toBe(WORDS);
+    expect(vtt.notes).toContainEqual({ code: 'pf.note.tags', params: { count: 3 } });
+  });
+
+  it.each(['srt', 'sbv', 'ass'] as const)('VTT → %s removes the timestamps, counts them and leaves no tag on screen', (to) => {
+    const r = run('a.vtt', VTT, { kind: 'convert', from: 'vtt', to });
+    expect(r.ok).toBe(true);
+    expect(r.output).not.toMatch(/<\d{1,3}:\d{2}(?::\d{2})?[.,]\d{3}>/);
+    expect(r.notes).toContainEqual({ code: 'note.tags', params: { count: 3 } });
+    const first = to === 'ass' ? assText(r.output!)[0] : cueTexts(r.output!, `a.${to}`)[0];
+    expect(seen(first, to)).toBe(WORDS);
+  });
+
+  it('keeps legal <i>/<b>/<u> and comparison text alongside a timestamp', () => {
+    const src = 'WEBVTT\n\n00:00:01.000 --> 00:00:05.000\n<00:00:01.500><i>a</i> a<b and c>d <b>b</b> X &amp; Y\n';
+    const r = run('a.vtt', src, clean);
+    expect(r.outDoc!.cues[0].text).toBe('<i>a</i> a<b and c>d <b>b</b> X &amp; Y');
+    expect(r.clean!.counts.tags).toBe(1);
+  });
+
+  it('only a WebVTT source means it as markup: in a SRT/SBV/ASS file that run is text and stays', () => {
+    const src = '1\n00:00:01,000 --> 00:00:03,000\n<00:00:03.500>hi <3> there\n';
+    for (const to of ['sbv', 'ass', 'vtt'] as const) {
+      const r = run('a.srt', src, { kind: 'convert', from: 'srt', to });
+      const text = to === 'ass' ? assText(r.output!)[0] : cueTexts(r.output!, `a.${to}`)[0];
+      expect(seen(text, to)).toBe('<00:00:03.500>hi <3> there');
+    }
+  });
+
+  it('a WebVTT file keeps its own timestamp when its text is escaped for writing', () => {
+    expect(escapeVttText('<00:00:03.500>a <3> b')).toBe('<00:00:03.500>a &lt;3&gt; b');
   });
 });
 

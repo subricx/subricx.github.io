@@ -17,7 +17,9 @@ export interface SrtStats {
 /**
  * WebVTT cue text → SRT cue text: keep the styling SRT players render (`<i>`, `<b>`, `<u>` and the
  * `<font color>` tag), drop what SRT has no counterpart for, and keep every word — `a<b and c>d` is
- * text, and a `<span style>` or `<v Ann>` around a word does not take the word with it.
+ * text, and a `<span style>` or `<v Ann>` around a word does not take the word with it. A WebVTT
+ * word-level timestamp (`<00:00:03.500>`) is markup in a VTT file, so it goes and is counted; `<3>` or
+ * `<10:30>` is a word and stays.
  */
 export function vttTextToSrt(text: string): { text: string; removed: number } {
   let removed = 0;
@@ -25,6 +27,10 @@ export function vttTextToSrt(text: string): { text: string; removed: number } {
     if (!tag) {
       // An ASS override is kept: ffmpeg-based SRT players read {\an8} as placement.
       return token;
+    }
+    if (tag.kind === 'wordTiming') {
+      removed++; // a word-level timestamp carries no word: SRT has no place for it
+      return '';
     }
     if (tag.kind === 'break') return '\n';
     // A class or attribute cannot be written in SRT: <i.foo> and <b class="x"> become plain <i> and <b>,
@@ -104,6 +110,9 @@ function vttCueText(text: string): { text: string; removed: number } {
         removed++; // {\an8}, {\i1}… an ASS override SRT text kept: WebVTT has no such tag
         return '';
       }
+      // A word-level timestamp is WebVTT's own syntax, but this file came from SRT, SBV or ASS, where
+      // the same brackets are literal text: escaped, it stays readable instead of silently timing out.
+      if (tag.kind === 'wordTiming') return escapeCueText(token);
       if (tag.kind === 'break') return '\n';
       if (tag.kind === 'foreign') {
         if (!tag.close) removed++;
@@ -169,6 +178,10 @@ export function plainCueText(text: string): { text: string; removed: number } {
       removed++; // an ASS override: SBV has none
       return '';
     }
+    // SRT, SBV and ASS cannot express a word-level timestamp, so brackets in that shape there are
+    // literal text and are written as they are; a VTT source already had them removed and counted by
+    // vttTextToSrt() before it gets here (`removed` would otherwise count them twice).
+    if (tag.kind === 'wordTiming') return token;
     if (tag.kind === 'break') return '\n';
     removed++;
     return '';

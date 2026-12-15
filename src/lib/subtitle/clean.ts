@@ -51,15 +51,20 @@ export interface CleanResult {
 /**
  * Remove tags. With keepBasic, plain <i>, <b>, <u> (and closers) stay. With keepVoice, `<v Ann>` and
  * `</v>` stay too. Text with bare angle brackets stays: which run is a tag is decided in markup.ts, so
- * `a<b and c>d`, `1 < 2` and `<u1>` are words rather than markup.
+ * `a<b and c>d`, `1 < 2`, `<u1>`, `<3>` and `<10:30>` are words rather than markup, while a real
+ * word-level timestamp (`<00:00:03.500>`) is markup and is removed and counted.
  */
 export function stripTags(text: string, keepBasic = false, keepVoice = false): { text: string; count: number } {
   let count = 0;
   const open: Array<{ name: string; kept: boolean }> = [];
   const out = replaceMarkup(text, (tag, token) => {
     if (!tag) {
-      if (!token.startsWith('{') && !/^<\d/.test(token)) return token; // text, not markup
-      count++; // a word-timing tag or an ASS override
+      if (!token.startsWith('{')) return token; // text, not markup
+      count++; // an ASS override
+      return '';
+    }
+    if (tag.kind === 'wordTiming') {
+      count++; // a WebVTT word-level timestamp carries no word
       return '';
     }
     if (tag.kind === 'break') {

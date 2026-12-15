@@ -121,15 +121,13 @@ export function fallbackGraphemes(text: string): string[] {
 }
 
 /**
- * Subtitle markup that carries no words. Which run is a tag is decided once, in markup.ts, so a literal
- * `<` in the text (`a<b and c>d`, `price <$5 and >$10`, `1 < 2 and 3 > 2`) is kept as words. A tag no
- * format defines — `<b class="x">`, `<span style="x">`, `<i.foo>` — is still a tag: it is removed and
- * counted rather than left on screen as caption text.
- */
-const WORD_TIMING = /^<\d/;
-
-/**
  * Remove subtitle markup (<i>, <font …>, {\an8}, VTT word-timing tags) and count it.
+ *
+ * Which run is a tag is decided once, in markup.ts, so a literal `<` in the text (`a<b and c>d`,
+ * `price <$5 and >$10`, `1 < 2 and 3 > 2`) is kept as words, and so are number-leading brackets that
+ * are not a whole timestamp (`<3>`, `<10:30>`). A tag no format defines — `<b class="x">`,
+ * `<span style="x">`, `<i.foo>` — is still a tag: it is removed and counted rather than left on screen
+ * as caption text, and a real word-level timestamp (`<00:00:03.500>`) goes with it.
  * Opening tags are counted once, so `<i>x</i>` reports one tag, not two. Anything that is not a
  * known tag stays in the text.
  */
@@ -137,8 +135,12 @@ export function stripMarkup(text: string): { text: string; removed: number } {
   let removed = 0;
   const out = replaceMarkup(text, (tag, token) => {
     if (!tag) {
-      if (!token.startsWith('{') && !WORD_TIMING.test(token)) return token; // text, not markup
-      removed++; // an ASS override or a WebVTT word-timing tag: neither carries a word
+      if (!token.startsWith('{')) return token; // text, not markup
+      removed++; // an ASS override carries no word
+      return ' ';
+    }
+    if (tag.kind === 'wordTiming') {
+      removed++; // a WebVTT word-level timestamp carries no word
       return ' ';
     }
     if (!tag.close) removed++;
@@ -167,6 +169,9 @@ export function escapeVttText(text: string): string {
     text,
     (tag, token) => {
       if (!tag) return escapeText(token);
+      // A word-level timestamp is markup WebVTT itself defines, so a VTT cue keeps it as written instead
+      // of showing it as literal text.
+      if (tag.kind === 'wordTiming') return token;
       if (tag.kind === 'basic' || tag.kind === 'vtt') {
         // The writer never puts a tag in HTML form into WebVTT; if one is here it was already removed and
         // counted by the step before this one, so it is not written out as a broken tag.

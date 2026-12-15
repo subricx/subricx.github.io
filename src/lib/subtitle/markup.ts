@@ -4,6 +4,8 @@
  * SRT, WebVTT, SBV and ASS all carry some markup, and every writer has to tell a tag from text that
  * merely sits between angle brackets. Getting that wrong deletes words: `a<b and c>d` is a comparison,
  * not a bold run, `<$5` and `1 < 2` open nothing, and `<u1>` is a placeholder rather than an underline.
+ * A word-level timestamp is the same judgment the other way: only a whole `<00:00:03.500>` is markup,
+ * so `<3>` and `<10:30>` stay words (PR #13 rework).
  * So the rule lives here once (PR #13); a writer only decides what to do with a tag it is handed.
  */
 
@@ -11,6 +13,11 @@
 export type TagKind =
   /** `<i>`, `<b>`, `<u>` — italic, bold and underline, the only styling every target can carry. */
   | 'basic'
+  /**
+   * `<00:00:03.500>`, `<00:03.500>` — a WebVTT word-level timestamp: markup that carries no word. Only a
+   * run that is a whole timestamp is one; `<3>`, `<2024>`, `<2 weeks>`, `<5%>` and `<10:30>` are words.
+   */
+  | 'wordTiming'
   /** A WebVTT tag: `<c>`, `<ruby>`, `<rt>`, `<v Ann>`, `<lang en>` (each may carry `.classes`). */
   | 'vtt'
   /** Markup no subtitle format needs: `<font>`, `<span>`, `<div>` … */
@@ -19,7 +26,7 @@ export type TagKind =
   | 'break';
 
 export interface Tag {
-  /** Element name, lower-cased. */
+  /** Element name, lower-cased. Empty for a word-level timestamp, which has no name. */
   name: string;
   /** A closing tag (`</i>`). */
   close: boolean;
@@ -48,6 +55,12 @@ const FOREIGN = new Set([
 ]);
 
 const NAME = /^([a-zA-Z][a-zA-Z0-9-]*)([\s\S]*)$/;
+/**
+ * A WebVTT word-level timestamp, matched whole: `<00:00:03.500>`, `<00:03.500>`, `<1:02:03,500>`.
+ * Anything shorter or longer between the brackets is text — `<3>`, `<2024>`, `<2 weeks>`, `<5%>`,
+ * `<10:30>` — which is why an opener check like `/^<\d/` deleted those words (PR #13 rework).
+ */
+const WORD_TIMING = /^<\d{1,3}:\d{2}(?::\d{2})?[.,]\d{3}>$/;
 const CLASSES = /^(?:\.[\w-]+)*/;
 
 /**
@@ -60,6 +73,9 @@ const CLASSES = /^(?:\.[\w-]+)*/;
  */
 export function parseTag(token: string): Tag | null {
   if (token.length < 3 || token[0] !== '<' || token[token.length - 1] !== '>') return null;
+  if (WORD_TIMING.test(token)) {
+    return { name: '', close: false, kind: 'wordTiming', classes: '', annotation: '', attributes: false };
+  }
   let body = token.slice(1, -1);
   const close = body.startsWith('/');
   if (close) body = body.slice(1);
