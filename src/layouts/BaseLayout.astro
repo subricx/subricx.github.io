@@ -120,8 +120,10 @@ const ogAlt = format({ s: t.common.ogImageAlt }, 's', { title: ogImageAlt ?? t.h
     <meta name="twitter:image:alt" content={ogAlt} />
     {jsonld.map((d) => <script is:inline type="application/ld+json" set:html={JSON.stringify(d)} />)}
     {ads && <script is:inline define:vars={{ adClient: ADSENSE_CLIENT }}>
-      // Same test-device switch as GA (?noga=1 until midnight): no ads, so the owner never sees or clicks them.
-      if (!window.subrickTestDevice) {
+      // Same test-device switch as GA (?noga=1 until midnight) plus explicit production hostname gate.
+      var adHost = location.hostname;
+      var adLive = adHost === 'subrick.com' || adHost === 'www.subrick.com';
+      if (adLive && !window.subrickTestDevice) {
         var a = document.createElement('script');
         a.async = true;
         a.crossOrigin = 'anonymous';

@@ -5,7 +5,7 @@ interface Props { t: Dict; placement: 'below-workspace' | 'content' }
 const { t, placement } = Astro.props;
 const active = adsActive();
 const slot = AD_SLOTS[placement] ?? '';
-const push = '<script>if (window.subrickTestDevice) { document.currentScript.parentElement.hidden = true; } else { (window.adsbygoogle = window.adsbygoogle || []).push({}); }</script>';
+const push = "<script>if (window.subrickTestDevice || (location.hostname !== 'subrick.com' && location.hostname !== 'www.subrick.com')) { document.currentScript.parentElement.hidden = true; } else { (window.adsbygoogle = window.adsbygoogle || []).push({}); }</script>";
 ---
 {active && (
   <aside class="ad-slot" aria-label={t.common.ad} data-placement={placement}>
