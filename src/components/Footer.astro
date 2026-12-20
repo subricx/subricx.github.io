@@ -18,6 +18,7 @@ const { t, lang } = Astro.props;
         <p class="footer-h">{t.common.footerSite}</p>
         <ul>
           <li><a href={localPath('/tools/', lang)}>{t.nav.allTools}</a></li>
+          <li><a href={localPath('/guides/', lang)}>{t.nav.guides}</a></li>
           <li><a href={localPath('/privacy/', lang)}>{t.nav.privacy}</a></li>
           <li><a href={localPath('/terms/', lang)}>{t.nav.terms}</a></li>
           <li><a href={localPath('/contact/', lang)}>{t.nav.contact}</a></li>

@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../Breadcrumb.astro';
+import { GUIDES, guideContent } from '../../data/guides';
+import { getDict, localPath, type Lang } from '../../i18n';
+import { breadcrumbLd } from '../../lib/seo';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = getDict(lang);
+const isZh = lang === 'zh';
+const title = isZh ? '字幕实操指南与排错手册 – Subrick' : 'Subtitle Guides & Troubleshooting – Subrick';
+const meta = isZh
+  ? 'Subrick 字幕实操指南：SRT 转 VTT 报错排查、字幕音画不同步修复、竖屏 Shorts/Reels/TikTok 排版与创作者工作流。'
+  : 'Practical subtitle guides from Subrick: fix SRT to VTT upload errors, diagnose offset vs frame-rate drift, and format captions for Shorts, Reels and TikTok.';
+const h1 = isZh ? '字幕指南' : 'Subtitle guides';
+const intro = isZh
+  ? '不讲废话的实操笔记：真实报错示例、帧率换算表与前后对比，直接对应站内工具。'
+  : 'Hands-on troubleshooting notes with real before/after samples, comparison tables and direct links to the right tool.';
+const crumbs = [{ name: t.nav.home, path: localPath('/', lang) }, { name: h1, path: localPath('/guides/', lang) }];
+---
+<BaseLayout lang={lang} path="/guides/" title={title} description={meta} jsonld={[breadcrumbLd(crumbs)]} active="guides">
+  <Breadcrumb label={t.common.breadcrumb} items={crumbs.map((x) => ({ name: x.name, href: x.path }))} />
+  <section class="prose">
+    <h1 class="page-title">{h1}</h1>
+    <p>{intro}</p>
+    <div class="guide-grid">
+      {GUIDES.map((g) => {
+        const c = guideContent(g, lang);
+        return (
+          <a class="card guide-card" href={localPath(`/guides/${g.slug}/`, lang)}>
+            <h2>{c.h1}</h2>
+            <p>{c.summary}</p>
+            <span class="guide-meta">{c.readTime} · {c.updated}</span>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+</BaseLayout>

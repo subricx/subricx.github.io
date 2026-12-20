@@ -1,0 +1,11 @@
+---
+import GuideView from '../../../components/views/GuideView.astro';
+import { GUIDES, type GuideEntry } from '../../../data/guides';
+
+export function getStaticPaths() {
+  return GUIDES.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
+}
+interface Props { guide: GuideEntry }
+const { guide } = Astro.props;
+---
+<GuideView lang="zh" guide={guide} />

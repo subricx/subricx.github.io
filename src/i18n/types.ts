@@ -30,7 +30,7 @@ export interface Dict {
   site: { name: string; privacyLine: string };
   nav: {
     skip: string; home: string; allTools: string; openMenu: string; closeMenu: string; expandMenu: string; collapseMenu: string;
-    mainNav: string; tabBar: string; switchLabel: string; switchAria: string; privacy: string; about: string; terms: string; contact: string;
+    mainNav: string; tabBar: string; switchLabel: string; switchAria: string; privacy: string; about: string; terms: string; contact: string; guides: string;
     tabs: { home: string; convert: string; timing: string; clean: string; tools: string };
   };
   categories: Record<CategoryId, { name: string; long: string; intro: string }>;

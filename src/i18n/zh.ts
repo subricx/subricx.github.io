@@ -26,6 +26,7 @@ const zh: Dict = {
     about: '关于',
     terms: '条款',
     contact: '联系',
+    guides: '指南',
     tabs: { home: '首页', convert: '转换', timing: '时间轴', clean: '清理', tools: '工具' },
   },
   categories: {

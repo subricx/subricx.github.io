@@ -1,11 +1,13 @@
 import type { APIRoute } from 'astro';
 import { PAGE_PATHS } from '../lib/tools';
+import { GUIDE_PATHS } from '../data/guides';
 import { SITE_URL } from '../config/site';
 
 const BUILD_DATE = new Date().toISOString().slice(0, 10);
 
 export const GET: APIRoute = () => {
-  const urls = PAGE_PATHS.flatMap((p) => {
+  const allPaths = [...PAGE_PATHS, ...GUIDE_PATHS];
+  const urls = allPaths.flatMap((p) => {
     const en = `${SITE_URL}${p}`;
     const zh = `${SITE_URL}/zh${p}`;
     const alts = `<xhtml:link rel="alternate" hreflang="en" href="${en}"/><xhtml:link rel="alternate" hreflang="zh-Hans" href="${zh}"/><xhtml:link rel="alternate" hreflang="x-default" href="${en}"/>`;

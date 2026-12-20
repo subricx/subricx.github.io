@@ -26,6 +26,7 @@ const en: Dict = {
     about: 'About',
     terms: 'Terms',
     contact: 'Contact',
+    guides: 'Guides',
     tabs: { home: 'Home', convert: 'Convert', timing: 'Timing', clean: 'Clean', tools: 'Tools' },
   },
   categories: {
