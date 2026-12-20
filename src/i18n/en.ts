@@ -24,6 +24,7 @@ const en: Dict = {
     switchAria: '切换到中文 (Switch to Chinese)',
     privacy: 'Privacy',
     about: 'About',
+    terms: 'Terms',
     tabs: { home: 'Home', convert: 'Convert', timing: 'Timing', clean: 'Clean', tools: 'Tools' },
   },
   categories: {
@@ -496,13 +497,26 @@ const en: Dict = {
   },
   privacy: {
     title: 'Privacy – Subrick',
-    meta: 'How Subrick handles your data: subtitle files never leave your device, no account needed, and Google Analytics for visit statistics. Notes on cookies and future ads.',
+    meta: 'How Subrick handles your data: subtitle files never leave your device, no account needed, and notes on Google Analytics, Google AdSense and cookies.',
     h1: 'Privacy',
-    updated: 'Last updated: 12 December 2026',
+    updated: 'Last updated: 20 December 2026',
     sections: [
       { h: 'Your files never leave your device', p: ['Every Subrick tool runs as code inside your browser. When you add a subtitle file, it is read from your device, processed in memory and the result is created on your device. Files are never uploaded to a server, and Subrick does not store, log or see their contents.', 'Nothing is saved between visits. Reloading or closing the page clears every file and result.'] },
-      { h: 'No account. Visit statistics with Google Analytics', p: ['There is no sign-up and no login. Subrick uses Google Analytics (loaded through a Google tag) to count visits and see which pages and tools are used. Google Analytics sets cookies and collects data such as pages viewed, approximate location, device and browser type, and how you arrived. It never receives your subtitle files or their contents, which stay on your device. Learn more in <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">How Google uses information from sites that use its services</a>, and opt out with the <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google Analytics opt-out browser add-on</a>. Subrick shows no ads yet.', 'Like any website, the hosting provider (GitHub Pages) may keep standard server logs such as IP addresses for security and operations. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>.'] },
-      { h: 'Advertising in the future', p: ['To keep the tools free, Subrick may in future show ads served by Google AdSense. If that happens, Google and its partners may use cookies to serve ads based on your previous visits to this and other websites. Ads would appear only in content areas, never inside the tool controls, and your subtitle files would still never leave your device.', 'You can learn how Google uses data at <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">How Google uses information from sites that use its services</a>, read <a href="https://policies.google.com/technologies/ads" rel="noopener">Google’s advertising policies</a>, and opt out of personalised advertising at <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a> or <a href="https://www.aboutads.info/choices/" rel="noopener">www.aboutads.info</a>. This page will be updated before any ads are switched on, including any consent options required where you live.'] },
+      { h: 'No account. Visit statistics with Google Analytics', p: ['There is no sign-up and no login. Subrick uses Google Analytics (loaded through a Google tag) to count visits and see which pages and tools are used. Google Analytics sets cookies and collects data such as pages viewed, approximate location, device and browser type, and how you arrived. It never receives your subtitle files or their contents, which stay on your device. Learn more in <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">How Google uses information from sites that use its services</a>, and opt out with the <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google Analytics opt-out browser add-on</a>.', 'Like any website, the hosting provider (GitHub Pages, with DNS via Cloudflare) may keep standard server logs such as IP addresses for security and operations. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>.'] },
+      { h: 'Advertising and Google AdSense cookies', p: ['To keep the tools free, Subrick may display ads served by Google AdSense. When ads are enabled, Google and its third-party vendors use cookies to serve ads based on your previous visits to this site and other websites. Google’s use of advertising cookies enables it and its partners to serve ads to you based on your visits to Subrick and other sites on the Internet. Ads appear only in content areas, never inside the tool controls, and your subtitle files never leave your device.', 'You can learn how Google uses data at <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">How Google uses information from sites that use its services</a>, read <a href="https://policies.google.com/technologies/ads" rel="noopener">Google’s advertising policies</a>, and opt out of personalised advertising at <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a> or <a href="https://www.aboutads.info/choices/" rel="noopener">www.aboutads.info</a>.'] },
+    ],
+  },
+  terms: {
+    title: 'Terms of Use – Subrick',
+    meta: 'Terms of use for Subrick: free browser-based subtitle tools provided as is, no file uploads, your responsibility for backups and outputs, and advertising notice.',
+    h1: 'Terms of Use',
+    updated: 'Last updated: 20 December 2026',
+    sections: [
+      { h: 'Use of the tools', p: ['Subrick provides free subtitle conversion, retiming, cleaning and checking tools that run directly in your web browser. You may use them for personal or commercial video projects without creating an account.', 'Please do not attempt to disrupt the site, automate abusive traffic against the hosting service, or use the site in any unlawful way.'] },
+      { h: 'Your files and backups', p: ['Because every tool runs locally in your browser, Subrick does not upload, store or keep copies of your subtitle files. Keep a backup of your original files before editing or publishing, and review the previewed output before using it in a live release.'] },
+      { h: 'Accuracy and warranty', p: ['Subrick is provided “as is” without warranties of any kind. Subtitle formats and video player behaviour vary widely, especially when converting styled formats such as ASS to SRT or WebVTT, or when estimating Shorts caption times. You are responsible for verifying converted or retimed files for your target platform.'] },
+      { h: 'Advertising and third-party services', p: ['Subrick uses Google Analytics for visit statistics and may display ads served by Google AdSense to keep the tools free. Third-party services are governed by their own terms and privacy policies. See our <a href="/privacy/">Privacy</a> page for details on cookies and opt-out controls.'] },
+      { h: 'Changes to these terms', p: ['These terms may be updated as new tools or policies are added. Continued use of Subrick after an update means you accept the revised terms.'] },
     ],
   },
   about: {

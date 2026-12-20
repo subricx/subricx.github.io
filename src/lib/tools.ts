@@ -74,4 +74,4 @@ export function recommendConverter(detected: Format, target: Format, current?: s
 }
 
 /** Pages that exist in both languages, as paths without the language prefix. */
-export const PAGE_PATHS = ['/', '/tools/', ...TOOLS.map((t) => `/${t.id}/`), '/privacy/', '/about/'];
+export const PAGE_PATHS = ['/', '/tools/', ...TOOLS.map((t) => `/${t.id}/`), '/privacy/', '/terms/', '/about/'];

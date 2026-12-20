@@ -30,7 +30,7 @@ export interface Dict {
   site: { name: string; privacyLine: string };
   nav: {
     skip: string; home: string; allTools: string; openMenu: string; closeMenu: string; expandMenu: string; collapseMenu: string;
-    mainNav: string; tabBar: string; switchLabel: string; switchAria: string; privacy: string; about: string;
+    mainNav: string; tabBar: string; switchLabel: string; switchAria: string; privacy: string; about: string; terms: string;
     tabs: { home: string; convert: string; timing: string; clean: string; tools: string };
   };
   categories: Record<CategoryId, { name: string; long: string; intro: string }>;
@@ -41,6 +41,7 @@ export interface Dict {
   };
   toolsPage: { title: string; meta: string; h1: string; count: string; shown: string; shown_one: string; filterLabel: string; filterPlaceholder: string; empty: string; clear: string; jump: string };
   privacy: { title: string; meta: string; h1: string; updated: string; sections: Section[] };
+  terms: { title: string; meta: string; h1: string; updated: string; sections: Section[] };
   about: { title: string; meta: string; h1: string; sections: Section[] };
   notFound: { title: string; h1: string; body: string; description: string; home: string; tools: string };
   /** Static pages for old short addresses: 200 + meta refresh on GitHub Pages, never a server redirect. */

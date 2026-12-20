@@ -24,6 +24,7 @@ const zh: Dict = {
     switchAria: 'Switch to English（切换到英文）',
     privacy: '隐私',
     about: '关于',
+    terms: '条款',
     tabs: { home: '首页', convert: '转换', timing: '时间轴', clean: '清理', tools: '工具' },
   },
   categories: {
@@ -495,13 +496,26 @@ const zh: Dict = {
   },
   privacy: {
     title: '隐私政策 – Subrick',
-    meta: 'Subrick 如何对待你的数据：字幕文件不会离开你的设备，不需要账号，只通过 Google Analytics 做匿名访问统计。以及关于 Cookie 和将来投放广告的说明。',
+    meta: 'Subrick 如何对待你的数据：字幕文件不会离开你的设备，不需要账号，以及 Google Analytics、Google AdSense 与 Cookie 说明。',
     h1: '隐私政策',
-    updated: '最后更新：2026 年 12 月 12 日',
+    updated: '最后更新：2026 年 12 月 20 日',
     sections: [
       { h: '你的文件不会离开你的设备', p: ['Subrick 的每个工具都是在你浏览器里运行的代码。添加字幕文件后，文件从你的设备读取、在内存中处理，结果也在你的设备上生成。文件绝不会上传到服务器，Subrick 不会保存、记录或查看其中的内容。', '两次访问之间不保存任何东西。刷新或关闭页面，所有文件和结果都会清空。'] },
-      { h: '无需账号，使用 Google Analytics 统计访问', p: ['不需要注册或登录。Subrick 通过 Google 代码使用 Google Analytics 统计访问量，了解哪些页面和工具被使用。Google Analytics 会设置 Cookie，并收集浏览的页面、大致位置、设备和浏览器类型、来源等信息。它不会收到你的字幕文件或其中的内容，这些始终留在你的设备上。详情见 <a href="https://policies.google.com/technologies/partner-sites?hl=zh-CN" rel="noopener">Google 如何使用来自使用其服务的网站的信息</a>，也可以安装 <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google Analytics 停用浏览器插件</a> 退出统计。本站目前没有广告。', '和所有网站一样，托管服务商（GitHub Pages）可能会出于安全和运维需要保留 IP 地址等标准服务器日志，详见 <a href="https://docs.github.com/zh/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub 隐私声明</a>。'] },
-      { h: '将来可能投放广告', p: ['为了让工具继续免费，Subrick 将来可能会展示由 Google AdSense 提供的广告。届时，Google 及其合作伙伴可能会使用 Cookie，根据你以往访问本站和其他网站的情况投放广告。广告只会出现在内容区域，绝不会放在工具操作区里，你的字幕文件也依然不会离开你的设备。', '你可以在 <a href="https://policies.google.com/technologies/partner-sites?hl=zh-CN" rel="noopener">Google 如何使用来自使用其服务的网站的信息</a> 了解 Google 如何使用数据，阅读 <a href="https://policies.google.com/technologies/ads?hl=zh-CN" rel="noopener">Google 广告政策</a>，并可在 <a href="https://adssettings.google.com" rel="noopener">Google 广告设置</a> 或 <a href="https://www.aboutads.info/choices/" rel="noopener">www.aboutads.info</a> 关闭个性化广告。在启用任何广告之前，我们会先更新本页，包括你所在地区要求的同意选项。'] },
+      { h: '无需账号，使用 Google Analytics 统计访问', p: ['不需要注册或登录。Subrick 通过 Google 代码使用 Google Analytics 统计访问量，了解哪些页面和工具被使用。Google Analytics 会设置 Cookie，并收集浏览的页面、大致位置、设备和浏览器类型、来源等信息。它不会收到你的字幕文件或其中的内容，这些始终留在你的设备上。详情见 <a href="https://policies.google.com/technologies/partner-sites?hl=zh-CN" rel="noopener">Google 如何使用来自使用其服务的网站的信息</a>，也可以安装 <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google Analytics 停用浏览器插件</a> 退出统计。', '和所有网站一样，托管服务商（GitHub Pages，DNS 由 Cloudflare 托管）可能会出于安全和运维需要保留 IP 地址等标准服务器日志，详见 <a href="https://docs.github.com/zh/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub 隐私声明</a>。'] },
+      { h: '广告与 Google AdSense Cookie', p: ['为了让工具保持免费，Subrick 可能会展示由 Google AdSense 提供的广告。启用广告后，Google 及其第三方供应商会使用 Cookie，根据你以往访问本站和其他网站的情况投放广告。广告只会出现在内容区域，绝不会放在工具操作区里，你的字幕文件也依然不会离开你的设备。', '你可以在 <a href="https://policies.google.com/technologies/partner-sites?hl=zh-CN" rel="noopener">Google 如何使用来自使用其服务的网站的信息</a> 了解 Google 如何使用数据，阅读 <a href="https://policies.google.com/technologies/ads?hl=zh-CN" rel="noopener">Google 广告政策</a>，并可在 <a href="https://adssettings.google.com" rel="noopener">Google 广告设置</a> 或 <a href="https://www.aboutads.info/choices/" rel="noopener">www.aboutads.info</a> 关闭个性化广告。'] },
+    ],
+  },
+  terms: {
+    title: '使用条款 – Subrick',
+    meta: 'Subrick 使用条款：免费浏览器端字幕工具按现状提供，不上传文件，用户自行备份并核对结果，以及广告与第三方服务说明。',
+    h1: '使用条款',
+    updated: '最后更新：2026 年 12 月 20 日',
+    sections: [
+      { h: '工具使用', p: ['Subrick 提供完全在浏览器本地运行的字幕转换、时间轴修复、清理与检查工具，无需注册即可用于个人或商业视频项目。', '请勿干扰本站正常运行、发起异常流量或将本站用于任何违法用途。'] },
+      { h: '文件与备份', p: ['由于所有处理均在你的浏览器内完成，Subrick 不会上传、存储或保留任何字幕副本。请在修改和发布前自行保留原始文件备份，并在预览确认结果后再用于正式发布。'] },
+      { h: '准确性与免责说明', p: ['Subrick 按“现状”提供，不作任何明示或默示担保。不同字幕格式与播放器的表现差异较大，尤其是将 ASS 等特效字幕转为 SRT/WebVTT，或按原字幕时长估算竖屏短句时间时，请你在目标平台上自行核对最终效果。'] },
+      { h: '广告与第三方服务', p: ['Subrick 使用 Google Analytics 统计访问情况，并可能展示由 Google AdSense 提供的广告以维持免费服务。第三方服务适用其各自的条款和隐私政策；Cookie 与个性化广告关闭方式详见<a href="/zh/privacy/">隐私政策</a>。'] },
+      { h: '条款更新', p: ['随着新工具或政策调整，本条款可能会更新。更新后继续使用本站即表示接受修订后的条款。'] },
     ],
   },
   about: {
