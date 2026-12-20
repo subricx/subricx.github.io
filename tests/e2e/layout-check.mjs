@@ -6,7 +6,7 @@ const ROOT = new URL('../../dist', import.meta.url).pathname;
 const SCREENS = process.env.SCREENS || '/tmp/shots';
 const FX = new URL('../fixtures/', import.meta.url).pathname;
 const PORT = 4331;
-const pages = ['/', '/tools/', '/srt-to-vtt/', '/vtt-to-srt/', '/srt-to-sbv/', '/sbv-to-srt/', '/sbv-to-vtt/', '/srt-to-ass/', '/ass-to-srt/', '/ass-to-vtt/', '/subtitle-timing-fixer/', '/subtitle-cleaner/', '/shorts-caption-reflow/', '/subtitle-line-checker/', '/subtitle-preflight/', '/youtube-chapters/', '/batch-subtitle-processor/', '/privacy/', '/about/'];
+const pages = ['/', '/tools/', '/srt-to-vtt/', '/vtt-to-srt/', '/srt-to-sbv/', '/sbv-to-srt/', '/sbv-to-vtt/', '/srt-to-ass/', '/ass-to-srt/', '/ass-to-vtt/', '/subtitle-timing-fixer/', '/subtitle-cleaner/', '/shorts-caption-reflow/', '/subtitle-line-checker/', '/subtitle-preflight/', '/youtube-chapters/', '/batch-subtitle-processor/', '/privacy/', '/terms/', '/contact/', '/about/', '/guides/', '/guides/fix-srt-to-vtt-youtube-errors/', '/guides/fix-subtitle-out-of-sync-offset-drift/', '/guides/shorts-reels-tiktok-caption-line-length/'];
 const all = [...pages, ...pages.map((p) => `/zh${p}`), '/does-not-exist/'];
 const server = await serve(ROOT, PORT);
 const browser = await chromium.launch();
@@ -22,7 +22,7 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
     const ov = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     const clipped = await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,.btn,.chip,.rail-item,.tab')].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible').map((el) => el.textContent.trim().slice(0, 30)));
     if (ov > 0 || clipped.length) { bad++; console.log('ISSUE', w, p, 'overflow', ov, clipped); }
-    const noCur = p === '/does-not-exist/';
+    const noCur = p === '/does-not-exist/' || /^\/(zh\/)?(terms|contact|guides)(\/|$)/.test(p);
     if (!mobile && w >= 1280) {
       // Wide desktop: the rail really is expanded (240px, every item labelled, toggle agrees), every page that has a
       // current page marks it exactly once and it sits in the rail's view without scrolling the page, rows keep 44px

@@ -28,7 +28,8 @@ const check = (label, ok, detail = '') => {
 };
 
 const PAGES = [
-  '/', '/tools/', '/privacy/', '/about/',
+  '/', '/tools/', '/privacy/', '/terms/', '/contact/', '/about/',
+  '/guides/', '/guides/fix-srt-to-vtt-youtube-errors/', '/guides/fix-subtitle-out-of-sync-offset-drift/', '/guides/shorts-reels-tiktok-caption-line-length/',
   '/srt-to-vtt/', '/vtt-to-srt/', '/srt-to-sbv/', '/sbv-to-srt/', '/sbv-to-vtt/', '/srt-to-ass/', '/ass-to-srt/', '/ass-to-vtt/',
   '/subtitle-timing-fixer/', '/subtitle-cleaner/', '/subtitle-line-checker/', '/subtitle-preflight/', '/batch-subtitle-processor/',
   '/shorts-caption-reflow/', '/youtube-chapters/',
