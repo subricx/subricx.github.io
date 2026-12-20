@@ -54,7 +54,7 @@ export const GUIDES: GuideEntry[] = [
         {
           h: 'Why a renamed .srt file fails as .vtt',
           p: [
-            'SubRip (.srt) and WebVTT (.vtt) look almost identical in a text editor, so many editors simply rename the file extension. HTML5 <track> elements, course platforms and strict uploaders immediately reject renamed files because WebVTT requires a header line and dot-separated milliseconds.',
+            'SubRip (.srt) and WebVTT (.vtt) look almost identical in a text editor, so many editors simply rename the file extension. HTML5 <code>&lt;track&gt;</code> elements, course platforms and strict uploaders immediately reject renamed files because WebVTT requires a header line and dot-separated milliseconds.',
             'If you want a clean conversion without touching syntax by hand, run the file through the <a href="/srt-to-vtt/">SRT to VTT converter</a>, then verify the result with <a href="/subtitle-preflight/">Subtitle Preflight</a> before publishing.',
           ],
         },
@@ -129,7 +129,7 @@ Notice the dot in the timestamp and clean handoff.`,
         {
           h: '为什么直接把 .srt 改名成 .vtt 会失败',
           p: [
-            'SRT 和 WebVTT 用记事本打开长得几乎一样，很多人会直接改扩展名。但 HTML5 <track> 标签、课程平台和严格的上传器会直接拒绝：WebVTT 强制要求文件第一行必须是 WEBVTT，且毫秒分隔符必须是英文句点而不是逗号。',
+            'SRT 和 WebVTT 用记事本打开长得几乎一样，很多人会直接改扩展名。但 HTML5 <code>&lt;track&gt;</code> 标签、课程平台和严格的上传器会直接拒绝：WebVTT 强制要求文件第一行必须是 WEBVTT，且毫秒分隔符必须是英文句点而不是逗号。',
             '不想手改语法，直接丢进 <a href="/zh/srt-to-vtt/">SRT 转 VTT 转换器</a>，导出后再用 <a href="/zh/subtitle-preflight/">上传前预检</a> 扫一遍即可。',
           ],
         },
