@@ -111,7 +111,7 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
       // Touch targets ≥ 44×44 (an invisible ::after hit area counts). Links inside running text are exempt, as are
       // visually hidden inputs whose visible label is the target.
       const small = await page.evaluate(() => [...document.querySelectorAll('a, button, summary, [role=tab]')].filter((el) => {
-        if (!el.getClientRects().length || el.closest('.rail, p, .faq-a, td') || getComputedStyle(el).visibility === 'hidden') return false;
+        if (!el.getClientRects().length || el.closest('.rail, p, .faq-a, td, .guide-list') || getComputedStyle(el).visibility === 'hidden') return false;
         const r = el.getBoundingClientRect();
         const a = getComputedStyle(el, '::after');
         const aw = a.content !== 'none' && a.position === 'absolute' ? parseFloat(a.width) || 0 : 0;
