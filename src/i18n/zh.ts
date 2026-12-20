@@ -25,6 +25,7 @@ const zh: Dict = {
     privacy: '隐私',
     about: '关于',
     terms: '条款',
+    contact: '联系',
     tabs: { home: '首页', convert: '转换', timing: '时间轴', clean: '清理', tools: '工具' },
   },
   categories: {
@@ -516,6 +517,17 @@ const zh: Dict = {
       { h: '准确性与免责说明', p: ['Subrick 按“现状”提供，不作任何明示或默示担保。不同字幕格式与播放器的表现差异较大，尤其是将 ASS 等特效字幕转为 SRT/WebVTT，或按原字幕时长估算竖屏短句时间时，请你在目标平台上自行核对最终效果。'] },
       { h: '广告与第三方服务', p: ['Subrick 使用 Google Analytics 统计访问情况，并可能展示由 Google AdSense 提供的广告以维持免费服务。第三方服务适用其各自的条款和隐私政策；Cookie 与个性化广告关闭方式详见<a href="/zh/privacy/">隐私政策</a>。'] },
       { h: '条款更新', p: ['随着新工具或政策调整，本条款可能会更新。更新后继续使用本站即表示接受修订后的条款。'] },
+    ],
+  },
+  contact: {
+    title: '联系我们 – Subrick',
+    meta: '联系 Subrick：反馈工具问题、提出功能建议、字幕格式咨询或广告合作，请发邮件至 vvotzs@gmail.com。无需上传字幕文件。',
+    h1: '联系我们',
+    updated: '最后更新：2026 年 12 月 20 日',
+    sections: [
+      { h: '电子邮箱', p: ['如需反馈工具问题、提出新功能建议、咨询字幕格式或洽谈合作，请发送邮件至 <a href="mailto:vvotzs@gmail.com">vvotzs@gmail.com</a>。一般会在两个工作日内回复。'] },
+      { h: '反馈问题时怎么写', p: ['请附上工具页面网址、你使用的设备和浏览器，以及简短的问题说明。因为 Subrick 完全在浏览器本地处理文件，你不需要发送私密字幕原稿；用两行自己编的示例就能复现格式问题。'] },
+      { h: '隐私与广告咨询', p: ['关于 Cookie、Google Analytics、Google AdSense 或使用条款的说明，请查看<a href="/zh/privacy/">隐私政策</a>与<a href="/zh/terms/">使用条款</a>，或直接发邮件至 <a href="mailto:vvotzs@gmail.com">vvotzs@gmail.com</a>。'] },
     ],
   },
   about: {

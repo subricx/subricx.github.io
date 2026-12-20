@@ -43,8 +43,8 @@ describe('tool page copy (SEO)', () => {
       });
     }
     it(`${lang}: titles and descriptions are unique and within length`, () => {
-      const titles = [t.home.title, t.toolsPage.title, t.privacy.title, t.terms.title, t.about.title, ...TOOLS.map((x) => t.tools[x.id].title)];
-      const metas = [t.home.meta, t.toolsPage.meta, t.privacy.meta, t.terms.meta, t.about.meta, ...TOOLS.map((x) => t.tools[x.id].meta)];
+      const titles = [t.home.title, t.toolsPage.title, t.privacy.title, t.terms.title, t.contact.title, t.about.title, ...TOOLS.map((x) => t.tools[x.id].title)];
+      const metas = [t.home.meta, t.toolsPage.meta, t.privacy.meta, t.terms.meta, t.contact.meta, t.about.meta, ...TOOLS.map((x) => t.tools[x.id].meta)];
       expect(new Set(titles).size).toBe(titles.length);
       expect(new Set(metas).size).toBe(metas.length);
       for (const m of metas) expect(m.length).toBeLessThanOrEqual(lang === 'en' ? 180 : 100);

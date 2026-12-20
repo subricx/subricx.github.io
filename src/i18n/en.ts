@@ -25,6 +25,7 @@ const en: Dict = {
     privacy: 'Privacy',
     about: 'About',
     terms: 'Terms',
+    contact: 'Contact',
     tabs: { home: 'Home', convert: 'Convert', timing: 'Timing', clean: 'Clean', tools: 'Tools' },
   },
   categories: {
@@ -517,6 +518,17 @@ const en: Dict = {
       { h: 'Accuracy and warranty', p: ['Subrick is provided “as is” without warranties of any kind. Subtitle formats and video player behaviour vary widely, especially when converting styled formats such as ASS to SRT or WebVTT, or when estimating Shorts caption times. You are responsible for verifying converted or retimed files for your target platform.'] },
       { h: 'Advertising and third-party services', p: ['Subrick uses Google Analytics for visit statistics and may display ads served by Google AdSense to keep the tools free. Third-party services are governed by their own terms and privacy policies. See our <a href="/privacy/">Privacy</a> page for details on cookies and opt-out controls.'] },
       { h: 'Changes to these terms', p: ['These terms may be updated as new tools or policies are added. Continued use of Subrick after an update means you accept the revised terms.'] },
+    ],
+  },
+  contact: {
+    title: 'Contact – Subrick',
+    meta: 'Contact Subrick for bug reports, feature suggestions, subtitle format questions or advertising enquiries. Email vvotzs@gmail.com — no file uploads needed.',
+    h1: 'Contact',
+    updated: 'Last updated: 20 December 2026',
+    sections: [
+      { h: 'Email', p: ['For bug reports, feature requests, subtitle format questions or general enquiries, email <a href="mailto:vvotzs@gmail.com">vvotzs@gmail.com</a>. We typically reply within two business days.'] },
+      { h: 'When reporting a tool issue', p: ['Please include the tool URL, your browser and device, and a short description of what happened. Because Subrick runs entirely in your browser, you never need to send private subtitle files—a two-line invented sample that reproduces the formatting issue is enough.'] },
+      { h: 'Privacy and advertising enquiries', p: ['For questions about cookies, Google Analytics, Google AdSense or our terms, see the <a href="/privacy/">Privacy</a> and <a href="/terms/">Terms of Use</a> pages, or write directly to <a href="mailto:vvotzs@gmail.com">vvotzs@gmail.com</a>.'] },
     ],
   },
   about: {

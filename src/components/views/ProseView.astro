@@ -3,7 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../Breadcrumb.astro';
 import { getDict, localPath, type Lang } from '../../i18n';
 import { breadcrumbLd } from '../../lib/seo';
-interface Props { lang: Lang; page: 'privacy' | 'about' | 'terms' }
+interface Props { lang: Lang; page: 'privacy' | 'about' | 'terms' | 'contact' }
 const { lang, page } = Astro.props;
 const t = getDict(lang);
 const c = t[page];
