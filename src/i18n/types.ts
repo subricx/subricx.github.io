@@ -44,6 +44,11 @@ export interface Dict {
   terms: { title: string; meta: string; h1: string; updated: string; sections: Section[] };
   contact: { title: string; meta: string; h1: string; updated: string; sections: Section[] };
   about: { title: string; meta: string; h1: string; sections: Section[] };
+  feedback: {
+    button: string; prompt: string; title: string; intro: string;
+    messageLabel: string; messagePlaceholder: string; emailLabel: string; emailPlaceholder: string;
+    submit: string; cancel: string; success: string; error: string; fallback: string;
+  };
   notFound: { title: string; h1: string; body: string; description: string; home: string; tools: string };
   /** Static pages for old short addresses: 200 + meta refresh on GitHub Pages, never a server redirect. */
   redirect: { title: string; h1: string; body: string; cta: string };

@@ -40,6 +40,7 @@ const clientData = {
   </header>
   <script is:inline type="application/json" id="sb-i18n" set:html={JSON.stringify(clientData)} />
   <div class="ws-container"><slot /></div>
+  <p class="ws-feedback"><button type="button" class="btn btn-text btn-sm" data-feedback-open><Icon name="feedback" size={18} />{t.feedback.prompt}</button></p>
   <AdSlot t={t} placement="below-workspace" />
   <ToolAbout about={copy.about} lang={lang} />
   <HowItWorks steps={copy.how} title={copy.howTitle} />

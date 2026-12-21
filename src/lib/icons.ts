@@ -40,6 +40,7 @@ export const ICONS: Record<string, string> = {
   zip: O('M13 3.5H6.5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9zM13 3.5V9h5.5M10 4v2M10 7.5v2M10 11v2M9 14.5h2v3H9z'),
   privacy: O('M12 3.5 5 6.2v5.6c0 4.3 3 7.6 7 8.7 4-1.1 7-4.4 7-8.7V6.2z'),
   aboutIcon: O(`${CIRCLE}M12 11v5.5M12 7.8v.3`),
+  feedback: O('M4.5 5.5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-7.5L7.5 20v-3.5h-3a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zM8 10h8M8 13h5'),
 };
 
 export function svg(name: string, size = 24, cls = ''): string {

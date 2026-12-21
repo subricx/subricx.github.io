@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import FeedbackDialog from './FeedbackDialog.astro';
 import { CATEGORIES, toolsIn } from '../lib/tools';
 import { localPath, type Dict, type Lang } from '../i18n';
 interface Props { t: Dict; lang: Lang }
@@ -27,6 +28,10 @@ const { t, lang } = Astro.props;
       </div>
     </div>
     <p class="footer-note"><Icon name="shield" size={18} />{t.common.footerNote}</p>
-    <p>© 2026 Subrick</p>
+    <div class="footer-foot">
+      <p>© 2026 Subrick</p>
+      <button type="button" class="btn btn-secondary btn-sm" data-feedback-open><Icon name="feedback" size={18} />{t.feedback.button}</button>
+    </div>
   </div>
 </footer>
+<FeedbackDialog t={t} lang={lang} />

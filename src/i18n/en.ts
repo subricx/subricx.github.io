@@ -501,11 +501,12 @@ const en: Dict = {
     title: 'Privacy – Subrick',
     meta: 'How Subrick handles your data: subtitle files never leave your device, no account needed, and notes on Google Analytics, Google AdSense and cookies.',
     h1: 'Privacy',
-    updated: 'Last updated: 20 December 2026',
+    updated: 'Last updated: 21 December 2026',
     sections: [
       { h: 'Your files never leave your device', p: ['Every Subrick tool runs as code inside your browser. When you add a subtitle file, it is read from your device, processed in memory and the result is created on your device. Files are never uploaded to a server, and Subrick does not store, log or see their contents.', 'Nothing is saved between visits. Reloading or closing the page clears every file and result.'] },
       { h: 'No account. Visit statistics with Google Analytics', p: ['There is no sign-up and no login. Subrick uses Google Analytics (loaded through a Google tag) to count visits and see which pages and tools are used. Google Analytics sets cookies and collects data such as pages viewed, approximate location, device and browser type, and how you arrived. It never receives your subtitle files or their contents, which stay on your device. Learn more in <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">How Google uses information from sites that use its services</a>, and opt out with the <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google Analytics opt-out browser add-on</a>.', 'Like any website, the hosting provider (GitHub Pages, with DNS via Cloudflare) may keep standard server logs such as IP addresses for security and operations. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>.'] },
       { h: 'Advertising and Google AdSense cookies', p: ['To keep the tools free, Subrick may display ads served by Google AdSense. When ads are enabled, Google and its third-party vendors use cookies to serve ads based on your previous visits to this site and other websites. Google’s use of advertising cookies enables it and its partners to serve ads to you based on your visits to Subrick and other sites on the Internet. Ads appear only in content areas, never inside the tool controls, and your subtitle files never leave your device.', 'You can learn how Google uses data at <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">How Google uses information from sites that use its services</a>, read <a href="https://policies.google.com/technologies/ads" rel="noopener">Google’s advertising policies</a>, and opt out of personalised advertising at <a href="https://adssettings.google.com" rel="noopener">Google Ads Settings</a> or <a href="https://www.aboutads.info/choices/" rel="noopener">www.aboutads.info</a>.'] },
+      { h: 'Feedback form', p: ['If you use the optional feedback form, the message, any reply email you provide and the page URL are sent through Google Apps Script and stored in Google Sheets solely to respond to your report.'] },
     ],
   },
   terms: {
@@ -572,6 +573,21 @@ const en: Dict = {
     allToolsLink: "Browse all subtitle tools",
     ogTagline: "Free · No sign-up · Nothing uploaded",
     ogImageAlt: "Subrick: {title}",
+  },
+  feedback: {
+    button: 'Feedback',
+    prompt: 'Something wrong? Send feedback',
+    title: 'Send feedback',
+    intro: 'Tell us what went wrong or what could be better. Subtitle files are never sent — only this message and the page address.',
+    messageLabel: 'Message',
+    messagePlaceholder: 'What happened, or what would you like to see?',
+    emailLabel: 'Reply email (optional)',
+    emailPlaceholder: 'you@example.com',
+    submit: 'Send feedback',
+    cancel: 'Cancel',
+    success: 'Thanks — your feedback was sent.',
+    error: 'Could not send right now. Please try again, or email us directly.',
+    fallback: 'Or email us directly:',
   },
   ui: {
     // Dropzone

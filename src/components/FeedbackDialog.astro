@@ -1,0 +1,127 @@
+---
+import Icon from './Icon.astro';
+import type { Dict, Lang } from '../i18n';
+import { FEEDBACK_ENDPOINT, FEEDBACK_EMAIL } from '../config/feedback';
+interface Props { t: Dict; lang: Lang }
+const { t, lang } = Astro.props;
+const f = t.feedback;
+const mailto = `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(lang === 'zh' ? 'Subrick 反馈' : 'Subrick feedback')}`;
+---
+<dialog id="feedback-dialog" class="fb-dialog" data-feedback-dialog aria-labelledby="feedback-title" data-endpoint={FEEDBACK_ENDPOINT} data-locale={lang}>
+  <div class="fb-inner">
+    <header class="fb-head">
+      <h2 id="feedback-title">{f.title}</h2>
+      <button type="button" class="icon-btn fb-close" data-feedback-close aria-label={t.ui['act.close']}><Icon name="close" /></button>
+    </header>
+    <form class="fb-form" data-feedback-form novalidate>
+      <p class="fb-intro">{f.intro}</p>
+      <div class="fb-field">
+        <label for="feedback-message">{f.messageLabel}</label>
+        <textarea id="feedback-message" name="message" rows="5" maxlength="2000" required placeholder={f.messagePlaceholder}></textarea>
+      </div>
+      <div class="fb-field">
+        <label for="feedback-email">{f.emailLabel}</label>
+        <input id="feedback-email" name="email" type="email" maxlength="200" autocomplete="email" inputmode="email" placeholder={f.emailPlaceholder} />
+      </div>
+      <div class="fb-hp" aria-hidden="true">
+        <label for="feedback-website">Website</label>
+        <input id="feedback-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+      <p class="fb-status" data-feedback-status role="status" aria-live="polite" hidden></p>
+      <p class="fb-fallback" data-feedback-fallback hidden>{f.fallback} <a href={mailto}>{FEEDBACK_EMAIL}</a></p>
+      <div class="fb-actions">
+        <button type="button" class="btn btn-tonal" data-feedback-close>{f.cancel}</button>
+        <button type="submit" class="btn btn-primary" data-feedback-submit>{f.submit}</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<script>
+  const dlg = document.querySelector<HTMLDialogElement>('[data-feedback-dialog]');
+  if (dlg) {
+    const form = dlg.querySelector<HTMLFormElement>('[data-feedback-form]')!;
+    const message = dlg.querySelector<HTMLTextAreaElement>('#feedback-message')!;
+    const email = dlg.querySelector<HTMLInputElement>('#feedback-email')!;
+    const hp = dlg.querySelector<HTMLInputElement>('#feedback-website')!;
+    const submit = dlg.querySelector<HTMLButtonElement>('[data-feedback-submit]')!;
+    const status = dlg.querySelector<HTMLElement>('[data-feedback-status]')!;
+    const fallback = dlg.querySelector<HTMLElement>('[data-feedback-fallback]')!;
+    const endpoint = dlg.dataset.endpoint!;
+    const locale = dlg.dataset.locale === 'zh' ? 'zh' : 'en';
+    const copy = locale === 'zh'
+      ? { sending: '发送中…', submit: '发送反馈', success: '谢谢，反馈已发送。', error: '暂时发送失败，请稍后再试，或直接发邮件给我们。' }
+      : { sending: 'Sending…', submit: 'Send feedback', success: 'Thanks — your feedback was sent.', error: 'Could not send right now. Please try again, or email us directly.' };
+    let busy = false;
+    const setStatus = (state: 'success' | 'error' | null, text = '') => {
+      status.hidden = !state;
+      status.dataset.state = state ?? '';
+      status.textContent = text;
+      fallback.hidden = state !== 'error';
+    };
+    const open = () => {
+      setStatus(null);
+      dlg.showModal();
+      document.documentElement.classList.add('fb-open');
+      message.focus();
+    };
+    const close = () => dlg.close();
+    document.querySelectorAll<HTMLElement>('[data-feedback-open]').forEach((b) => b.addEventListener('click', open));
+    dlg.querySelectorAll<HTMLElement>('[data-feedback-close]').forEach((b) => b.addEventListener('click', close));
+    dlg.addEventListener('close', () => {
+      document.documentElement.classList.remove('fb-open');
+      setStatus(null);
+    });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const text = message.value.trim();
+      if (!text) {
+        message.setCustomValidity(locale === 'zh' ? '请填写反馈内容。' : 'Please enter a message.');
+        form.reportValidity();
+        message.setCustomValidity('');
+        message.focus();
+        return;
+      }
+      if (email.value.trim() && !email.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      busy = true;
+      submit.disabled = true;
+      submit.textContent = copy.sending;
+      setStatus(null);
+      const ctrl = new AbortController();
+      const timer = window.setTimeout(() => ctrl.abort(), 15000);
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            message: text,
+            page: window.location.href,
+            locale,
+            tool: document.title,
+            email: email.value.trim(),
+            website: hp.value,
+          }),
+          signal: ctrl.signal,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        let data: { ok?: boolean } | null = null;
+        try { data = await res.json(); } catch { data = null; }
+        if (data && data.ok === false) throw new Error('rejected');
+        form.reset();
+        setStatus('success', copy.success);
+        dlg.querySelector<HTMLElement>('[data-feedback-close]')?.focus();
+      } catch {
+        setStatus('error', copy.error);
+      } finally {
+        window.clearTimeout(timer);
+        busy = false;
+        submit.disabled = false;
+        submit.textContent = copy.submit;
+      }
+    });
+  }
+</script>
