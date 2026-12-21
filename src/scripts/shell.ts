@@ -40,8 +40,10 @@ toggles.forEach((b) =>
 );
 document.querySelectorAll('[data-menu-close]').forEach((el) => el.addEventListener('click', () => closeDrawer()));
 rail?.addEventListener('click', (e) => {
-  if ((e.target as HTMLElement).closest('a')) closeDrawer(false);
-});
+  // Close the phone drawer before a link navigates or the Feedback dialog opens on top of the scrim.
+  const target = e.target as HTMLElement;
+  if (target.closest('a, [data-feedback-open]')) closeDrawer(false);
+}, true);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeDrawer();
   if (e.key === 'Tab' && body.classList.contains('drawer-open') && rail) {

@@ -68,6 +68,7 @@ button { cursor: pointer; }
 .rail-item:hover { background: var(--fill); text-decoration: none; }
 .rail-item[aria-current="page"] { background: var(--fill); font-weight: 700; }
 .rail-item .ic { width: 24px; height: 24px; }
+button.rail-item { align-self: stretch; width: auto; border: 0; background: transparent; font-family: inherit; text-align: left; }
 .rail-foot { margin-top: auto; padding-top: 12px; }
 /* collapsed: icon only, label as tooltip */
 body:not(.rail-open) .rail .rail-label {

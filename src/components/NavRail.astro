@@ -24,6 +24,7 @@ const cur = (id: string) => (active === id ? 'page' : undefined);
       ))}
     </>
   ))}
+  <button type="button" class="rail-item rail-feedback" data-feedback-open aria-label={t.feedback.button}><Icon name="feedback" /><span class="rail-label">{t.feedback.button}</span></button>
   <div class="rail-foot">
     <div class="rail-sep"></div>
     <a href={localPath('/privacy/', lang)} aria-current={cur('privacy')}>{t.nav.privacy}</a>
