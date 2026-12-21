@@ -431,6 +431,7 @@ const tests = {
       if (blocks.some((b) => b.includes('00:00:05,000 --> 00:00:05,000'))) throw new Error('zero duration not repaired');
     });
     // With timing repair off, the zero-duration cue is an error on screen, not a quiet success.
+    await page.locator('#pf-repair').evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
     await page.uncheck('#pf-repair', { force: true });
     await page.locator('[data-options] [data-run]').click();
     await page.waitForSelector('[data-result] .summary-error');
@@ -469,6 +470,10 @@ const tests = {
     // Optional Shorts/CJK split: short captions, every word kept, times marked as an estimate.
     await page.reload();
     await page.setInputFiles('[data-input]', FX + 'shorts.srt');
+    await page.waitForSelector('[data-result] [data-download-btn]');
+    // The hidden 1×1 checkbox can land under the fixed app bar or bottom bar when the page auto-scrolls to the
+    // result; center it first so the forced click hits the checkbox rather than fixed chrome.
+    await page.locator('#pf-reflow').evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'center' }));
     await page.check('#pf-reflow', { force: true });
     await page.locator('[data-options] [data-run]').click();
     await page.waitForSelector('[data-result] [data-download-btn]');
