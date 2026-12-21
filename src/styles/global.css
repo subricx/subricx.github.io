@@ -305,8 +305,14 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .footer li a { display: inline-block; color: var(--text-muted); padding: 4px 0; }
 .footer-note { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
 .footer-note .ic { width: 18px; height: 18px; color: var(--success); }
-@media (max-width: 1023.98px) { .footer-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 639.98px) { .footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .footer li a { padding: 10px 0; } }
+@media (max-width: 1023.98px) {
+  .footer-cols { display: block; columns: 3; column-gap: 24px; }
+  .footer-cols > div { break-inside: avoid; -webkit-column-break-inside: avoid; margin-bottom: 24px; }
+}
+@media (max-width: 639.98px) {
+  .footer-cols { columns: 2; }
+  .footer li a { padding: 10px 0; }
+}
 
 /* Ad slot */
 .ad-slot { margin-top: 32px; min-height: 100px; }
