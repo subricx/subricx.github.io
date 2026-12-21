@@ -308,10 +308,13 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .footer ul { list-style: none; margin: 0; padding: 0; }
 .footer li a { display: inline-block; color: var(--text-muted); padding: 4px 0; }
 .footer li a:hover { color: var(--text); }
-.footer-note { display: flex; align-items: center; gap: 8px; margin: 24px 0 0; }
-.footer-note .ic { width: 18px; height: 18px; color: var(--success); }
-.footer-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
-.footer-foot p { margin: 0; }
+.footer-bottom { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 12px; line-height: 18px; color: var(--text-muted); }
+.footer-note { display: flex; align-items: center; gap: 6px; margin: 0; flex: 0 1 auto; min-width: 0; }
+.footer-note .ic { flex: none; width: 16px; height: 16px; color: var(--success); }
+.footer-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-left: auto; }
+.footer-copy { margin: 0; white-space: nowrap; }
+.footer-bottom .btn { --h: 32px; padding: 0 12px; font-size: 12px; }
+.footer-bottom .btn .ic { width: 16px; height: 16px; }
 @media (max-width: 1023.98px) {
   .footer-cols { display: block; columns: 3; column-gap: 24px; }
   .footer-cols > div { break-inside: avoid; -webkit-column-break-inside: avoid; margin-bottom: 24px; }
@@ -319,6 +322,9 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 @media (max-width: 639.98px) {
   .footer-cols { columns: 2; }
   .footer li a { padding: 10px 0; }
+  .footer-bottom { gap: 8px 12px; padding-top: 14px; }
+  .footer-meta { width: 100%; justify-content: space-between; margin-left: 0; }
+  .footer-bottom .btn { --h: 44px; font-size: 13px; }
 }
 
 /* Subtle feedback trigger below each tool panel. */

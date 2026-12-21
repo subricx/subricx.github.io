@@ -27,10 +27,12 @@ const { t, lang } = Astro.props;
         </ul>
       </div>
     </div>
-    <p class="footer-note"><Icon name="shield" size={18} />{t.common.footerNote}</p>
-    <div class="footer-foot">
-      <p>© 2026 Subrick</p>
-      <button type="button" class="btn btn-secondary btn-sm" data-feedback-open><Icon name="feedback" size={18} />{t.feedback.button}</button>
+    <div class="footer-bottom">
+      <p class="footer-note"><Icon name="shield" size={16} />{t.common.footerNote}</p>
+      <div class="footer-meta">
+        <p class="footer-copy">© 2026 Subrick</p>
+        <button type="button" class="btn btn-secondary btn-sm" data-feedback-open><Icon name="feedback" size={16} />{t.feedback.button}</button>
+      </div>
     </div>
   </div>
 </footer>
