@@ -95,13 +95,16 @@ export const LOCALE_GUIDES: LocaleGuide[] = [
         },
         {
           h: 'Subrick の文字コード処理（実際の動作）',
-          p: ['Subrick はファイルのバイト列を次の順番で調べて文字に変換します。推測で読まず、読めなかった場合は警告を出す設計です。', '注意：EUC-JP は上記の自動判別の対象外です。また、すでに文字化けした文字列がテキストとして保存されている二重エンコードは自動で元に戻せないので、元のファイルから作り直してください。'],
+          p: ['Subrick はファイルのバイト列を次の順番で調べて文字に変換します。推測で読まず、読めなかった場合は警告を出す設計です。'],
           list: [
             '先頭の BOM（バイト順マーク）を見て、UTF-8・UTF-16 LE・UTF-16 BE を判別します。BOM のない UTF-16 も自動で見分けます。',
             '厳密な UTF-8 として読めるかを確認します。',
             'UTF-8 として読めない場合は、GB18030・Big5・Shift_JIS の3種類を試し、日本語・中国語として自然な文字が最も多いものを採用します。Shift_JIS の日本語 SRT はこの経路で自動的に UTF-8 へ変換されます。',
             'いずれにも当てはまらない場合は Windows-1252 として読み込み、「文字が正しく表示されない可能性があります」という警告を表示します。',
             '書き出すファイルは常に UTF-8（BOM なし）です。元ファイルは変更されず、処理はすべてブラウザ内で完結します。',
+          ],
+          pAfter: [
+            '注意：EUC-JP は上記の自動判別の対象外です。また、すでに文字化けした文字列がテキストとして保存されている二重エンコードは自動で元に戻せないので、元のファイルから作り直してください。',
           ],
         },
         {
@@ -186,13 +189,16 @@ Señor, el niño también quiere ir.`,
         },
         {
           h: 'Cómo trata Subrick las codificaciones (comprobado)',
-          p: ['Subrick revisa los bytes del archivo en este orden y no supone una codificación a ciegas: si no puede leerlo, avisa.', 'En un SRT en español guardado en Windows-1252, á, é, í, ó, ú, ñ, ¿ y ¡ están en el rango que Windows-1252 comparte con Latin-1, así que el texto se recupera y se escribe en UTF-8. Revisa igualmente la vista previa: si algún símbolo raro (comillas tipográficas, € u otro signo fuera de ese rango) no aparece bien, vuelve a guardar el original como UTF-8 desde el editor.'],
+          p: ['Subrick revisa los bytes del archivo en este orden y no supone una codificación a ciegas: si no puede leerlo, avisa.'],
           list: [
             'Primero busca la marca BOM (UTF-8, UTF-16 LE, UTF-16 BE) y también reconoce UTF-16 sin BOM.',
             'Si no hay BOM, intenta leer el archivo como UTF-8 estricto.',
             'Si no es UTF-8 válido, prueba GB18030, Big5 y Shift_JIS (pensados para chino y japonés) y se queda con el que produce texto natural.',
             'Si ninguno encaja, lee el archivo como Windows-1252 y muestra un aviso de que algunos caracteres podrían no verse bien (en la interfaz en inglés: «Some characters may display incorrectly. Save the file as UTF-8 and try again.»).',
             'La salida siempre es UTF-8 sin BOM. Todo se procesa en tu navegador: el archivo no sale de tu dispositivo.',
+          ],
+          pAfter: [
+            'En un SRT en español guardado en Windows-1252, á, é, í, ó, ú, ñ, ¿ y ¡ están en el rango que Windows-1252 comparte con Latin-1, así que el texto se recupera y se escribe en UTF-8. Revisa igualmente la vista previa: si algún símbolo raro (comillas tipográficas, € u otro signo fuera de ese rango) no aparece bien, vuelve a guardar el original como UTF-8 desde el editor.',
           ],
         },
         {
@@ -276,13 +282,16 @@ DÃ©jÃ  Ã©tÃ©, garÃ§on, Å“uvre, lâ€™Ã©cole.`,
         },
         {
           h: 'Comment Subrick traite les encodages (vérifié)',
-          p: ['Subrick examine les octets dans cet ordre et ne suppose pas un encodage au hasard : s’il n’arrive pas à lire, il prévient.', 'Pour un SRT français enregistré en Windows-1252, é, è, ê, ç, à et les autres lettres accentuées du jeu Latin-1 sont récupérées telles quelles. Le œ (0x9C) et l’apostrophe typographique ’ (0x92) dépendent du décodage Windows-1252 du navigateur : vérifiez la prévisualisation, et si ces deux signes manquent, enregistrez la source en UTF-8 avant de la charger.'],
+          p: ['Subrick examine les octets dans cet ordre et ne suppose pas un encodage au hasard : s’il n’arrive pas à lire, il prévient.'],
           list: [
             'Il repère d’abord le BOM (UTF-8, UTF-16 LE, UTF-16 BE) et reconnaît aussi l’UTF-16 sans BOM.',
             'Sans BOM, il tente une lecture UTF-8 stricte.',
             'Si ce n’est pas de l’UTF-8 valide, il essaie GB18030, Big5 et Shift_JIS (encodages chinois et japonais) et garde celui qui produit le texte le plus naturel.',
             'Si aucun ne convient, il lit le fichier comme Windows-1252 et affiche un avertissement indiquant que certains caractères peuvent mal s’afficher (dans l’interface en anglais : « Some characters may display incorrectly. Save the file as UTF-8 and try again. »).',
             'La sortie est toujours en UTF-8 sans BOM. Tout est traité dans votre navigateur : le fichier ne quitte pas votre appareil.',
+          ],
+          pAfter: [
+            'Pour un SRT français enregistré en Windows-1252, é, è, ê, ç, à et les autres lettres accentuées du jeu Latin-1 sont récupérées telles quelles. Le œ (0x9C) et l’apostrophe typographique ’ (0x92) dépendent du décodage Windows-1252 du navigateur : vérifiez la prévisualisation, et si ces deux signes manquent, enregistrez la source en UTF-8 avant de la charger.',
           ],
         },
         {
@@ -366,13 +375,16 @@ GrÃ¶ÃŸe, StraÃŸe, Ãœbung, Ã–sterreich, schÃ¶n, Ã„pfel.`,
         },
         {
           h: 'Wie Subrick Zeichenkodierungen behandelt (geprüft)',
-          p: ['Subrick prüft die Bytes in dieser Reihenfolge und rät nicht blind: Wenn es nicht sicher lesen kann, warnt es.', 'Bei einer deutschen SRT in Windows-1252 liegen ä, ö, ü, ß und die meisten Sonderzeichen im Bereich, den Windows-1252 mit Latin-1 teilt; sie werden korrekt gelesen und als UTF-8 geschrieben. Prüfen Sie trotzdem die Vorschau: Falls Zeichen wie € oder typografische Anführungszeichen fehlen, speichern Sie die Quelle im Editor als UTF-8.'],
+          p: ['Subrick prüft die Bytes in dieser Reihenfolge und rät nicht blind: Wenn es nicht sicher lesen kann, warnt es.'],
           list: [
             'Zuerst wird der BOM gesucht (UTF-8, UTF-16 LE, UTF-16 BE); UTF-16 ohne BOM wird ebenfalls erkannt.',
             'Ohne BOM wird eine strenge UTF-8-Leseprobe versucht.',
             'Ist die Datei kein gültiges UTF-8, werden GB18030, Big5 und Shift_JIS (für Chinesisch und Japanisch) probiert; gewählt wird die Variante mit dem natürlichsten Text.',
             'Passt keine davon, wird die Datei als Windows-1252 gelesen und ein Warnhinweis angezeigt, dass einige Zeichen falsch dargestellt werden könnten (in der englischen Oberfläche: „Some characters may display incorrectly. Save the file as UTF-8 and try again.“).',
             'Die Ausgabe ist immer UTF-8 ohne BOM. Alles läuft im Browser: Die Datei verlässt Ihr Gerät nicht.',
+          ],
+          pAfter: [
+            'Bei einer deutschen SRT in Windows-1252 liegen ä, ö, ü, ß und die meisten Sonderzeichen im Bereich, den Windows-1252 mit Latin-1 teilt; sie werden korrekt gelesen und als UTF-8 geschrieben. Prüfen Sie trotzdem die Vorschau: Falls Zeichen wie € oder typografische Anführungszeichen fehlen, speichern Sie die Quelle im Editor als UTF-8.',
           ],
         },
         {

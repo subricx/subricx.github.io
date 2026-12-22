@@ -41,6 +41,7 @@ const articleLd = {
             {s.list.map((item) => <li set:html={item} />)}
           </ul>
         )}
+        {s.pAfter?.map((para) => <p set:html={para} />)}
         {s.code && (
           <figure class="guide-code">
             {s.codeLabel && <figcaption>{s.codeLabel}</figcaption>}

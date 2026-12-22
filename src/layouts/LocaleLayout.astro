@@ -23,7 +23,7 @@ const canonical = abs(path);
 const ogImage = `${SITE_URL}/og/en/home.png`;
 const pilotLinks = LANGUAGES.map((l) => ({
   code: l.code,
-  label: l.code === 'en' ? 'Guides · English' : l.code === 'zh' ? '指南 · 中文' : l.label,
+  label: l.code === 'en' ? chrome.footerGuidesEn : l.code === 'zh' ? chrome.footerGuidesZh : l.label,
   href: l.code === 'en' ? '/guides/' : l.code === 'zh' ? '/zh/guides/' : l.pilotPath!,
   htmlLang: l.htmlLang,
 }));

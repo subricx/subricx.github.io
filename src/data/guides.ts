@@ -9,6 +9,8 @@ export interface GuideSection {
   h: string;
   p?: string[];
   list?: string[];
+  /** Optional paragraphs rendered after the list (pilot locale guides only). */
+  pAfter?: string[];
   codeLabel?: string;
   code?: string;
   table?: GuideTable;
