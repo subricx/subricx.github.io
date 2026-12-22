@@ -12,8 +12,8 @@ const { t, homeHref, altHref, altLang } = Astro.props;
   </button>
   <Logo href={homeHref} label={`Subrick – ${t.nav.home}`} />
   <div class="appbar-end">
-    <a class="lang-switch" href={altHref} hreflang={altLang} lang={altLang} aria-label={t.nav.switchAria} data-lang-switch>
-      <Icon name="languages" size={20} /><span>{t.nav.switchLabel}</span>
+    <a class="lang-switch" href={altHref} hreflang={altLang} lang={altLang} aria-label={t.nav.switchAria} title={t.nav.switchAria} data-lang-switch>
+      <Icon name="languages" size={22} />
     </a>
     <button type="button" class="icon-btn menu-mobile" data-menu-toggle aria-controls="rail" aria-expanded="false" aria-label={t.nav.openMenu}>
       <Icon name="menu" />
