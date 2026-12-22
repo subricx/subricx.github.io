@@ -7,9 +7,7 @@ const SCREENS = process.env.SCREENS || '/tmp/shots';
 const FX = new URL('../fixtures/', import.meta.url).pathname;
 const PORT = 4331;
 const pages = ['/', '/tools/', '/srt-to-vtt/', '/vtt-to-srt/', '/srt-to-sbv/', '/sbv-to-srt/', '/sbv-to-vtt/', '/srt-to-ass/', '/ass-to-srt/', '/ass-to-vtt/', '/subtitle-timing-fixer/', '/subtitle-cleaner/', '/shorts-caption-reflow/', '/subtitle-line-checker/', '/subtitle-preflight/', '/youtube-chapters/', '/batch-subtitle-processor/', '/privacy/', '/terms/', '/contact/', '/about/', '/guides/', '/guides/fix-srt-to-vtt-youtube-errors/', '/guides/fix-subtitle-out-of-sync-offset-drift/', '/guides/shorts-reels-tiktok-caption-line-length/', '/guides/premiere-pro-srt-import-errors/', '/guides/youtube-srt-upload-couldnt-process-fix/', '/guides/zoom-teams-vtt-to-srt-remove-speaker-tags/'];
-// Standalone pilot locale guides (no rail, no en/zh twin).
-const localePages = ['/ja/guides/srt-mojibake-shift-jis-utf-8/', '/es/guides/subtitulos-srt-acentos-error-youtube/', '/fr/guides/sous-titres-accents-casses-srt-utf-8/', '/de/guides/srt-umlaute-fehler-utf-8/'];
-const all = [...pages, ...pages.map((p) => `/zh${p}`), ...localePages, '/does-not-exist/'];
+const all = [...pages, ...pages.map((p) => `/zh${p}`), '/does-not-exist/'];
 const server = await serve(ROOT, PORT);
 const browser = await chromium.launch();
 let bad = 0;
@@ -25,7 +23,7 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
     const clipped = await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,.btn,.chip,.rail-item,.tab')].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible').map((el) => el.textContent.trim().slice(0, 30)));
     if (ov > 0 || clipped.length) { bad++; console.log('ISSUE', w, p, 'overflow', ov, clipped); }
     const noCur = p === '/does-not-exist/' || /^\/(zh\/)?(terms|contact|guides)(\/|$)/.test(p);
-    if (!localePages.includes(p) && !mobile && w >= 1280) {
+    if (!mobile && w >= 1280) {
       // Wide desktop: the rail really is expanded (240px, every item labelled, toggle agrees), every page that has a
       // current page marks it exactly once and it sits in the rail's view without scrolling the page, rows keep 44px
       // (the rail scrolls on short screens), and the footer column lines up with the content column. An empty rail
@@ -60,7 +58,7 @@ for (const [w, h, mobile] of [[360, 740, true], [390, 844, true], [768, 1024, tr
       });
       const footUnmarked = d.footCur !== null && (d.footCur === 'rgba(0, 0, 0, 0)' || d.footCurWeight !== '700');
       if (!d.open || d.expanded !== 'true' || d.railW !== 240 || d.rows < 14 || d.labels !== d.rows || d.curCount !== (noCur ? 0 : 1) || (!noCur && d.curVisible !== true) || footUnmarked || d.scrollY !== 0 || d.minRow < 44 || d.dl > 1 || d.dr > 1) { bad++; console.log('DESKNAV', w, p, d); }
-    } else if (!localePages.includes(p) && !mobile && w >= 1024) {
+    } else if (!mobile && w >= 1024) {
       // 1024–1279: icon rail, no labels, no group headings, still one current item, page never scrolled by the shell.
       const d = await page.evaluate(() => {
         const railEl = document.querySelector('#rail');

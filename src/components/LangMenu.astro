@@ -1,22 +1,20 @@
 ---
 import Icon from './Icon.astro';
-import { LANGUAGES, MENU_LABEL, type SiteLang } from '../lib/languages';
+import type { Lang } from '../i18n';
 interface Props {
   /** Current page language. */
-  lang: SiteLang;
+  lang: Lang;
   /** Page path without language prefix (e.g. "/srt-to-vtt/"); ignored when twins is false. */
   path: string;
-  /** True when the page has both an English and a Chinese version (false for 404 and pilot pages). */
+  /** True when the page has both an English and a Chinese version (false for 404). */
   twins?: boolean;
 }
 const { lang, path, twins = true } = Astro.props;
-const hrefFor = (code: SiteLang) => {
-  if (code === 'en') return twins ? path : '/';
-  if (code === 'zh') return twins ? `/zh${path}` : '/zh/';
-  return LANGUAGES.find((l) => l.code === code)!.pilotPath!;
-};
-const items = LANGUAGES.map((l) => ({ ...l, href: hrefFor(l.code as SiteLang) }));
-const label = MENU_LABEL[lang];
+const items: { code: Lang; label: string; htmlLang: string; href: string }[] = [
+  { code: 'en', label: 'English', htmlLang: 'en', href: twins ? path : '/' },
+  { code: 'zh', label: '中文', htmlLang: 'zh-Hans', href: twins ? `/zh${path}` : '/zh/' },
+];
+const label = lang === 'zh' ? '选择语言' : 'Choose language';
 ---
 <div class="lang-menu-wrap" data-lang-menu>
   <button type="button" class="lang-switch" aria-label={label} title={label} aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" data-lang-switch>
@@ -25,7 +23,7 @@ const label = MENU_LABEL[lang];
   <ul class="lang-menu" id="lang-menu" data-lang-list hidden>
     {items.map((it) => (
       <li>
-        <a href={it.href} lang={it.htmlLang} hreflang={it.hreflang} aria-current={it.code === lang ? 'page' : undefined}>
+        <a href={it.href} lang={it.htmlLang} hreflang={it.htmlLang} aria-current={it.code === lang ? 'page' : undefined}>
           <span>{it.label}</span>
         </a>
       </li>

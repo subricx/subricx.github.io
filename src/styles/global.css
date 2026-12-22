@@ -179,17 +179,6 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .breadcrumb a { color: var(--text-muted); }
 .breadcrumb [aria-current] { color: var(--text); }
 
-/* Standalone pilot locale pages: no side rail, centered article, compact footer. */
-.locale-page { margin-left: 0; }
-.locale-page .main { margin-inline: auto; }
-.locale-footer-links { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-.locale-footer-links a { color: var(--text-muted); font-size: 13px; line-height: 20px; }
-.locale-footer-links a:hover { color: var(--text); }
-@media (pointer: coarse) {
-  .locale-footer-links a { position: relative; }
-  .locale-footer-links a::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max(100%, 44px); height: max(100%, 44px); }
-}
-
 /* ---------- Cards ---------- */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: 20px 24px; min-width: 0; }
 .card-title { font-size: 16px; line-height: 24px; font-weight: 600; margin-bottom: 4px; }

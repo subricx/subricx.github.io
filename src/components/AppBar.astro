@@ -2,9 +2,8 @@
 import Icon from './Icon.astro';
 import Logo from './Logo.astro';
 import LangMenu from './LangMenu.astro';
-import type { Dict } from '../i18n';
-import type { SiteLang } from '../lib/languages';
-interface Props { t: Dict; homeHref: string; lang: SiteLang; path: string; twins?: boolean }
+import type { Dict, Lang } from '../i18n';
+interface Props { t: Dict; homeHref: string; lang: Lang; path: string; twins?: boolean }
 const { t, homeHref, lang, path, twins = true } = Astro.props;
 ---
 <header class="appbar">

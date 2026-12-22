@@ -101,14 +101,6 @@ for (const f of files) {
   check(`${L} indexable (no noindex)`, !noindex);
   indexable.push(`${SITE}${url}`);
   check(`${L} canonical`, attr(html, /<link rel="canonical" href="([^"]+)"/) === `${SITE}${url}`);
-  // Standalone pilot guides in ja/es/fr/de have no en/zh twin: own lang, self hreflang, Article inLanguage.
-  const locale = url.match(/^\/(ja|es|fr|de)\//)?.[1];
-  if (locale) {
-    check(`${L} html lang ${locale}`, html.includes(`<html lang="${locale}"`));
-    check(`${L} hreflang ${locale} self`, html.includes(`<link rel="alternate" hreflang="${locale}" href="${SITE}${url}"`));
-    check(`${L} Article inLanguage ${locale}`, blocks.some((b) => { try { const d = JSON.parse(b); return d['@type'] === 'Article' && d.inLanguage === locale; } catch { return false; } }));
-    continue;
-  }
   const zh = url.startsWith('/zh/');
   const base = zh ? url.slice(3) : url;
   check(`${L} hreflang en`, html.includes(`<link rel="alternate" hreflang="en" href="${SITE}${base}"`));
@@ -138,11 +130,7 @@ check('sitemap lists only real indexable pages', smUrls.every((u) => indexable.i
 check('sitemap excludes 404', !/404/.test(sitemap));
 const entries = sitemap.split('<url>').slice(1);
 check('every sitemap entry has lastmod', entries.every((e) => /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(e)));
-check('every sitemap entry has matching alternates', entries.every((e) => {
-  const lm = e.match(/<loc>https:\/\/subrick\.com\/(ja|es|fr|de)\//);
-  if (lm) return e.includes(`hreflang="${lm[1]}"`);
-  return ['"en"', '"zh-Hans"', '"x-default"'].every((h) => e.includes(`hreflang=${h}`));
-}));
+check('every sitemap entry has en/zh-Hans/x-default alternates', entries.every((e) => ['"en"', '"zh-Hans"', '"x-default"'].every((h) => e.includes(`hreflang=${h}`))));
 // robots, manifest, icons, IndexNow
 const robots = await readFile(join(DIST, 'robots.txt'), 'utf8');
 check('robots.txt points to sitemap', robots.includes(`Sitemap: ${SITE}/sitemap.xml`));
