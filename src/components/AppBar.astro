@@ -1,9 +1,11 @@
 ---
 import Icon from './Icon.astro';
 import Logo from './Logo.astro';
+import LangMenu from './LangMenu.astro';
 import type { Dict } from '../i18n';
-interface Props { t: Dict; homeHref: string; altHref: string; altLang: string }
-const { t, homeHref, altHref, altLang } = Astro.props;
+import type { SiteLang } from '../lib/languages';
+interface Props { t: Dict; homeHref: string; lang: SiteLang; path: string; twins?: boolean }
+const { t, homeHref, lang, path, twins = true } = Astro.props;
 ---
 <header class="appbar">
   <button type="button" class="icon-btn menu-desktop" data-menu-toggle aria-controls="rail" aria-expanded="false" aria-label={t.nav.openMenu}
@@ -12,9 +14,7 @@ const { t, homeHref, altHref, altLang } = Astro.props;
   </button>
   <Logo href={homeHref} label={`Subrick – ${t.nav.home}`} />
   <div class="appbar-end">
-    <a class="lang-switch" href={altHref} hreflang={altLang} lang={altLang} aria-label={t.nav.switchAria} title={t.nav.switchAria} data-lang-switch>
-      <Icon name="languages" size={22} />
-    </a>
+    <LangMenu lang={lang} path={path} twins={twins} />
     <button type="button" class="icon-btn menu-mobile" data-menu-toggle aria-controls="rail" aria-expanded="false" aria-label={t.nav.openMenu}>
       <Icon name="menu" />
     </button>

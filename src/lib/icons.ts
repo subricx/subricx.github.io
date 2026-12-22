@@ -33,7 +33,8 @@ export const ICONS: Record<string, string> = {
   chevronRight: O('M9.5 6l6 6-6 6'),
   chevronDown: O('M6 9.5l6 6 6-6'),
   globe: O(`${CIRCLE}M3 12h18M12 3c2.4 2.5 3.6 5.5 3.6 9s-1.2 6.5-3.6 9c-2.4-2.5-3.6-5.5-3.6-9S9.6 5.5 12 3z`),
-  languages: O('M8 3.9v.3M4.2 7.6h8.2M10.4 7.6 5 16.8M6.2 7.6l6 8.2M13.4 20.6 17.2 11.2l3.8 9.4M14.9 17.6h4.4'),
+  // Rounded 文A language glyph with a stronger stroke (2.1) to match the reference artwork: 文 upper-left, A lower-right.
+  languages: `<path d="M7.05 2.6h1M3 5.4h10M11 6.4 4.6 13.8M5.4 8.3c1.7 1.5 3.7 3.2 5.2 5.5M11.8 21.3 16.1 11.4l4.7 9.9M13.8 17.5h4.7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`,
   search: O('M10.5 17.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4.5-4.5'),
   settings: O('M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'),
   refresh: O('M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4'),

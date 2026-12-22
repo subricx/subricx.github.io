@@ -143,7 +143,7 @@ const ogAlt = format({ s: t.common.ogImageAlt }, 's', { title: ogImageAlt ?? t.h
       })();
     </script>
     <a class="skip-link" href="#main">{t.nav.skip}</a>
-    <AppBar t={t} homeHref={localPath('/', lang)} altHref={alternates ? localPath(path, altLang) : localPath('/', altLang)} altLang={getDict(altLang).htmlLang} />
+    <AppBar t={t} homeHref={localPath('/', lang)} lang={lang} path={path} twins={alternates} />
     <NavRail t={t} lang={lang} active={active} />
     <div class="page">
       <main id="main" class="main" tabindex="-1">
