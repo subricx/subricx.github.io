@@ -5,7 +5,7 @@ import Faq from '../Faq.astro';
 import Icon from '../Icon.astro';
 import AdSlot from '../AdSlot.astro';
 import { getDict, localPath, type Lang } from '../../i18n';
-import { TOOLS } from '../../lib/tools';
+import { CATEGORIES, TOOLS, toolsIn } from '../../lib/tools';
 import { faqLd, organizationLd, toolListLd, websiteLd } from '../../lib/seo';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -40,7 +40,16 @@ const jsonld = [
       <h2 class="section-title" id="tools-title">{h.toolsHeading}</h2>
       <a class="btn btn-secondary btn-sm" href={localPath('/tools/', lang)}>{h.viewAll}</a>
     </div>
-    <div class="grid">{TOOLS.map((tool) => <ToolCard t={t} lang={lang} tool={tool} headingLevel="h3" showCategory />)}</div>
+    <div class="home-tools">
+      {CATEGORIES.map((c) => (
+        <div class="home-cat">
+          <h3 class="home-cat-title"><Icon name={c.icon} size={18} />{t.categories[c.id].long}</h3>
+          <div class="home-cat-list">
+            {toolsIn(c.id).map((tool) => <ToolCard t={t} lang={lang} tool={tool} headingLevel="h3" showCategory />)}
+          </div>
+        </div>
+      ))}
+    </div>
   </section>
   <section class="section" aria-labelledby="how-title">
     <div class="section-head"><h2 class="section-title" id="how-title">{h.howHeading}</h2></div>

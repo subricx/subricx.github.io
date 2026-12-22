@@ -158,8 +158,14 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .main { flex: 1; width: 100%; max-width: calc(var(--content-max) + 2 * var(--pad-x)); padding: 24px var(--pad-x) 48px; margin: 0; min-width: 0; }
 /* Desktop: centre the column in the space beside the rail instead of leaving a gap on the right. */
 @media (min-width: 1024px) { .main { margin-inline: auto; } }
+/* Tool pages: one 880px column for head, workspace, about, steps, FAQ and related tools. Ad slots stay inside
+   this column untouched; home and /tools/ keep the 1120px content width. The footer column follows the same
+   880px edge so the page reads as a single column. */
+body.tool-page .main { max-width: calc(var(--workspace-max) + 2 * var(--pad-x)); }
+body.tool-page .footer-inner { max-width: var(--workspace-max); }
+body.tool-page .tool-about { max-width: none; }
 .page-head { margin-bottom: 20px; }
-.page-title { font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+.page-title { font-size: 28px; line-height: 36px; font-weight: 700; letter-spacing: -0.01em; }
 .page-desc { margin-top: 8px; color: var(--text-muted); max-width: 68ch; font-size: 15px; line-height: 22px; }
 .privacy-line { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; color: var(--text-muted); }
 .privacy-line .ic { width: 18px; height: 18px; color: var(--success); }
@@ -185,6 +191,13 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1023.98px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639.98px) { .grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } .card { padding: 16px; } }
+
+/* Home tool list: one continuous 3-column card grid on desktop/tablet (category groups flatten out with
+   display: contents); on phones it turns into compact grouped rows under each category heading. */
+.home-tools { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1023.98px) { .home-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.home-cat, .home-cat-list { display: contents; }
+.home-cat-title { display: none; }
 
 .tool-card { display: flex; flex-direction: column; gap: 4px; color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .04); transition: border-color var(--t), box-shadow var(--t), background var(--t); }
 .tool-card:hover { text-decoration: none; border-color: var(--border-strong); background: var(--surface); box-shadow: 0 6px 16px rgba(0, 0, 0, .08); }
@@ -251,6 +264,38 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
   .tool-card > :not(.tool-card-top) { grid-column: 2; }
   .hero-title { font-size: 30px; line-height: 38px; }
   .hero .btn-row .btn { flex: 1 1 auto; }
+  /* Home on phones: compact grouped rows instead of 15 full cards. Each row is at least 56px tall so it stays a
+     comfortable tap target, with a smaller 34px icon, one quiet line of description and a subtle chevron. */
+  .home-tools { display: block; }
+  .home-cat { display: block; }
+  .home-cat + .home-cat { margin-top: 20px; }
+  .home-cat-title {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 0 2px;
+    font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: .02em; color: var(--text-muted);
+  }
+  .home-cat-title .ic { width: 18px; height: 18px; }
+  .home-cat-list { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); overflow: hidden; }
+  .home-cat-list .tool-card {
+    display: grid; grid-template-columns: 34px minmax(0, 1fr) 16px; grid-template-rows: auto auto;
+    align-items: center; align-content: center; column-gap: 12px; row-gap: 1px; min-height: 56px;
+    padding: 9px 12px; border: 0; border-radius: 0; box-shadow: none; background: var(--surface);
+  }
+  .home-cat-list .tool-card + .tool-card { border-top: 1px solid var(--border); }
+  .home-cat-list .tool-card:hover { background: var(--fill); box-shadow: none; }
+  .home-cat-list .tool-card-top { display: contents; }
+  .home-cat-list .tool-card-top .chip { display: none; }
+  .home-cat-list .tool-icon { grid-column: 1; grid-row: 1 / span 2; width: 34px; height: 34px; border-radius: 9px; }
+  .home-cat-list .tool-icon .ic { width: 20px; height: 20px; }
+  .home-cat-list .tool-card-cat { display: none; }
+  .home-cat-list .tool-card-title { grid-column: 2; grid-row: 1; font-size: 15px; line-height: 20px; font-weight: 600; }
+  .home-cat-list .tool-card-desc {
+    grid-column: 2; grid-row: 2; font-size: 13px; line-height: 18px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .home-cat-list .tool-card::after {
+    content: ""; grid-column: 3; grid-row: 1 / span 2; justify-self: end; width: 8px; height: 8px;
+    border-top: 1.5px solid var(--text-muted); border-right: 1.5px solid var(--text-muted); transform: rotate(45deg);
+  }
 }
 .trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
 .trust-item { display: flex; gap: 12px; align-items: flex-start; }
@@ -285,13 +330,13 @@ body.rail-open .page { margin-left: var(--rail-w-open); }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary .ic { width: 20px; height: 20px; transition: transform var(--t); color: var(--text-muted); }
 .faq details[open] summary .ic { transform: rotate(180deg); }
-.faq .faq-a { padding: 0 24px 16px; color: var(--text-muted); max-width: 72ch; }
+.faq .faq-a { padding: 0 24px 16px; color: var(--text-muted); max-width: 72ch; font-size: 16px; line-height: 25px; }
 @media (max-width: 639.98px) { .faq summary { padding: 14px 16px; } .faq .faq-a { padding: 0 16px 16px; } }
 
 /* Prose pages */
 .prose { max-width: var(--prose-max); }
 .prose h2 { font-size: 18px; line-height: 26px; font-weight: 600; margin: 28px 0 8px; }
-.prose p { color: #303030; font-size: 15px; line-height: 24px; }
+.prose p, .tool-about p { color: #303030; font-size: 16px; line-height: 25px; }
 .prose .updated { color: var(--text-muted); font-size: 13px; }
 /* Links inside running text (Privacy, About) are underlined as well as coloured, so they are not told apart by colour
    alone (WCAG 1.4.1). */
@@ -400,7 +445,7 @@ html.fb-open { overflow: hidden; }
 .guide-card p { margin: 0 0 10px; color: #303030; font-size: 15px; line-height: 23px; }
 .guide-meta { font-size: 13px; color: var(--text-muted); }
 .guide-lead { margin-top: 12px; font-size: 16px; line-height: 26px; color: var(--text); }
-.guide-list { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; color: #303030; font-size: 15px; line-height: 24px; }
+.guide-list { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; color: #303030; font-size: 16px; line-height: 25px; }
 .guide-code { margin: 14px 0 0; }
 .guide-code figcaption { font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
 .guide-code pre { margin: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--r-fill); background: #fafafa; overflow-x: auto; font-size: 13px; line-height: 20px; }
