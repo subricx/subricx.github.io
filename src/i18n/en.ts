@@ -456,7 +456,7 @@ const en: Dict = {
     },
   },
   home: {
-    title: 'Subrick – Free Subtitle Tools That Run in Your Browser (SRT, VTT, SBV & ASS)',
+    title: 'Subrick – Free Subtitle Tools for SRT, VTT, SBV & ASS',
     meta: 'Convert, retime, clean and check SRT, VTT, SBV and ASS subtitle files for free. No sign-up, no upload: every tool runs privately in your browser.',
     h1: 'Subtitle tools that run in your browser',
     sub: 'Clean YouTube auto-captions, then convert, retime and check SRT, VTT, SBV and ASS files. Free, no sign-up, nothing uploaded.',
