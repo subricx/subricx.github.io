@@ -521,11 +521,11 @@ export const GUIDES: GuideEntry[] = [
         {
           h: '算例一：固定偏移怎么修',
           figure: {
-            src: '/images/guides/timing-fixer-result-en.webp',
+            src: '/images/guides/timing-fixer-result-zh.webp',
             width: 1074,
             height: 2190,
             narrow: true,
-            alt: 'Subrick 时间轴修复工具把 5 条字幕整体提前 8 秒后的结果：已应用 5 处时间修改、修改 5、提醒 0，前两条字幕变为 00:00:02,000 和 00:00:05,600，改动的时间以蓝色标出。',
+            alt: 'Subrick 时间轴修复工具中文界面实测：把 5 条字幕整体提前 8 秒后显示“已应用 5 处时间轴修改”，字幕条数 5、修改 5、提醒 0，前两条字幕的开头和结束时间以蓝色标出，分别为 00:00:02,000–00:00:05,400 和 00:00:05,600–00:00:09,000。',
             caption: '用一条 5 句的测试字幕整体提前 8 秒：原先 00:00:10,000 的第一句变成 00:00:02,000，下载前每条改过的时间都以蓝色高亮。',
           },
           p: [
@@ -860,11 +860,11 @@ export const GUIDES: GuideEntry[] = [
         {
           h: '重排后（紧凑竖屏节奏）',
           figure: {
-            src: '/images/guides/shorts-reflow-output-en.webp',
+            src: '/images/guides/shorts-reflow-output-zh.webp',
             width: 1074,
             height: 1950,
             narrow: true,
-            alt: '短视频字幕重排对一条 2 句测试字幕的结果：已生成 9 条字幕，前两条时间为 00:00:00,000 到 00:00:01,086 和 00:00:01,086 到 00:00:02,088，文字分别是 Most creators leave forty-two 和 character lines intact when。',
+            alt: '短视频字幕重排中文界面对一条 2 句测试字幕的结果：显示“已切成 9 个短句”、2 条字幕 → 9 个短句、字幕条数 9，前两条时间为 00:00:00,000 到 00:00:01,086 和 00:00:01,086 到 00:00:02,088，文字分别是 Most creators leave forty-two 和 character lines intact when。',
             caption: '短视频字幕重排把一条 2 句的测试字幕拆成 9 条短字幕：每条按文字长度分摊原字幕时间（第 1 条 1.086 秒，第 2 条 1.002 秒），属于估算。',
           },
           codeLabel: '重排后（适合 9:16 安全区）',
@@ -1090,12 +1090,12 @@ And this one ends before it starts.`,
         {
           h: '经过字幕预检后的可导入 SRT',
           figure: {
-            src: '/images/guides/premiere-preflight-output-en.webp',
+            src: '/images/guides/premiere-preflight-output-zh.webp',
             width: 1074,
-            height: 2630,
+            height: 3035,
             narrow: true,
-            alt: 'Subrick 字幕预检处理这条 4 句坏 SRT 的结果：可以下载、4 条进 4 条出、最高 17.5 CPS、错误 0、已应用 3 处修改（修复 2 条结束早于开始的字幕、裁掉 1 处重叠），并对比第 1 句（结束改为 00:00:03,999）和第 3 句（00:00:08,000 → 00:00:10,000）。',
-            caption: '用上面那条 4 句坏 SRT 实测字幕预检：错误 0，已应用 3 处修改——Mañana ágil, café über 的重音完整保留，第 1 句结束收到 00:00:03,999，零时长的第 3 句修成 00:00:08,000 → 00:00:10,000。',
+            alt: 'Subrick 字幕预检中文界面处理这条 4 句坏 SRT 的结果：无错误 · 1 条建议、4 条 → 4 条 · 最高 8.3 CPS、字幕条数 4、错误 0、建议 1、已修改 3（修复 2 条结束早于开始的字幕、裁剪 1 处重叠），建议提示第 2 条第 1 行 25 个字符超过上限 16，并对比第 1 句（结束改为 00:00:03,999）和第 3 句（00:00:08,000 → 00:00:10,000）。',
+            caption: '用上面那条 4 句坏 SRT 实测字幕预检：错误 0，已修改 3 处——第 1 句结束收到 00:00:03,999，零时长的第 3 句修成 00:00:08,000 → 00:00:10,000；中文第 2 句一行 25 字超过 16 字上限，另给 1 条建议。',
           },
           codeLabel: '修改后（字幕预检实际输出：逗号毫秒、空行补齐、时间轴修复、UTF-8）',
           code: `1
@@ -1297,12 +1297,12 @@ Welcome back to the upload checklist.`,
         {
           h: '上传后通过预检的干净 SRT',
           figure: {
-            src: '/images/guides/preflight-errors-en.webp',
+            src: '/images/guides/preflight-errors-zh.webp',
             width: 1074,
-            height: 2660,
+            height: 3115,
             narrow: true,
-            alt: 'Subrick 字幕预检处理被拒的 6 句 YouTube SRT 的结果：可以下载、6 条进 5 条出、错误 0、已应用 6 处修改（删掉 2 个标签、修正 1 处多余空格、删掉 1 条空字幕、修复 1 条结束早于开始的字幕、裁掉 1 处重叠），并对比第 2 句和第 3 句的 font 标签。',
-            caption: '用上面那条被拒的 6 句 SRT 实测字幕预检：6 条进 5 条出，错误 0，已应用 6 处修改——空字幕和 font 标签被清掉，倒置的时间修好，重叠被裁剪。',
+            alt: 'Subrick 字幕预检中文界面处理被拒的 6 句 YouTube SRT 的结果：可以下载了、6 条 → 5 条 · 最高 6 CPS、字幕条数 5、错误 0、建议 0、已修改 6（删除 2 个标签、修正 1 处多余空格、删除 1 条空字幕、修复 1 条结束早于开始的字幕、裁剪 1 处重叠），并对比第 2 句（结束改为 00:00:03,999）和第 3 句去掉 font 标签。',
+            caption: '用上面那条被拒的 6 句 SRT 实测字幕预检：6 条进 5 条出，错误 0，已修改 6 处——空字幕和 font 标签被清掉，倒置的时间修好，重叠被裁剪。',
           },
           codeLabel: '修改后（字幕预检实际输出：小时补齐、逗号毫秒、空行齐全、重新编号、去掉空字幕）',
           code: `1
@@ -1501,11 +1501,11 @@ width:40%
         {
           h: '转换后的干净 SRT',
           figure: {
-            src: '/images/guides/vtt-to-srt-output-en.webp',
+            src: '/images/guides/vtt-to-srt-output-zh.webp',
             width: 1074,
             height: 1815,
             narrow: true,
-            alt: 'Subrick VTT 转 SRT 工具处理 Zoom 风格 WebVTT 的结果：已转换 2 条字幕、提醒 0，并提示删除了 4 处位置设置以及 STYLE、NOTE、REGION 块和 10 个说话人/样式等不支持的标签，输出只剩台词的干净 SRT。',
+            alt: 'Subrick VTT 转 SRT 工具中文界面处理 Zoom 风格 WebVTT 的结果：已转换 2 条字幕、字幕条数 2、提醒 0，并提示 SRT 不支持的内容已去掉：4 个位置设置、1 个 STYLE 块、1 个 NOTE 块、1 个 REGION 块、10 个说话人、类或不支持的标签，输出只剩“大家早上好。”和“谢谢，安娜。我们开始吧。”两句干净台词。',
             caption: '用上面那条 Zoom 风格的 WebVTT 实测 VTT 转 SRT：NOTE、STYLE、REGION 块、位置设置、说话人标签和逐词时间戳都被删掉，输出的 SRT 只剩说出来的台词。',
           },
           codeLabel: '修改后（位置设置、布局块和标签已删除，台词完整保留）',
