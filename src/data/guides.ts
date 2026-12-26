@@ -5,8 +5,20 @@ export interface GuideTable {
   rows: string[][];
 }
 
+export interface GuideFigure {
+  /** Public path of the image under /images/guides/. */
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+  caption: string;
+  /** Portrait phone screenshot: stays narrower than a full-width diagram. */
+  narrow?: boolean;
+}
+
 export interface GuideSection {
   h: string;
+  figure?: GuideFigure;
   p?: string[];
   list?: string[];
   codeLabel?: string;
@@ -60,11 +72,26 @@ export const GUIDES: GuideEntry[] = [
         },
         {
           h: 'Before and after: a broken SRT cue vs valid WebVTT',
+          figure: {
+            src: '/images/guides/srt-vs-vtt-diff.webp',
+            width: 1440,
+            height: 1035,
+            alt: 'SRT cue numbered 1 with comma milliseconds, converted to WebVTT with a WEBVTT header line and dot milliseconds.',
+            caption: 'Why renaming fails: SRT starts with a cue number and comma milliseconds, while WebVTT needs a WEBVTT header line and dot milliseconds.',
+          },
           codeLabel: 'Before (invalid WebVTT — copied straight from SRT)',
           code: `1\n00:00:01,250 --> 00:00:04,500\nWelcome back, today we are fixing captions.\n\n2\n00:00:04,100 --> 00:00:07,000\nNotice the comma in the timestamp and the overlap.`,
         },
         {
           h: 'Valid WebVTT output',
+          figure: {
+            src: '/images/guides/srt-to-vtt-output-en.webp',
+            width: 1074,
+            height: 1683,
+            narrow: true,
+            alt: 'Subrick’s SRT to VTT converter reporting Converted 3 cues and 0 warnings, with the output file starting with WEBVTT and dot-separated timestamps.',
+            caption: 'The SRT to VTT converter on a 3-cue test file: WEBVTT on line 1, dot milliseconds, commas inside the sentences untouched, 0 warnings.',
+          },
           codeLabel: 'After (accepted by HTML5 <track>, YouTube and Vimeo)',
           code: `WEBVTT\n\n00:00:01.250 --> 00:00:04.100\nWelcome back, today we are fixing captions.\n\n00:00:04.100 --> 00:00:07.000\nNotice the dot in the timestamp and clean handoff.`,
         },
@@ -181,11 +208,26 @@ export const GUIDES: GuideEntry[] = [
         },
         {
           h: '前后对比：报错源文件 vs 合规 WebVTT',
+          figure: {
+            src: '/images/guides/srt-vs-vtt-diff.webp',
+            width: 1440,
+            height: 1035,
+            alt: 'SRT 字幕以序号 1 开头、毫秒前用逗号；转成 WebVTT 后首行是 WEBVTT，毫秒改用句点。',
+            caption: '为什么直接改后缀会失败：SRT 以序号开头、毫秒前是逗号；WebVTT 必须有 WEBVTT 文件头，毫秒用句点。',
+          },
           codeLabel: '修改前（直接复制 SRT，播放器会拒绝）',
           code: `1\n00:00:01,250 --> 00:00:04,500\n欢迎回来，今天我们来修字幕报错。\n\n2\n00:00:04,100 --> 00:00:07,000\n注意时间戳里的逗号以及上一条结尾重叠。`,
         },
         {
           h: '合规 WebVTT 输出',
+          figure: {
+            src: '/images/guides/srt-to-vtt-output-zh.webp',
+            width: 1074,
+            height: 1563,
+            narrow: true,
+            alt: 'Subrick 的 SRT 转 VTT 工具显示“已转换 3 条字幕”、提醒 0，输出文件首行是 WEBVTT 并使用句点毫秒。',
+            caption: '用一条 3 句的中文字幕实测 SRT 转 VTT：输出首行 WEBVTT、毫秒改为句点，正文里的逗号保持不动，提醒 0 条。',
+          },
           codeLabel: '修改后（HTML5、YouTube、Vimeo 均可读取）',
           code: `WEBVTT\n\n00:00:01.250 --> 00:00:04.100\n欢迎回来，今天我们来修字幕报错。\n\n00:00:04.100 --> 00:00:07.000\n毫秒改成了句点，两条字幕之间不再重叠。`,
         },
@@ -301,6 +343,13 @@ export const GUIDES: GuideEntry[] = [
       sections: [
         {
           h: 'The 60-second diagnosis (check 3 cues)',
+          figure: {
+            src: '/images/guides/offset-vs-drift-timeline.webp',
+            width: 1440,
+            height: 842,
+            alt: 'Chart of subtitle lag over ten minutes: the blue OFFSET line stays flat at +2.0 s at 0:00, 5:00 and 10:00, while the red DRIFT line rises from 0 s at 0:00 to +12.8 s at 5:00 and +25.6 s at 10:00 (23.976 to 25 fps, ×1.0427).',
+            caption: 'A constant offset is the same gap at 0:00, 5:00 and 10:00, so one shift fixes every cue. Frame-rate drift grows along the video (+12.8 s at 5 min, +25.6 s at 10 min for 25 → 23.976 fps), so a single shift only lines up one point.',
+          },
           p: [
             'Pick one clear spoken line near the start of the video, one near the middle, and one near the end. Write down how many seconds early or late the caption appears at each spot.',
             'Once you know the pattern, a fixed offset is a one-number fix in the <a href="/subtitle-timing-fixer/">Subtitle Timing Fixer</a>. Frame-rate drift cannot be repaired with one offset, because the gap grows along the video; the sections below show how to rescale those timestamps.',
@@ -325,6 +374,14 @@ export const GUIDES: GuideEntry[] = [
         },
         {
           h: 'Worked example 1: a constant offset',
+          figure: {
+            src: '/images/guides/timing-fixer-result-en.webp',
+            width: 1074,
+            height: 2190,
+            narrow: true,
+            alt: 'Subrick’s Subtitle Timing Fixer after shifting 5 cues 8 seconds earlier: Applied 5 timing changes, Changes 5, Warnings 0, and the first two cues at 00:00:02,000 and 00:00:05,600 with changed times highlighted in blue.',
+            caption: 'A 5-cue test file shifted 8 seconds earlier in the Subtitle Timing Fixer: the first cue at 00:00:10,000 becomes 00:00:02,000. Every changed time is highlighted in blue before you download.',
+          },
           p: [
             'A common case: the subtitle file was made for the full stream with an 8-second intro, and the version you are captioning starts straight at the talk. Every cue is 8 seconds late. You measure +8.0 s at the start, +8.0 s in the middle and +8.0 s at the end, so you move everything 8 seconds earlier.',
             'Open the <a href="/subtitle-timing-fixer/">Subtitle Timing Fixer</a>, drop the file and choose the shift direction and amount. The field accepts seconds (8), milliseconds (8000ms) or a timestamp (00:00:08,000). A cue at 00:00:10,000 becomes 00:00:02,000; a cue at 00:00:12,000 becomes 00:00:04,000. Every changed time is highlighted before you download.',
@@ -432,6 +489,13 @@ export const GUIDES: GuideEntry[] = [
       sections: [
         {
           h: '60 秒诊断表（抽查开头、中间、结尾 3 处）',
+          figure: {
+            src: '/images/guides/offset-vs-drift-timeline.webp',
+            width: 1440,
+            height: 842,
+            alt: '字幕偏差随片长变化的示意图：蓝色固定偏移线在 0:00、5:00、10:00 三处都停在 +2.0 秒；红色帧率漂移线从 0 秒升到 5:00 的 +12.8 秒和 10:00 的 +25.6 秒（23.976 与 25 fps，×1.0427）。',
+            caption: '固定偏移在 0:00、5:00、10:00 三处偏差都一样（+2.0 秒），平移一次就能全部对齐；帧率漂移越往后越大（5 分钟 +12.8 秒、10 分钟 +25.6 秒），只平移一次只能对上一个点。',
+          },
           p: [
             '找三句吐字清晰的台词，分别记录开头、中段、结尾处字幕比声音早或晚了多少秒，对照下表直接定位原因。',
             '确认是固定偏移后，打开 <a href="/zh/subtitle-timing-fixer/">字幕时间轴修复</a> 填一个数就能整体平移。帧率漂移只靠一次平移是修不好的，因为偏差会随片长越拉越大，下面会讲怎么按比例缩放时间戳。',
@@ -456,6 +520,14 @@ export const GUIDES: GuideEntry[] = [
         },
         {
           h: '算例一：固定偏移怎么修',
+          figure: {
+            src: '/images/guides/timing-fixer-result-en.webp',
+            width: 1074,
+            height: 2190,
+            narrow: true,
+            alt: 'Subrick 时间轴修复工具把 5 条字幕整体提前 8 秒后的结果：已应用 5 处时间修改、修改 5、提醒 0，前两条字幕变为 00:00:02,000 和 00:00:05,600，改动的时间以蓝色标出。',
+            caption: '用一条 5 句的测试字幕整体提前 8 秒：原先 00:00:10,000 的第一句变成 00:00:02,000，下载前每条改过的时间都以蓝色高亮。',
+          },
           p: [
             '最常见的场景：字幕文件是照着带 8 秒片头的完整直播做的，而你手头这一版直接从正片开始。于是每句字幕都晚了 8 秒：开头 +8.0 s、中段 +8.0 s、结尾 +8.0 s，那就整体往前挪 8 秒。',
             '打开 <a href="/zh/subtitle-timing-fixer/">字幕时间轴修复</a>，把文件拖进去，选方向和数值。输入框认秒（8）、毫秒（8000ms）和时间码（00:00:08,000）。原来 00:00:10,000 的那句会变成 00:00:02,000，00:00:12,000 的变成 00:00:04,000。下载前每一条改过的时间都会高亮显示。',
@@ -589,6 +661,13 @@ export const GUIDES: GuideEntry[] = [
         },
         {
           h: 'What the app interface covers: safe zones on a 1080×1920 frame',
+          figure: {
+            src: '/images/guides/vertical-safe-zones.webp',
+            width: 1350,
+            height: 866,
+            alt: 'A 9:16 phone frame with red app-interface zones (288 px top, 672 px bottom, 48 px left, 192 px right) around a green caption safe zone, beside a table of TikTok, Reels and Shorts margin numbers.',
+            caption: 'Shorts safe zone on a 1080×1920 frame (Google Ads Help numbers: 288 px top, 672 px bottom, 48 px left, 192 px right), with the TikTok and Reels margins in the table beside it.',
+          },
           p: [
             'Captions sit on top of the picture, and every vertical app draws its own interface over the edges. The published ad safe-zone guides are the clearest numbers available, and organic posts use a very similar layout. On a 1080×1920 canvas they come out as follows:',
           ],
@@ -623,6 +702,14 @@ export const GUIDES: GuideEntry[] = [
         },
         {
           h: 'After (reflowed into short vertical beats)',
+          figure: {
+            src: '/images/guides/shorts-reflow-output-en.webp',
+            width: 1074,
+            height: 1950,
+            narrow: true,
+            alt: 'Shorts Caption Reflow result for a 2-cue test file: 9 captions ready, with the first two captions timed 00:00:00,000 to 00:00:01,086 and 00:00:01,086 to 00:00:02,088, reading Most creators leave forty-two and character lines intact when.',
+            caption: 'Shorts Caption Reflow splits a 2-cue test file into 9 short captions. Each caption takes a share of the original cue’s time (caption 1: 1.086 s, caption 2: 1.002 s) — an estimate, as the note below the options explains.',
+          },
           codeLabel: 'After (clean 9:16 rhythm)',
           code: `1\n00:00:00,000 --> 00:00:01,900\nMost creators leave\n42-char lines intact\n\n2\n00:00:01,900 --> 00:00:03,800\nwhen turning long videos\ninto vertical clips.`,
         },
@@ -731,6 +818,13 @@ export const GUIDES: GuideEntry[] = [
         },
         {
           h: 'App 界面会盖住哪里：1080×1920 安全区',
+          figure: {
+            src: '/images/guides/vertical-safe-zones.webp',
+            width: 1350,
+            height: 866,
+            alt: '9:16 竖屏安全区示意图：手机画面四周用红色标出 App 界面遮挡区（顶部 288 px、底部 672 px、左侧 48 px、右侧 192 px），中间绿色为字幕安全区；右侧表格列出 TikTok、Reels、Shorts 的边距数字。',
+            caption: '1080×1920 画面上 Shorts 的安全区（Google Ads 帮助的数字：顶部 288 px、底部 672 px、左 48 px、右 192 px），右侧表格对比 TikTok、Reels、Shorts 三家的边距。',
+          },
           p: [
             '字幕压在画面上，而每个竖屏 App 都会在画面边缘画自己的界面。各家公开的「广告安全区」是能拿到的最具体数字，自然流量帖子的布局也差不多。换算到 1080×1920 画布：',
           ],
@@ -765,6 +859,14 @@ export const GUIDES: GuideEntry[] = [
         },
         {
           h: '重排后（紧凑竖屏节奏）',
+          figure: {
+            src: '/images/guides/shorts-reflow-output-en.webp',
+            width: 1074,
+            height: 1950,
+            narrow: true,
+            alt: '短视频字幕重排对一条 2 句测试字幕的结果：已生成 9 条字幕，前两条时间为 00:00:00,000 到 00:00:01,086 和 00:00:01,086 到 00:00:02,088，文字分别是 Most creators leave forty-two 和 character lines intact when。',
+            caption: '短视频字幕重排把一条 2 句的测试字幕拆成 9 条短字幕：每条按文字长度分摊原字幕时间（第 1 条 1.086 秒，第 2 条 1.002 秒），属于估算。',
+          },
           codeLabel: '重排后（适合 9:16 安全区）',
           code: `1\n00:00:00,000 --> 00:00:01,900\nMost creators leave\n42-char lines intact\n\n2\n00:00:01,900 --> 00:00:03,800\nwhen turning long videos\ninto vertical clips.`,
         },
@@ -859,6 +961,13 @@ export const GUIDES: GuideEntry[] = [
       sections: [
         {
           h: 'Why Premiere Pro shows a generic import error',
+          figure: {
+            src: '/images/guides/premiere-import-flow.webp',
+            width: 1496,
+            height: 1369,
+            alt: 'Flowchart from Premiere Pro’s generic import error: check line 1 — WEBVTT goes through VTT to SRT, a cue number goes straight to Subtitle Preflight, which repairs comma milliseconds, missing blank lines, zero-length or reversed cues and the UTF-8 BOM before importing.',
+            caption: 'The Premiere Pro import fix on one page: check line 1, convert a WebVTT file with VTT to SRT, then run Subtitle Preflight — it repairs comma milliseconds, blank lines between cues, zero-length or reversed cues and the BOM in one pass.',
+          },
           p: [
             'When Premiere Pro refuses an <code>.srt</code> with “the importer reported a generic error”, the wording is not about your video or your language: it means Premiere could not parse the subtitle file. In practice the file is almost always either WebVTT renamed to <code>.srt</code>, an SRT with missing blank lines between cues, or an SRT whose timestamps break Premiere’s strict reader.',
             'Check line 1 first. If it starts with <code>WEBVTT</code>, the file is WebVTT, not SubRip, even when its name ends in <code>.srt</code>; convert it with <a href="/vtt-to-srt/">VTT to SRT</a>. If line 1 is a cue number, the file is SRT and <a href="/subtitle-preflight/">Subtitle Preflight</a> can repair its blank lines, timing and encoding in one pass.',
@@ -884,6 +993,14 @@ And this one ends before it starts.`,
         },
         {
           h: 'After Subtitle Preflight: import-ready SRT',
+          figure: {
+            src: '/images/guides/premiere-preflight-output-en.webp',
+            width: 1074,
+            height: 2630,
+            narrow: true,
+            alt: 'Subrick’s Subtitle Preflight on the 4-cue broken SRT: Ready to download, 4 cues in → 4 out, highest 17.5 CPS, 0 errors, 3 applied changes (2 cues that ended before they started repaired, 1 overlap trimmed), and before/after diffs for cue 1 (ending at 00:00:03,999) and cue 3 (00:00:08,000 → 00:00:10,000).',
+            caption: 'Subtitle Preflight on the 4-cue file from above: 0 errors, 3 applied changes, accents in Mañana ágil, café über kept, cue 1 trimmed to 00:00:03,999 and the zero-length cue 3 repaired to 00:00:08,000 → 00:00:10,000.',
+          },
           codeLabel: 'After (exact Subtitle Preflight output: comma milliseconds, blank lines, repaired timing, UTF-8)',
           code: `1
 00:00:01,250 --> 00:00:03,999
@@ -940,6 +1057,13 @@ And this one ends before it starts.`,
       sections: [
         {
           h: '为什么 Premiere Pro 会报 generic import error',
+          figure: {
+            src: '/images/guides/premiere-import-flow.webp',
+            width: 1496,
+            height: 1369,
+            alt: 'Premiere Pro 导入报错排查流程图：报 generic import error 时先看第 1 行，是 WEBVTT 就走 VTT 转 SRT，是序号就交给字幕预检，一次修好逗号毫秒、缺空行、零时长/倒置时间码和 UTF-8 BOM，再导入 Premiere Pro。',
+            caption: '一张图看懂 Premiere Pro 导入报错的修法：先看第 1 行，WEBVTT 文件走 VTT 转 SRT，普通 SRT 交给字幕预检，一次修好逗号毫秒、空行、零时长或倒置的时间码和 BOM。',
+          },
           p: [
             'Premiere Pro 导入 <code>.srt</code> 时提示 “the importer reported a generic error”，不是你视频或语言的问题，而是它读不懂字幕文件结构。最常见的原因有三类：把 WebVTT 文件直接改名成了 <code>.srt</code>；SRT 两条字幕之间少了空行；或者时间码不符合 Premiere 的严格格式。',
             '先看第 1 行。如果以 <code>WEBVTT</code> 开头，那它其实是 WebVTT 而不是 SubRip，哪怕扩展名是 <code>.srt</code>，请用 <a href="/zh/vtt-to-srt/">VTT 转 SRT</a> 转换。如果第 1 行是序号，那就是 SRT，可以直接丢进 <a href="/zh/subtitle-preflight/">字幕预检</a>，一次修好空行、时间码和编码。',
@@ -965,6 +1089,14 @@ And this one ends before it starts.`,
         },
         {
           h: '经过字幕预检后的可导入 SRT',
+          figure: {
+            src: '/images/guides/premiere-preflight-output-en.webp',
+            width: 1074,
+            height: 2630,
+            narrow: true,
+            alt: 'Subrick 字幕预检处理这条 4 句坏 SRT 的结果：可以下载、4 条进 4 条出、最高 17.5 CPS、错误 0、已应用 3 处修改（修复 2 条结束早于开始的字幕、裁掉 1 处重叠），并对比第 1 句（结束改为 00:00:03,999）和第 3 句（00:00:08,000 → 00:00:10,000）。',
+            caption: '用上面那条 4 句坏 SRT 实测字幕预检：错误 0，已应用 3 处修改——Mañana ágil, café über 的重音完整保留，第 1 句结束收到 00:00:03,999，零时长的第 3 句修成 00:00:08,000 → 00:00:10,000。',
+          },
           codeLabel: '修改后（字幕预检实际输出：逗号毫秒、空行补齐、时间轴修复、UTF-8）',
           code: `1
 00:00:01,250 --> 00:00:03,999
@@ -1059,6 +1191,14 @@ Welcome back to the upload checklist.`,
         },
         {
           h: 'After Subtitle Preflight: a clean SRT YouTube Studio accepts',
+          figure: {
+            src: '/images/guides/preflight-errors-en.webp',
+            width: 1074,
+            height: 2660,
+            narrow: true,
+            alt: 'Subrick’s Subtitle Preflight on the rejected 6-cue YouTube SRT: Ready to download, 6 cues in → 5 out, 0 errors, 6 applied changes (removed 2 tags, fixed 1 extra space, removed 1 empty cue, repaired 1 cue that ended before it started, trimmed 1 overlap), and before/after diffs for cue 2 and the font tag in cue 3.',
+            caption: 'Subtitle Preflight on the rejected 6-cue SRT from above: 6 cues in, 5 out, 0 errors, 6 applied changes — the empty cue and font tag are gone, the reversed cue is repaired and the overlap is trimmed.',
+          },
           codeLabel: 'After (exact Subtitle Preflight output: padded hours, comma milliseconds, blank lines, renumbered cues, no empty cue)',
           code: `1
 00:00:00,000 --> 00:00:02,000
@@ -1082,6 +1222,13 @@ Welcome back to the upload checklist.`,
         },
         {
           h: 'The 6-point YouTube SRT preflight table',
+          figure: {
+            src: '/images/guides/youtube-upload-checklist.webp',
+            width: 1435,
+            height: 987,
+            alt: 'Five-step YouTube SRT upload checklist: line 1 must be a cue number (a WEBVTT file goes through VTT to SRT), save as UTF-8 without BOM, one blank line with cues numbered 1 2 3, timestamps written as 00:00:05,000, and cue timing 00:00:07,000 to 00:00:08,999 instead of ending before it starts; Subtitle Preflight fixes all five.',
+            caption: 'The five checks YouTube Studio makes before it reads your words: file type, UTF-8 without BOM, blank lines and numbering, timestamp syntax, and cue timing. Subtitle Preflight repairs all five in one run.',
+          },
           table: {
             headers: ['Check', 'Common failure', 'What passes and how Subrick fixes it'],
             rows: [
@@ -1149,6 +1296,14 @@ Welcome back to the upload checklist.`,
         },
         {
           h: '上传后通过预检的干净 SRT',
+          figure: {
+            src: '/images/guides/preflight-errors-en.webp',
+            width: 1074,
+            height: 2660,
+            narrow: true,
+            alt: 'Subrick 字幕预检处理被拒的 6 句 YouTube SRT 的结果：可以下载、6 条进 5 条出、错误 0、已应用 6 处修改（删掉 2 个标签、修正 1 处多余空格、删掉 1 条空字幕、修复 1 条结束早于开始的字幕、裁掉 1 处重叠），并对比第 2 句和第 3 句的 font 标签。',
+            caption: '用上面那条被拒的 6 句 SRT 实测字幕预检：6 条进 5 条出，错误 0，已应用 6 处修改——空字幕和 font 标签被清掉，倒置的时间修好，重叠被裁剪。',
+          },
           codeLabel: '修改后（字幕预检实际输出：小时补齐、逗号毫秒、空行齐全、重新编号、去掉空字幕）',
           code: `1
 00:00:00,000 --> 00:00:02,000
@@ -1172,6 +1327,13 @@ Welcome back to the upload checklist.`,
         },
         {
           h: 'YouTube SRT 上传前 6 项预检表',
+          figure: {
+            src: '/images/guides/youtube-upload-checklist.webp',
+            width: 1435,
+            height: 987,
+            alt: 'YouTube SRT 上传前 5 步检查图：第 1 行必须是序号（WEBVTT 文件先走 VTT 转 SRT）、存成无 BOM 的 UTF-8、每条之间留空行且序号连续 1 2 3、时间码写成 00:00:05,000、结束时间不能早于开始时间（应为 00:00:07,000 到 00:00:08,999）；字幕预检一次全部修好。',
+            caption: 'YouTube Studio 读文字之前会先过的 5 道格式检查：文件类型、无 BOM 的 UTF-8、空行与序号、时间码格式、时间轴。字幕预检一次全部修好。',
+          },
           table: {
             headers: ['检查项', '常见不合格情况', '合格标准与 Subrick 的修法'],
             rows: [
@@ -1244,6 +1406,14 @@ width:40%
         },
         {
           h: 'After VTT to SRT: clean SRT with only the spoken words',
+          figure: {
+            src: '/images/guides/vtt-to-srt-output-en.webp',
+            width: 1074,
+            height: 1815,
+            narrow: true,
+            alt: 'Subrick’s VTT to SRT converter result for a Zoom-style WebVTT: Converted 2 cues, 0 warnings, a note that 4 position settings, 1 STYLE block, 1 NOTE block, 1 REGION block and 10 voice, class or unsupported tags were removed, and the clean SRT output with only Good morning, everyone. and Thanks, Ana. We start now.',
+            caption: 'VTT to SRT on the Zoom-style sample from above: the NOTE, STYLE and REGION blocks, cue settings, speaker tags and word timestamps are removed, and the SRT output keeps only the spoken words.',
+          },
           codeLabel: 'After (cue settings, blocks and tags removed; words kept)',
           code: `1
 00:00:01,000 --> 00:00:04,000
@@ -1330,6 +1500,14 @@ width:40%
         },
         {
           h: '转换后的干净 SRT',
+          figure: {
+            src: '/images/guides/vtt-to-srt-output-en.webp',
+            width: 1074,
+            height: 1815,
+            narrow: true,
+            alt: 'Subrick VTT 转 SRT 工具处理 Zoom 风格 WebVTT 的结果：已转换 2 条字幕、提醒 0，并提示删除了 4 处位置设置以及 STYLE、NOTE、REGION 块和 10 个说话人/样式等不支持的标签，输出只剩台词的干净 SRT。',
+            caption: '用上面那条 Zoom 风格的 WebVTT 实测 VTT 转 SRT：NOTE、STYLE、REGION 块、位置设置、说话人标签和逐词时间戳都被删掉，输出的 SRT 只剩说出来的台词。',
+          },
           codeLabel: '修改后（位置设置、布局块和标签已删除，台词完整保留）',
           code: `1
 00:00:01,000 --> 00:00:04,000

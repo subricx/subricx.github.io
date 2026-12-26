@@ -19,6 +19,7 @@ const crumbs = [
   { name: guidesLabel, path: localPath('/guides/', lang) },
   { name: c.h1, path: localPath(path, lang) },
 ];
+const firstFigure = c.sections.findIndex((s) => s.figure);
 const articleLd = {
   '@context': 'https://schema.org',
   '@type': 'Article',
@@ -37,10 +38,24 @@ const articleLd = {
     <h1 class="page-title">{c.h1}</h1>
     <p class="updated">{c.readTime} · {isZh ? '更新于' : 'Updated'} {c.updated}</p>
     <p class="guide-lead">{c.summary}</p>
-    {c.sections.map((s) => (
+    {c.sections.map((s, i) => (
       <section>
         <h2>{s.h}</h2>
         {s.p?.map((para) => <p set:html={para} />)}
+        {s.figure && (
+          <figure class={s.figure.narrow ? 'guide-figure is-narrow' : 'guide-figure'}>
+            <img
+              src={s.figure.src}
+              width={s.figure.width}
+              height={s.figure.height}
+              alt={s.figure.alt}
+              loading={i === firstFigure ? 'eager' : 'lazy'}
+              decoding="async"
+              fetchpriority={i === firstFigure ? 'high' : undefined}
+            />
+            <figcaption>{s.figure.caption}</figcaption>
+          </figure>
+        )}
         {s.list && (
           <ul class="guide-list">
             {s.list.map((item) => <li set:html={item} />)}

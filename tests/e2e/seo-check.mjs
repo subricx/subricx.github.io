@@ -121,6 +121,20 @@ for (const f of files) {
     for (const t of TOOLS) check(`${L} main content links /${t}/`, main.includes(`href="${p}/${t}/"`));
   }
   const tool = TOOLS.find((t) => base === `/${t}/`);
+  if (base.startsWith('/guides/') && base !== '/guides/') {
+    // Every guide carries 1–2 figures: local WebP under /images/guides/, real alt text, width/height against CLS, lazy/eager loading.
+    const imgs = [...main.matchAll(/<img\b(?:"[^"]*"|[^>"])*>/g)].map((m) => m[0]);
+    check(`${L} has 1–2 guide figures`, imgs.length >= 1 && imgs.length <= 2, `found ${imgs.length}`);
+    for (const img of imgs) {
+      const src = attr(img, /src="([^"]+)"/) || '';
+      check(`${L} figure ${src} is local WebP under /images/guides/`, /^\/images\/guides\/[a-z0-9-]+\.webp$/.test(src), src);
+      check(`${L} figure ${src} file exists`, await exists(src.replace(/^\//, '')));
+      check(`${L} figure ${src} alt is descriptive`, (attr(img, /alt="([^"]*)"/) || '').trim().length >= 20);
+      check(`${L} figure ${src} has width and height`, /\bwidth="\d+"/.test(img) && /\bheight="\d+"/.test(img));
+      check(`${L} figure ${src} loading and decoding`, /\bloading="(lazy|eager)"/.test(img) && /\bdecoding="async"/.test(img));
+      check(`${L} figure ${src} has a figcaption`, /<figcaption>[^<]{10,}<\/figcaption>/.test(main));
+    }
+  }
   if (tool) {
     check(`${L} links to all tools`, main.includes(`href="${p}/tools/"`));
     const about = main.slice(main.indexOf('id="about-tool-title"'));
