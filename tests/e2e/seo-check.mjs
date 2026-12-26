@@ -102,6 +102,14 @@ for (const f of files) {
   indexable.push(`${SITE}${url}`);
   check(`${L} canonical`, attr(html, /<link rel="canonical" href="([^"]+)"/) === `${SITE}${url}`);
   const zh = url.startsWith('/zh/');
+  // Search-result length limits: a hard gate so an over-long title or description cannot ship again.
+  // Titles: at most 60 characters. Descriptions: 120–155 for English; Chinese is denser per character,
+  // so its floor is 50 and the same 155 ceiling applies.
+  const titleText = decode((html.match(/<title>([^<]*)<\/title>/) || [])[1] || '');
+  const descText = decode(meta(html, 'description') || '');
+  check(`${L} <title> is at most 60 characters`, titleText.length <= 60, `${titleText.length} chars: ${titleText}`);
+  const minDesc = zh ? 50 : 120;
+  check(`${L} meta description is ${minDesc}–155 characters`, descText.length >= minDesc && descText.length <= 155, `${descText.length} chars`);
   const base = zh ? url.slice(3) : url;
   check(`${L} hreflang en`, html.includes(`<link rel="alternate" hreflang="en" href="${SITE}${base}"`));
   check(`${L} hreflang zh-Hans`, html.includes(`<link rel="alternate" hreflang="zh-Hans" href="${SITE}/zh${base}"`));

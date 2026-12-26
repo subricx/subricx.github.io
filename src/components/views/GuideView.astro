@@ -5,6 +5,7 @@ import { guideContent, type GuideEntry } from '../../data/guides';
 import { getDict, localPath, type Lang } from '../../i18n';
 import { abs, breadcrumbLd, inLanguage, ORG_ID } from '../../lib/seo';
 import { SITE_NAME, SITE_URL } from '../../config/site';
+import { displayDateToIso } from '../../lib/dates';
 
 interface Props { lang: Lang; guide: GuideEntry }
 const { lang, guide } = Astro.props;
@@ -24,7 +25,7 @@ const articleLd = {
   headline: c.h1,
   description: c.meta,
   datePublished: guide.published,
-  dateModified: guide.published,
+  dateModified: displayDateToIso(c.updated) ?? guide.published,
   inLanguage: inLanguage(lang),
   mainEntityOfPage: abs(localPath(path, lang)),
   publisher: { '@type': 'Organization', '@id': ORG_ID, name: SITE_NAME, url: `${SITE_URL}/` },

@@ -43,11 +43,11 @@ export const GUIDES: GuideEntry[] = [
     relatedTools: ['srt-to-vtt', 'vtt-to-srt', 'subtitle-preflight'],
     en: {
       title: 'How to Fix SRT to VTT Errors for HTML5 & YouTube – Subrick',
-      meta: 'Fix the five errors that break SRT-to-WebVTT uploads: missing WEBVTT header, comma timestamps, UTF-8 BOM, overlapping cues and stray tags, with before/after samples.',
+      meta: 'Fix the errors that break SRT to WebVTT uploads: missing WEBVTT header, comma timestamps, UTF-8 BOM, overlaps and stray tags, with before/after samples.',
       h1: 'How to Fix SRT to VTT Errors for HTML5 Video and YouTube',
-      summary: 'A practical checklist covering the five syntax mistakes that make players reject a converted WebVTT file, with copy-ready before/after examples.',
-      readTime: '4 min read',
-      updated: '20 December 2026',
+      summary: 'A practical checklist covering the mistakes that make browsers, players and uploaders reject a converted WebVTT file, with copy-ready before/after examples and fixes.',
+      readTime: '8 min read',
+      updated: '26 December 2026',
       ctaLabel: 'Open SRT to VTT Converter',
       ctaToolPath: '/srt-to-vtt/',
       sections: [
@@ -61,24 +61,25 @@ export const GUIDES: GuideEntry[] = [
         {
           h: 'Before and after: a broken SRT cue vs valid WebVTT',
           codeLabel: 'Before (invalid WebVTT — copied straight from SRT)',
-          code: `1
-00:00:01,250 --> 00:00:04,500
-Welcome back, today we are fixing captions.
-
-2
-00:00:04,100 --> 00:00:07,000
-Notice the comma in the timestamp and the overlap.`,
+          code: `1\n00:00:01,250 --> 00:00:04,500\nWelcome back, today we are fixing captions.\n\n2\n00:00:04,100 --> 00:00:07,000\nNotice the comma in the timestamp and the overlap.`,
         },
         {
           h: 'Valid WebVTT output',
           codeLabel: 'After (accepted by HTML5 <track>, YouTube and Vimeo)',
-          code: `WEBVTT
-
-00:00:01.250 --> 00:00:04.100
-Welcome back, today we are fixing captions.
-
-00:00:04.100 --> 00:00:07.000
-Notice the dot in the timestamp and clean handoff.`,
+          code: `WEBVTT\n\n00:00:01.250 --> 00:00:04.100\nWelcome back, today we are fixing captions.\n\n00:00:04.100 --> 00:00:07.000\nNotice the dot in the timestamp and clean handoff.`,
+        },
+        {
+          h: 'What the error actually looks like',
+          p: [
+            'The message depends on where you play or upload the file, and some places fail without showing any message at all. These are the behaviours you are most likely to meet:',
+          ],
+          list: [
+            '<strong>HTML5 &lt;track&gt; in Chrome, Edge and Safari:</strong> the captions simply never appear. Chrome rarely shows a dialog; a file that has the WEBVTT line but keeps commas in its timestamps can load with zero cues. Open DevTools (F12) and read the Console, then confirm that captions really show on the video.',
+            '<strong>Firefox:</strong> its built-in WebVTT parser reports the problem with messages such as "Malformed WebVTT signature." when the WEBVTT line is missing, or "Malformed timestamp: …" when a time uses a comma or has the wrong number of millisecond digits.',
+            '<strong>Video.js and other JavaScript players:</strong> the same wording often appears as a console warning ("Malformed WebVTT signature.") while the player keeps running with an empty caption track.',
+            '<strong>YouTube Studio:</strong> a subtitle file that fails validation usually surfaces as "Couldn’t process file" rather than a line number. The common causes are listed in our guide to <a href="/guides/youtube-srt-upload-couldnt-process-fix/">YouTube SRT upload errors</a>.',
+            '<strong>Course platforms and CMS uploaders:</strong> many accept .vtt only for HTML5 video and either reject the file outright or show an empty track. Some forms still ask for SRT — in that case use <a href="/vtt-to-srt/">VTT to SRT</a>.',
+          ],
         },
         {
           h: 'The five errors that break uploads most often',
@@ -87,11 +88,29 @@ Notice the dot in the timestamp and clean handoff.`,
             rows: [
               ['Missing header', 'File starts with "1" instead of "WEBVTT"', 'Add WEBVTT on line 1 followed by one blank line.'],
               ['Comma milliseconds', '00:00:01,250 --> 00:00:04,500', 'Replace commas inside timestamps with dots (00:00:01.250).'],
-              ['UTF-8 BOM', 'Invisible bytes before WEBVTT', 'Save as UTF-8 without BOM so strict parsers detect the header.'],
-              ['Overlapping cues', 'Cue 2 starts before cue 1 ends', 'Trim cue 1 end time to match cue 2 start time, or run Timing Fixer.'],
-              ['Unsupported styling tags', 'ASS {\\an8} or legacy <font color="...">', 'Strip non-VTT tags with Subtitle Cleaner or keep only <b>, <i>, <u>.'],
+              ['UTF-8 BOM', 'Invisible bytes before WEBVTT', 'Browsers tolerate a BOM, but some uploaders read it as part of line 1. Save as UTF-8 without BOM.'],
+              ['Overlapping cues', 'Cue 2 starts before cue 1 ends', 'Trim cue 1’s end time to cue 2’s start time, or repair overlaps with the Timing Fixer.'],
+              ['Unsupported styling tags', 'ASS {\\\\an8} or legacy <font color="...">', 'Strip non-VTT tags with Subtitle Cleaner or keep only <b>, <i>, <u>.'],
             ],
           },
+        },
+        {
+          h: 'Fix a WebVTT file by hand in 6 steps',
+          list: [
+            'Open the file in a plain-text editor such as VS Code, Notepad++ or TextEdit in plain-text mode. Word processors add hidden formatting and curly quotes that break the syntax.',
+            'Make WEBVTT the very first line, with nothing before it, then leave one empty line.',
+            'Change every comma inside a timestamp to a dot: 00:00:01,250 becomes 00:00:01.250. Commas in the subtitle text itself stay as they are.',
+            'Check that each cue ends after it starts and no later than the next cue starts. If cue 1 ends at 00:00:04.500 and cue 2 starts at 00:00:04.100, trim cue 1 to 00:00:04.100.',
+            'Remove tags WebVTT does not render, such as &lt;font color="..."&gt; or ASS overrides like <code>{\\\\an8}</code>. Keep &lt;b&gt;, &lt;i&gt; and &lt;u&gt; if you want simple styling.',
+            'Save as UTF-8 without a byte order mark (BOM). In VS Code the status bar shows "UTF-8 with BOM" when the file has one; use "Save with Encoding" and pick UTF-8.',
+          ],
+        },
+        {
+          h: 'How to spot a BOM, and why some files have one',
+          p: [
+            'A byte order mark is an invisible marker (the bytes EF BB BF) that some Windows editors, spreadsheet exports and translation tools place at the start of a UTF-8 file. The WebVTT format allows a BOM in its header and recent Chrome builds read it fine, but plenty of upload validators and older players treat it as text before WEBVTT — which is exactly the "missing header" rejection this guide is about. YouTube’s help page asks for plain UTF-8 for SRT and SBV uploads, so saving without a BOM is the setting that works everywhere.',
+            'To inspect the first bytes in a terminal, run <code>head -c 3 file.vtt | xxd</code>. If you see <code>efbbbf</code> at the start, the file has a BOM; re-saving with the right encoding removes it. A quick browser check is to open the <a href="/srt-to-vtt/">SRT to VTT converter</a>: its output is always UTF-8 without a BOM.',
+          ],
         },
         {
           h: 'SRT vs WebVTT quick comparison',
@@ -101,17 +120,44 @@ Notice the dot in the timestamp and clean handoff.`,
               ['First line', 'Cue number (1)', 'WEBVTT header'],
               ['Millisecond separator', 'Comma (,)', 'Period (.)'],
               ['Cue identifiers', 'Required numbers', 'Optional labels or numbers'],
+              ['Cue settings (line, position, align)', 'Not supported', 'Supported after the timing line'],
+              ['NOTE, STYLE and REGION blocks', 'Not supported', 'Supported (STYLE before the first cue)'],
               ['HTML5 <track> support', 'Not natively supported', 'Required web standard'],
               ['YouTube & desktop editors', 'Widely supported', 'Supported by YouTube and modern players'],
             ],
           },
         },
         {
+          h: 'Cue settings and blocks: the VTT extras worth knowing',
+          p: [
+            'WebVTT can express things SRT cannot. After the timing line a cue may carry settings such as <code>line:0</code> (top), <code>position:10%</code> or <code>align:start</code>. A <code>NOTE</code> block is a comment for reviewers, and a <code>STYLE</code> block can hold CSS for <code>::cue</code> — but every STYLE block must come before the first cue. Browsers understand these features; YouTube Help describes its WebVTT support as an initial implementation where positioning works and styling is limited.',
+            'If your source is an .ass file with top-positioned signs, convert it straight to WebVTT with <a href="/ass-to-vtt/">ASS to VTT</a> rather than going through SRT first, because SRT has no field for cue settings and they would be lost on the way. Going the other way, the <a href="/subtitle-timing-fixer/">Subtitle Timing Fixer</a> can repair overlaps before you convert: the SRT to VTT converter copies every time exactly as it is and does not trim them.',
+          ],
+        },
+        {
           h: 'Quick workflow before uploading',
           list: [
             'Convert the source file with <a href="/srt-to-vtt/">SRT to VTT</a> (or reverse with <a href="/vtt-to-srt/">VTT to SRT</a> for desktop editors).',
             'If the track contains speaker notes or stray font tags, strip them using <a href="/subtitle-cleaner/">Subtitle Cleaner</a>.',
+            'If cues overlap or end before they start, repair them with <a href="/subtitle-timing-fixer/">Subtitle Timing Fixer</a>.',
             'Run <a href="/subtitle-preflight/">Subtitle Preflight</a> to catch zero-duration cues, overlaps and long lines before uploading to YouTube or an LMS.',
+          ],
+        },
+        {
+          h: 'Frequently asked questions',
+          list: [
+            '<strong>Can I just rename .srt to .vtt?</strong> No. Renaming leaves the cue numbers, the commas and the missing WEBVTT line in place. Convert the file or follow the six steps above.',
+            '<strong>Does YouTube accept .vtt caption files?</strong> Yes. YouTube Help lists WebVTT (.vtt) as a supported advanced format alongside SRT and SBV. It says positioning is supported but styling is limited, so plain &lt;b&gt;/&lt;i&gt;/&lt;u&gt; markup is safer on YouTube than STYLE blocks.',
+            '<strong>Why did my track load but show no captions?</strong> A file with a WEBVTT line but commas in its timestamps can fire a load event and still contain zero cues. Check that timestamps use dots and that every cue has a non-zero length.',
+            '<strong>Are overlapping cues invalid in WebVTT?</strong> The format itself allows overlapping cues for subtitles (not for chapter tracks), but many players show only one cue at a time and upload validators flag overlaps, so trimming is the safe choice.',
+            '<strong>How do I convert a whole folder at once?</strong> Use the <a href="/batch-subtitle-processor/">batch subtitle processor</a>, which converts up to 50 files per run on your device.',
+          ],
+        },
+        {
+          h: 'Related guides',
+          list: [
+            '<a href="/guides/fix-subtitle-out-of-sync-offset-drift/">Subtitles out of sync: offset vs frame-rate drift</a> — when the converted file is valid but captions appear at the wrong moment.',
+            '<a href="/guides/shorts-reels-tiktok-caption-line-length/">Caption line lengths for Shorts, Reels and TikTok</a> — when the file is meant for vertical video instead of a 16:9 player.',
           ],
         },
       ],
@@ -120,9 +166,9 @@ Notice the dot in the timestamp and clean handoff.`,
       title: 'SRT 转 VTT 常见报错怎么修：HTML5 与 YouTube 实测指南 – Subrick',
       meta: '排查 SRT 转 WebVTT 上传失败的 5 类高频报错：缺 WEBVTT 文件头、时间戳逗号、UTF-8 BOM、时间重叠与残留标签，附前后对比示例。',
       h1: 'SRT 转 VTT 常见报错怎么修（HTML5 与 YouTube）',
-      summary: '直接改后缀名几乎必报错。这里整理了让播放器拒绝 WebVTT 文件的 5 个语法坑，附前后对比示例和上传前检查流程。',
-      readTime: '4 分钟阅读',
-      updated: '2026 年 12 月 20 日',
+      summary: '直接改后缀名几乎必报错。这里整理了让浏览器、播放器和上传框拒绝 WebVTT 文件的语法坑，附前后对比示例、手工修复步骤和常见问题。',
+      readTime: '8 分钟阅读',
+      updated: '2026 年 12 月 26 日',
       ctaLabel: '打开 SRT 转 VTT 工具',
       ctaToolPath: '/srt-to-vtt/',
       sections: [
@@ -136,24 +182,25 @@ Notice the dot in the timestamp and clean handoff.`,
         {
           h: '前后对比：报错源文件 vs 合规 WebVTT',
           codeLabel: '修改前（直接复制 SRT，播放器会拒绝）',
-          code: `1
-00:00:01,250 --> 00:00:04,500
-欢迎回来，今天我们来修字幕报错。
-
-2
-00:00:04,100 --> 00:00:07,000
-注意时间戳里的逗号以及上一条结尾重叠。`,
+          code: `1\n00:00:01,250 --> 00:00:04,500\n欢迎回来，今天我们来修字幕报错。\n\n2\n00:00:04,100 --> 00:00:07,000\n注意时间戳里的逗号以及上一条结尾重叠。`,
         },
         {
           h: '合规 WebVTT 输出',
           codeLabel: '修改后（HTML5、YouTube、Vimeo 均可读取）',
-          code: `WEBVTT
-
-00:00:01.250 --> 00:00:04.100
-欢迎回来，今天我们来修字幕报错。
-
-00:00:04.100 --> 00:00:07.000
-毫秒改成了句点，两条字幕之间不再重叠。`,
+          code: `WEBVTT\n\n00:00:01.250 --> 00:00:04.100\n欢迎回来，今天我们来修字幕报错。\n\n00:00:04.100 --> 00:00:07.000\n毫秒改成了句点，两条字幕之间不再重叠。`,
+        },
+        {
+          h: '报错长什么样：不同环境的表现',
+          p: [
+            '同一个文件放在浏览器、播放器或上传框里，报错方式并不相同，有些环境甚至完全不提示。以下是最常碰到的情况：',
+          ],
+          list: [
+            '<strong>Chrome、Edge、Safari 里的 HTML5 &lt;track&gt;：</strong>字幕直接不显示，通常连弹窗都没有。如果文件补了 WEBVTT 行但时间戳还是逗号，轨道可能「加载成功」却一条字幕也没有。按 F12 打开开发者工具看 Console 里的提示，再回视频确认字幕是否真的出现。',
+            '<strong>Firefox：</strong>内置 WebVTT 解析器会给出报错原文，例如缺少 WEBVTT 行时的 "Malformed WebVTT signature."，或时间戳用逗号、毫秒位数不对时的 "Malformed timestamp: …"。',
+            '<strong>Video.js 等 JavaScript 播放器：</strong>控制台里常见 "Malformed WebVTT signature." 这类解析警告，播放器照常运行，只是字幕轨是空的。',
+            '<strong>YouTube Studio：</strong>字幕文件校验失败时通常只显示 "Couldn’t process file"，不会告诉你哪一行有问题。常见原因和对应修法见 <a href="/zh/guides/youtube-srt-upload-couldnt-process-fix/">YouTube 字幕上传报错排查</a>。',
+            '<strong>课程平台和 CMS 上传框：</strong>很多平台只把 .vtt 用在 HTML5 播放器上，文件不合格会直接拒绝或显示空字幕轨。有些表单仍然只收 SRT，这种情况用 <a href="/zh/vtt-to-srt/">VTT 转 SRT</a> 转回去。',
+          ],
         },
         {
           h: '导致上传失败的 5 个高频错误',
@@ -162,11 +209,29 @@ Notice the dot in the timestamp and clean handoff.`,
             rows: [
               ['缺少文件头', '第 1 行是数字 1 而不是 WEBVTT', '第 1 行补 WEBVTT，紧接着留一行空行。'],
               ['时间戳用逗号', '00:00:01,250 --> 00:00:04,500', '把时间戳里的逗号全部换成英文句点 (.)。'],
-              ['UTF-8 BOM', 'WEBVTT 前面藏着不可见字节', '保存为无 BOM 的 UTF-8，避免解析器认不出文件头。'],
+              ['UTF-8 BOM', 'WEBVTT 前面藏着不可见字节', '浏览器能容忍 BOM，但部分上传器会把它当成第 1 行的内容；存成无 BOM 的 UTF-8。'],
               ['时间轴重叠', '第 2 条开始时间早于第 1 条结束时间', '把第 1 条结束时间收短到第 2 条开始，或用时间轴修复工具处理。'],
-              ['残留样式标签', 'ASS 的 {\\an8} 或旧式 <font color="...">', '用字幕清理工具去掉不兼容标签，只保留基础 <b>/<i>/<u>。'],
+              ['残留样式标签', 'ASS 的 {\\\\an8} 或旧式 <font color="...">', '用字幕清理工具去掉不兼容标签，只保留基础 <b>/<i>/<u>。'],
             ],
           },
+        },
+        {
+          h: '手工修好一个 VTT 文件：6 步',
+          list: [
+            '用 VS Code、Notepad++ 或纯文本模式的「文本编辑」打开文件。Word 这类富文本编辑器会偷偷塞进格式和弯引号，把语法弄坏。',
+            '第一行必须是 WEBVTT，前面不能有任何字符，紧跟着留一个空行。',
+            '把时间戳里的逗号全部改成英文句点：00:00:01,250 变成 00:00:01.250。字幕正文里的逗号不用动。',
+            '每条字幕的结束时间要晚于开始时间，也不能比下一条的开始时间晚。比如第 1 条结束在 00:00:04.500、第 2 条开始于 00:00:04.100，就把第 1 条结束改成 00:00:04.100。',
+            '删掉 WebVTT 不认的标签，例如 &lt;font color="..."&gt; 或 <code>{\\\\an8}</code> 这样的 ASS 样式码；想保留简单样式，只留 &lt;b&gt;、&lt;i&gt;、&lt;u&gt;。',
+            '存成无 BOM 的 UTF-8。VS Code 状态栏会显示「UTF-8 with BOM」，点「通过编码保存」选 UTF-8 即可。',
+          ],
+        },
+        {
+          h: '怎么检查有没有 BOM',
+          p: [
+            'BOM 是文件开头 3 个看不见的字节（EF BB BF），Windows 记事本、表格导出的文本和一些翻译工具爱加。WebVTT 规范本身允许文件头带 BOM，新版 Chrome 也能读；但不少上传校验器和老播放器会把 BOM 当成 WEBVTT 前面的文字，于是报「缺少文件头」。YouTube 帮助页也明确要求 SRT、SBV 文件是纯 UTF-8，所以统一存无 BOM 最稳。',
+            '在终端里可以运行 <code>head -c 3 file.vtt | xxd</code> 看前三个字节，开头出现 <code>efbbbf</code> 就是有 BOM，重新用正确编码保存即可。也可以直接丢进 <a href="/zh/srt-to-vtt/">SRT 转 VTT 转换器</a>：它输出的文件固定是无 BOM 的 UTF-8。',
+          ],
         },
         {
           h: 'SRT 与 WebVTT 核心差异速查',
@@ -176,17 +241,44 @@ Notice the dot in the timestamp and clean handoff.`,
               ['首行内容', '序号（1）', '必须为 WEBVTT'],
               ['毫秒分隔符', '逗号（,）', '句点（.）'],
               ['序号要求', '必须编号', '可选'],
+              ['位置设置（line、position、align）', '不支持', '支持，写在时间行后面'],
+              ['NOTE、STYLE、REGION 块', '不支持', '支持（STYLE 必须在第一条字幕之前）'],
               ['HTML5 <track>', '浏览器不原生支持', '网页标准格式'],
               ['YouTube 与剪辑软件', '几乎全平台支持', 'YouTube 与现代网页播放器支持'],
             ],
           },
         },
         {
-          h: '上传前的三步检查',
+          h: 'VTT 独有的设置项值得知道',
+          p: [
+            'WebVTT 能表达 SRT 做不到的东西。时间行后面可以跟 <code>line:0</code>（置顶）、<code>position:10%</code>、<code>align:start</code> 这类设置；<code>NOTE</code> 块是写给审校看的注释；<code>STYLE</code> 块可以放针对 <code>::cue</code> 的 CSS，但所有 STYLE 块都必须放在第一条字幕之前。浏览器认识这些特性；YouTube 帮助页则把它的 WebVTT 支持描述为初期实现，定位可用、样式支持有限。',
+            '如果原始文件是 .ass，而且带置顶的招牌字幕，请直接用 <a href="/zh/ass-to-vtt/">ASS 转 VTT</a> 转成 WebVTT，不要先转 SRT：SRT 没有位置设置字段，经过 SRT 这些信息会丢失。反过来，如果源文件的时间轴有重叠，先用 <a href="/zh/subtitle-timing-fixer/">时间轴修复</a> 修好再转：SRT 转 VTT 转换器会原样保留每一条时间，不会自动裁掉重叠。',
+          ],
+        },
+        {
+          h: '上传前的检查流程',
           list: [
             '用 <a href="/zh/srt-to-vtt/">SRT 转 VTT</a> 完成格式转换（剪辑软件需要 SRT 时反向用 <a href="/zh/vtt-to-srt/">VTT 转 SRT</a>）。',
             '如果字幕来自转录工具并带多余标记，先用 <a href="/zh/subtitle-cleaner/">字幕清理</a> 去掉噪音标签。',
+            '时间重叠或结束时间早于开始时间，先用 <a href="/zh/subtitle-timing-fixer/">时间轴修复</a> 修好。',
             '最后跑一遍 <a href="/zh/subtitle-preflight/">上传前预检</a>，把零时长、重叠和过长行一次性抓出来。',
+          ],
+        },
+        {
+          h: '常见问题（FAQ）',
+          list: [
+            '<strong>直接把 .srt 后缀改成 .vtt 行不行？</strong>不行。改名不会补上 WEBVTT 行，也不会把时间戳里的逗号变成句点、去掉序号。请用转换器，或者按上面的 6 步手工改。',
+            '<strong>YouTube 接受 .vtt 字幕文件吗？</strong>接受。YouTube 帮助页把 WebVTT (.vtt) 列为支持的高级字幕格式之一，和 SRT、SBV 并列。页面说明它支持定位、样式能力有限，所以在 YouTube 上用 &lt;b&gt;/&lt;i&gt;/&lt;u&gt; 这种简单标记比 STYLE 块更稳妥。',
+            '<strong>为什么轨道加载了却一条字幕都不显示？</strong>文件里补了 WEBVTT 行、时间戳却还是逗号时，浏览器可能触发加载成功，但实际解析出 0 条字幕。检查时间戳是不是句点、每条字幕时长是不是大于 0。',
+            '<strong>WebVTT 里时间重叠算不算格式错误？</strong>规范本身允许字幕（非章节轨）时间重叠，但很多播放器同一时刻只显示一条，上传校验器也会标记重叠，所以裁掉最稳妥。',
+            '<strong>想一次转整个文件夹怎么办？</strong>用 <a href="/zh/batch-subtitle-processor/">字幕批量处理</a>，一次最多处理 50 个文件，全部在本机完成。',
+          ],
+        },
+        {
+          h: '相关指南',
+          list: [
+            '<a href="/zh/guides/fix-subtitle-out-of-sync-offset-drift/">字幕不同步：区分固定偏移与帧率漂移</a>——文件格式没问题，但字幕出现的时间点不对时看这篇。',
+            '<a href="/zh/guides/shorts-reels-tiktok-caption-line-length/">竖屏短视频字幕行长规范</a>——给 Shorts、Reels、TikTok 做字幕而不是 16:9 网页播放器时看这篇。',
           ],
         },
       ],
@@ -198,12 +290,12 @@ Notice the dot in the timestamp and clean handoff.`,
     published: '2026-12-20',
     relatedTools: ['subtitle-timing-fixer', 'subtitle-preflight'],
     en: {
-      title: 'Fix Subtitles Out of Sync: Constant Offset vs Frame-Rate Drift – Subrick',
-      meta: 'Diagnose why captions are out of sync in 60 seconds: constant delay, 23.976 vs 25 fps progressive drift, or wrong cut—with exact timing ratios and fix steps.',
+      title: 'Subtitles Out of Sync? Fix Offset vs Frame Rate – Subrick',
+      meta: 'Diagnose out-of-sync captions: a constant offset, 23.976 vs 25 fps frame-rate drift, or a different cut — with exact timing ratios and step-by-step fixes.',
       h1: 'Subtitles Out of Sync? Tell Constant Offset Apart from Frame-Rate Drift',
       summary: 'Before shifting timestamps blindly, check three cues—start, middle and end. That single check tells you whether a fixed shift works or your file is drifting by frame rate.',
-      readTime: '4 min read',
-      updated: '20 December 2026',
+      readTime: '8 min read',
+      updated: '26 December 2026',
       ctaLabel: 'Open Subtitle Timing Fixer',
       ctaToolPath: '/subtitle-timing-fixer/',
       sections: [
@@ -211,7 +303,7 @@ Notice the dot in the timestamp and clean handoff.`,
           h: 'The 60-second diagnosis (check 3 cues)',
           p: [
             'Pick one clear spoken line near the start of the video, one near the middle, and one near the end. Write down how many seconds early or late the caption appears at each spot.',
-            'Once you know the pattern, open the <a href="/subtitle-timing-fixer/">Subtitle Timing Fixer</a> to shift the entire file or rescale timing cleanly in your browser.',
+            'Once you know the pattern, a fixed offset is a one-number fix in the <a href="/subtitle-timing-fixer/">Subtitle Timing Fixer</a>. Frame-rate drift cannot be repaired with one offset, because the gap grows along the video; the sections below show how to rescale those timestamps.',
           ],
           table: {
             headers: ['Problem type', 'Start / Middle / End gap', 'Root cause', 'Right fix'],
@@ -223,26 +315,107 @@ Notice the dot in the timestamp and clean handoff.`,
           },
         },
         {
-          h: 'Common frame-rate drift numbers (per 60 minutes)',
+          h: 'How to measure the gap at each cue',
+          list: [
+            'Open the video in a player that shows the current time to the millisecond, or step through it frame by frame.',
+            'Pause on the first frame where a clear phrase starts and note the video time, for example 00:00:12.400. Find the same caption in your subtitle file: its start time might be 00:00:13.900. The difference is +1.5 s, so the caption appears 1.5 s late (after the speech).',
+            'Repeat near the middle and near the end. Keep the wording consistent: “late” means the caption appears after the speech, “early” means the text shows before anyone speaks.',
+            'Compare the three numbers: identical gaps mean a constant offset, a gap that grows steadily means frame-rate drift, and one sudden jump means a different cut or an inserted segment.',
+          ],
+        },
+        {
+          h: 'Worked example 1: a constant offset',
           p: [
-            'When a subtitle matches the opening dialogue perfectly and slowly falls behind or races ahead, shifting it once will only break another part of the video. Here are the exact ratios that cause gradual drift:',
+            'A common case: the subtitle file was made for the full stream with an 8-second intro, and the version you are captioning starts straight at the talk. Every cue is 8 seconds late. You measure +8.0 s at the start, +8.0 s in the middle and +8.0 s at the end, so you move everything 8 seconds earlier.',
+            'Open the <a href="/subtitle-timing-fixer/">Subtitle Timing Fixer</a>, drop the file and choose the shift direction and amount. The field accepts seconds (8), milliseconds (8000ms) or a timestamp (00:00:08,000). A cue at 00:00:10,000 becomes 00:00:02,000; a cue at 00:00:12,000 becomes 00:00:04,000. Every changed time is highlighted before you download.',
+          ],
+          list: [
+            '<strong>Subtitles appear too early</strong> (text shows before the actor speaks): shift later with a positive value, e.g. +1.2 s.',
+            '<strong>Subtitles appear too late</strong> (the actor finishes before the text appears): shift earlier, e.g. 1.2 s earlier (a signed −1.2 s).',
+            'If shifting earlier pushes the opening cue below 00:00:00,000, the fixer clamps a start that crosses zero to 0:00.0 and drops any cue that ends at or before zero, so glance at the first lines of the preview and remove leftovers if needed.',
+          ],
+        },
+        {
+          h: 'Worked example 2: frame-rate drift (23.976 vs 25 fps)',
+          p: [
+            'A subtitle file made for a 25 fps PAL broadcast played against a 23.976 fps film transfer drifts by about 4.3%: after one hour the caption is roughly 153.8 seconds late (2 min 34 s), and after ten minutes about 25.6 seconds late. Shifting once only moves where the error starts.',
+            'The rule is: new time = old time × (source frame rate ÷ target frame rate). For subtitles made for 25 fps that must match a 23.976 fps video, multiply by 25 ÷ 23.976 = 1.04271. A cue at 00:10:00,000 (600 s) becomes 600 × 1.04271 = 625.626 s, or 00:10:25.626. A cue at 00:50:00,000 (3000 s) becomes 3128.13 s, or 00:52:08.130.',
+            'Going the other way — a 23.976 fps subtitle file used on a 25 fps timeline — multiply by 23.976 ÷ 25 = 0.95904. The same 00:10:00,000 cue becomes 575.424 s, or 00:09:35.424.',
           ],
           table: {
-            headers: ['Subtitle FPS → Video FPS', 'Ratio', 'Drift after 60 min'],
+            headers: ['Subtitle timeline → video timeline', 'Multiply timestamps by', 'Drift after 10 min', 'Drift after 60 min'],
             rows: [
-              ['23.976 → 24.000', '0.9990', '3.6 s early'],
-              ['24.000 → 23.976', '1.0010', '3.6 s late'],
-              ['25.000 → 23.976', '1.0427', '153.8 s (~2 min 34 s) late'],
-              ['23.976 → 25.000', '0.9590', '147.5 s (~2 min 28 s) early'],
+              ['23.976 → 24.000', '1.0010', '+0.6 s', '+3.6 s late'],
+              ['24.000 → 23.976', '0.9990', '−0.6 s', '−3.6 s early'],
+              ['25.000 → 23.976', '1.0427', '+25.6 s', '+153.8 s (2 min 34 s) late'],
+              ['23.976 → 25.000', '0.9590', '−24.6 s', '−147.5 s (2 min 28 s) early'],
+              ['29.970 → 25.000', '0.8342', '−99.5 s', '−597 s (nearly 10 min) early'],
             ],
           },
         },
         {
-          h: 'Positive vs negative shift (do not flip the sign)',
+          h: 'How to rescale timestamps step by step',
+          p: [
+            'The Subrick Timing Fixer applies a fixed shift, repairs overlaps and limits cue durations; it does not multiply every timestamp by a ratio. When your file has frame-rate drift, rescale it first with a spreadsheet and then use the fixer for a final nudge.',
+          ],
           list: [
-            '<strong>Subtitles appear too early</strong> (text shows before the actor speaks): use a <strong>positive</strong> shift (e.g. +1.2 s) to push captions later.',
-            '<strong>Subtitles appear too late</strong> (actor finishes speaking before text appears): use a <strong>negative</strong> shift (e.g. -1.2 s) to pull captions earlier.',
-            'If a negative shift pushes the opening cue below 00:00:00,000, clamp or remove that cue so players do not reject the file. Confirm zero negative timestamps with <a href="/subtitle-preflight/">Subtitle Preflight</a>.',
+            'Convert each timestamp to milliseconds: hours × 3,600,000 + minutes × 60,000 + seconds × 1000 + milliseconds. For example, 00:10:00,000 is 600,000 ms.',
+            'Multiply by the ratio from the table above and round to the nearest millisecond. 600,000 × 1.04271 = 625,626 ms.',
+            'Convert the result back to HH:MM:SS,mmm: 625,626 ms is 00:10:25,626. Repeat for every start and end time.',
+            'Paste the rescaled cues back into the subtitle file, then open it in the <a href="/subtitle-timing-fixer/">Timing Fixer</a> for any remaining small shift and overlap repair.',
+            'Some desktop subtitle editors also offer a time-stretch or speed-scale command; its name and availability differ by app and version, so check the timing menu and keep a backup of the original file.',
+          ],
+        },
+        {
+          h: 'How to find your video’s frame rate',
+          list: [
+            'MediaInfo (free) lists the frame rate on the video track, for example 23.976 or 25.000.',
+            'With ffprobe: <code>ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of default=nw=1 video.mp4</code> prints a fraction such as <code>24000/1001</code> (23.976) or <code>25/1</code>.',
+            'In an editor, the sequence or project settings show the timebase: 23.976, 24, 25, 29.97 or 30.',
+            'Phone recordings and streamed files can use a variable frame rate. Confirm the rate on a desktop copy of the original file before trusting a ratio.',
+          ],
+        },
+        {
+          h: 'Jump at one cut: split and shift',
+          list: [
+            'If the gap is 0 s through the first half and +8 s after one scene, the subtitle file belongs to a different edit — an ad break or an introduction was removed in one of the versions.',
+            'Find the first cue after the cut. Split the file there in a text editor: keep the cues before the cut in one file and the rest in a second file.',
+            'Shift only the second file by the measured amount in the Timing Fixer, then paste the two parts back together in order.',
+            'Check that the last cue of the first part does not overlap the first cue of the second, then run Subtitle Preflight.',
+          ],
+        },
+        {
+          h: 'After the fix: a 4-point check',
+          list: [
+            'Check the same three cues again: start, middle and end.',
+            'Confirm no cue starts before 00:00:00,000 or ends before it starts. The fixer removes cues pushed entirely before zero and clamps starts at 0:00.0, so look at the first lines.',
+            'Repair overlaps: the fixer trims the earlier cue to end 1 ms before the next begins (the gap is adjustable).',
+            'Check reading speed with <a href="/subtitle-line-checker/">Line Checker</a>, or run <a href="/subtitle-preflight/">Subtitle Preflight</a> to catch overlaps, zero durations, long lines and CPS in one pass.',
+          ],
+        },
+        {
+          h: 'When the file is fine and the player is not',
+          list: [
+            'If audio is late only through a TV soundbar or Bluetooth headphones, the delay is in playback, not in the subtitle file. Check the TV’s audio-delay or A/V-sync setting first.',
+            'If one player is off while the desktop file is right, that player may be applying its own offset. Test the same file in a second player before retiming anything.',
+          ],
+        },
+        {
+          h: 'Frequently asked questions',
+          list: [
+            '<strong>My subtitles are 2 seconds late everywhere. Do I enter +2 or −2?</strong> If the caption appears after the speech, it must move earlier: choose the “earlier” direction and enter 2 (or 2000ms). If the text appears before the voice, move it later. The fixer takes a positive amount and a direction.',
+            '<strong>Can I fix frame-rate drift with a single shift?</strong> No. One offset lines up a single moment and leaves the rest wrong, because the error grows evenly along the video. Rescale first, then fine-tune with a small shift.',
+            '<strong>Which ratio do I use for 25 fps to 23.976 fps?</strong> Multiply old timestamps by 25 ÷ 23.976 = 1.04271. For 23.976 to 25, multiply by 23.976 ÷ 25 = 0.95904. The table above lists the common pairs.',
+            '<strong>Why does drift look like about 4%?</strong> Because 25 ÷ 23.976 = 1.0427, a 4.27% speed difference. Over ten minutes that adds up to about 25.6 seconds, and over an hour about 153.8 seconds.',
+            '<strong>Does Subrick rescale timestamps?</strong> The current Subrick timing tools apply a fixed shift and repair overlaps, invalid times and odd durations; they do not multiply timestamps by a ratio. Use the spreadsheet steps above for drift, then the Timing Fixer for the last small adjustment.',
+          ],
+        },
+        {
+          h: 'Related guides',
+          list: [
+            '<a href="/guides/fix-srt-to-vtt-youtube-errors/">How to fix SRT to VTT errors</a> — if the file is rejected by a player or upload form before timing even matters.',
+            '<a href="/guides/youtube-srt-upload-couldnt-process-fix/">YouTube SRT upload “couldn’t process file” fix</a> — when YouTube Studio refuses the retimed file.',
+            '<a href="/guides/shorts-reels-tiktok-caption-line-length/">Caption line lengths for Shorts, Reels and TikTok</a> — when you are about to reflow the corrected file for vertical video.',
           ],
         },
       ],
@@ -252,8 +425,8 @@ Notice the dot in the timestamp and clean handoff.`,
       meta: '60 秒诊断字幕音画不同步：整段提前/延后、23.976 与 25 fps 帧率漂移，还是剪辑版本不同，附换算比例与修复步骤。',
       h1: '字幕音画不同步？先分清固定偏移还是帧率漂移',
       summary: '盲目整体平移经常修好了开头又错乱了结尾。只要抽查开头、中间、结尾 3 句台词，就能立刻判断该用哪种修法。',
-      readTime: '4 分钟阅读',
-      updated: '2026 年 12 月 20 日',
+      readTime: '8 分钟阅读',
+      updated: '2026 年 12 月 26 日',
       ctaLabel: '打开时间轴修复工具',
       ctaToolPath: '/subtitle-timing-fixer/',
       sections: [
@@ -261,7 +434,7 @@ Notice the dot in the timestamp and clean handoff.`,
           h: '60 秒诊断表（抽查开头、中间、结尾 3 处）',
           p: [
             '找三句吐字清晰的台词，分别记录开头、中段、结尾处字幕比声音早或晚了多少秒，对照下表直接定位原因。',
-            '确认类型后，打开 <a href="/zh/subtitle-timing-fixer/">字幕时间轴修复</a> 即可在浏览器本地完成平移或缩放。',
+            '确认是固定偏移后，打开 <a href="/zh/subtitle-timing-fixer/">字幕时间轴修复</a> 填一个数就能整体平移。帧率漂移只靠一次平移是修不好的，因为偏差会随片长越拉越大，下面会讲怎么按比例缩放时间戳。',
           ],
           table: {
             headers: ['故障类型', '开头 / 中段 / 结尾偏差', '常见原因', '正确修法'],
@@ -273,26 +446,107 @@ Notice the dot in the timestamp and clean handoff.`,
           },
         },
         {
-          h: '常见帧率漂移换算表（按 60 分钟片长）',
+          h: '每一步怎么量：记录偏差的方法',
+          list: [
+            '用能显示到毫秒的播放器打开视频，或者逐帧前后翻看。',
+            '停在一句清晰台词刚开口的那一帧，记下视频当前时间，例如 00:00:12.400；再到字幕文件里找同一句的开始时间，比如是 00:00:13.900。两者相差 +1.5 秒，说明字幕比人声晚了 1.5 秒（出现在说话之后）。',
+            '在片中和片尾各重复一次。全程保持同一个口径：「晚」指字幕出现在说话之后，「早」指话还没开口字就出来了。',
+            '比较三个数字：偏差处处相同是固定偏移；偏差一路变大是帧率漂移；某一处突然跳一大截是剪辑版本不同或中间插了片段。',
+          ],
+        },
+        {
+          h: '算例一：固定偏移怎么修',
           p: [
-            '如果字幕开头对得很准、越往后差得越多，只做固定平移是修不好的。以下是造成渐进漂移的常见帧率比例：',
+            '最常见的场景：字幕文件是照着带 8 秒片头的完整直播做的，而你手头这一版直接从正片开始。于是每句字幕都晚了 8 秒：开头 +8.0 s、中段 +8.0 s、结尾 +8.0 s，那就整体往前挪 8 秒。',
+            '打开 <a href="/zh/subtitle-timing-fixer/">字幕时间轴修复</a>，把文件拖进去，选方向和数值。输入框认秒（8）、毫秒（8000ms）和时间码（00:00:08,000）。原来 00:00:10,000 的那句会变成 00:00:02,000，00:00:12,000 的变成 00:00:04,000。下载前每一条改过的时间都会高亮显示。',
+          ],
+          list: [
+            '<strong>字幕出现太早</strong>（还没说话字就出来）：往「延后」方向填正数，如 +1.2 s。',
+            '<strong>字幕出现太晚</strong>（说完了字才出来）：往「提前」方向填，如提前 1.2 秒（也就是 −1.2 s）。',
+            '往前移得太多时，开头几句可能被推到 00:00:00,000 之前。工具会把跨过零点的开始时间压到 0:00.0，把整条都在零点之前的字幕删掉，所以下载前看一眼预览最前面几条。',
+          ],
+        },
+        {
+          h: '算例二：帧率漂移（23.976 与 25 fps）',
+          p: [
+            '照着 25 fps PAL 电视版做的字幕，放到 23.976 fps 的电影版上，偏差大约是 4.3%：一小时会晚 153.8 秒（2 分 34 秒），十分钟时就已晚了约 25.6 秒。这时候只挪一次，只能对齐开头那一句。',
+            '换算是：新时间 = 旧时间 ×（源帧率 ÷ 目标帧率）。25 fps 的字幕配 23.976 fps 视频，就乘 25 ÷ 23.976 = 1.04271。原来 00:10:00,000（600 秒）的台词变成 600 × 1.04271 = 625.626 秒，即 00:10:25.626；原来 00:50:00,000（3000 秒）的变成 3128.13 秒，即 00:52:08.130。',
+            '反方向：23.976 fps 的字幕放到 25 fps 时间线上，乘 23.976 ÷ 25 = 0.95904。同样 00:10:00,000 的台词变成 575.424 秒，即 00:09:35.424。',
           ],
           table: {
-            headers: ['字幕帧率 → 视频帧率', '缩放比例', '60 分钟后累计偏差'],
+            headers: ['字幕时间线 → 视频时间线', '时间戳乘以', '10 分钟后偏差', '60 分钟后偏差'],
             rows: [
-              ['23.976 → 24.000', '0.9990', '提前约 3.6 秒'],
-              ['24.000 → 23.976', '1.0010', '延后约 3.6 秒'],
-              ['25.000 → 23.976', '1.0427', '延后约 153.8 秒（2 分 34 秒）'],
-              ['23.976 → 25.000', '0.9590', '提前约 147.5 秒（2 分 28 秒）'],
+              ['23.976 → 24.000', '1.0010', '+0.6 秒', '晚约 3.6 秒'],
+              ['24.000 → 23.976', '0.9990', '−0.6 秒', '早约 3.6 秒'],
+              ['25.000 → 23.976', '1.0427', '+25.6 秒', '晚约 153.8 秒（2 分 34 秒）'],
+              ['23.976 → 25.000', '0.9590', '−24.6 秒', '早约 147.5 秒（2 分 28 秒）'],
+              ['29.970 → 25.000', '0.8342', '−99.5 秒', '早约 597 秒（近 10 分钟）'],
             ],
           },
         },
         {
-          h: '正负号别填反（速记口诀）',
+          h: '帧率漂移怎么处理：按比例缩放的步骤',
+          p: [
+            'Subrick 的「时间轴修复」做的是整体平移、修重叠和限制时长，不会把所有时间戳乘以一个比例。遇到帧率漂移，请先用表格软件把时间戳缩放好，再用时间轴修复做最后的微调。',
+          ],
           list: [
-            '<strong>字幕出现太早</strong>（还没说话字就出来）：填<strong>正数</strong>（如 +1.2 s），让字幕往后推。',
-            '<strong>字幕出现太晚</strong>（说完了字才出来）：填<strong>负数</strong>（如 -1.2 s），让字幕往前拉。',
-            '整体前移时留意首条字幕别变成负数时间（00:00:00,000 之前），导出前用 <a href="/zh/subtitle-preflight/">上传前预检</a> 复查一次。',
+            '把每条时间戳换成毫秒：时 × 3,600,000 + 分 × 60,000 + 秒 × 1000 + 毫秒。例如 00:10:00,000 就是 600,000 毫秒。',
+            '乘以表中的比例，四舍五入到毫秒。600,000 × 1.04271 = 625,626 毫秒。',
+            '再换回 时:分:秒,毫秒 格式：625,626 毫秒就是 00:10:25,626。每条的开始时间和结束时间都要算。',
+            '把缩放后的字幕贴回文件，再用 <a href="/zh/subtitle-timing-fixer/">时间轴修复</a> 处理剩下的小偏差和重叠。',
+            '部分桌面字幕编辑器自带「时间拉伸 / 速度缩放」功能，名字和有没有这个功能因软件与版本而异，用之前先备份原文件。',
+          ],
+        },
+        {
+          h: '怎么查视频的帧率',
+          list: [
+            '免费工具 MediaInfo 会在视频轨上直接列出帧率，例如 23.976 或 25.000。',
+            '用 ffprobe：<code>ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of default=nw=1 video.mp4</code>，会输出像 <code>24000/1001</code>（即 23.976）或 <code>25/1</code> 这样的分数。',
+            '在剪辑软件里看序列 / 项目设置的时间基准：23.976、24、25、29.97 或 30。',
+            '手机录制和网络串流的文件可能是可变帧率。用比例换算之前，先在电脑上用原始文件的副本确认帧率。',
+          ],
+        },
+        {
+          h: '某处突然跳偏：分段平移',
+          list: [
+            '如果前半段偏差是 0、过了某个镜头突然变成 +8 秒，说明字幕对应的是另一个剪辑版本，比如其中一版删掉了广告断点或片头。',
+            '找到断面之后的第一条字幕，用文本编辑器把文件一分为二：断面之前的存成一个文件，之后的存成第二个文件。',
+            '只把第二个文件放进时间轴修复，按量到的偏差平移，然后按顺序把两段拼回去。',
+            '确认前一段的最后一条不会和后一段的第一条重叠，再跑一遍上传前预检。',
+          ],
+        },
+        {
+          h: '修完后的 4 项复查',
+          list: [
+            '再抽查同样的三处：开头、中段、结尾。',
+            '确认没有早于 00:00:00,000 的开始时间，也没有结束早于开始的字幕。工具会删掉整条被推到零点之前的字幕、把跨过零点的开始时间压到 0:00.0，所以看一眼最前面的几条。',
+            '修重叠：时间轴修复会把前一条的结束时间裁到下一条开始前 1 毫秒（间隔可调）。',
+            '用 <a href="/zh/subtitle-line-checker/">行长检查</a> 看过长行，或者用 <a href="/zh/subtitle-preflight/">上传前预检</a> 一次查出重叠、零时长、行长和阅读速度问题。',
+          ],
+        },
+        {
+          h: '文件没问题、是播放设备的问题',
+          list: [
+            '如果只有接电视回音壁或蓝牙耳机时声音偏晚，那是播放链路的延迟，不是字幕文件的问题，先查电视的音频延迟 / 音画同步设置。',
+            '如果同一个文件电脑上正常、只有某个播放器偏，可能是播放器自己带了偏移，先换一个播放器对照，再决定要不要改文件。',
+          ],
+        },
+        {
+          h: '常见问题（FAQ）',
+          list: [
+            '<strong>字幕整段都晚了 2 秒，该填 +2 还是 −2？</strong>字幕出现在说话之后，就要往「提前」方向移：选提前，填 2（或 2000ms）。字先于人声出现，才往「延后」方向填。输入框填正数，方向单独选。',
+            '<strong>帧率漂移能不能靠一次平移修好？</strong>不能。一次平移只能对齐某一个时刻，其他地方还是错的，因为误差是随片长均匀增大的。要先按比例缩放，再用小幅平移微调。',
+            '<strong>25 fps 转 23.976 fps 乘哪个数？</strong>旧时间戳乘 25 ÷ 23.976 = 1.04271；反方向 23.976 转 25 则乘 23.976 ÷ 25 = 0.95904。常见组合都列在上面的表里。',
+            '<strong>为什么说漂移大约是 4%？</strong>因为 25 ÷ 23.976 = 1.0427，速度差是 4.27%。十分钟就累积成约 25.6 秒，一小时约 153.8 秒。',
+            '<strong>Subrick 能自动按比例缩放吗？</strong>目前站内的时间工具是整体平移、修重叠、修无效时间和限制时长，并不做按比例缩放。漂移请按上面的表格步骤缩放，再用时间轴修复做最后微调。',
+          ],
+        },
+        {
+          h: '相关指南',
+          list: [
+            '<a href="/zh/guides/fix-srt-to-vtt-youtube-errors/">SRT 转 VTT 常见报错怎么修</a>——文件在播放器或上传框就被拒收，还没轮到时间问题。',
+            '<a href="/zh/guides/youtube-srt-upload-couldnt-process-fix/">YouTube 字幕上传提示 Couldn’t Process File 怎么修</a>——修完时间轴后 YouTube Studio 仍不收文件时看这篇。',
+            '<a href="/zh/guides/shorts-reels-tiktok-caption-line-length/">竖屏短视频字幕行长规范</a>——调好同步后要把字幕重排给竖屏视频时看这篇。',
           ],
         },
       ],
@@ -304,12 +558,12 @@ Notice the dot in the timestamp and clean handoff.`,
     published: '2026-12-20',
     relatedTools: ['shorts-caption-reflow', 'subtitle-line-checker', 'youtube-chapters'],
     en: {
-      title: 'Caption Line Length Guide for YouTube Shorts, Reels & TikTok – Subrick',
-      meta: 'Practical vertical-video caption limits: characters per line, safe margins, reading speed and how to reflow desktop SRT lines into punchy 9:16 captions.',
+      title: 'Caption Line Length for Shorts, Reels & TikTok – Subrick',
+      meta: 'Split SRT or VTT subtitles into 1–3 or 3–4 word captions for Shorts, Reels and TikTok. Times are estimated from each cue. Free, runs in your browser.',
       h1: 'Caption Line Lengths for YouTube Shorts, Reels and TikTok (9:16 Guide)',
       summary: 'Desktop 42-character lines wrap into clunky three-line blocks on a phone. Here are clean character targets, safe-zone rules and a before/after reflow example.',
-      readTime: '3 min read',
-      updated: '20 December 2026',
+      readTime: '7 min read',
+      updated: '26 December 2026',
       ctaLabel: 'Open Shorts Caption Reflow',
       ctaToolPath: '/shorts-caption-reflow/',
       sections: [
@@ -329,36 +583,118 @@ Notice the dot in the timestamp and clean handoff.`,
               ['YouTube Shorts (9:16)', '18–24', '2 (or 1 punchy)', '16–20 chars/sec'],
               ['Instagram Reels (9:16)', '18–22', '2', '16–20 chars/sec'],
               ['TikTok (9:16)', '16–22', '2', '16–20 chars/sec'],
+              ['Chinese / Japanese / Korean (9:16)', '8–12 characters', '1–2', 'see the CPS ceilings below'],
             ],
           },
         },
         {
+          h: 'What the app interface covers: safe zones on a 1080×1920 frame',
+          p: [
+            'Captions sit on top of the picture, and every vertical app draws its own interface over the edges. The published ad safe-zone guides are the clearest numbers available, and organic posts use a very similar layout. On a 1080×1920 canvas they come out as follows:',
+          ],
+          table: {
+            headers: ['Platform', 'Top margin', 'Bottom margin', 'Left', 'Right'],
+            rows: [
+              ['TikTok (in-feed template)', '~240 px', '~660 px', '~120 px', '~300 px (action rail)'],
+              ['Instagram Reels (Meta Ads Guide)', '14% ≈ 269 px', '35% ≈ 672 px', '6% ≈ 65 px', '6% ≈ 65 px + button column'],
+              ['YouTube Shorts (Google Ads Help)', '288 px', '672 px', '48 px', '192 px'],
+            ],
+          },
+          list: [
+            'Meta publishes its Reels margins as percentages of the frame: keep at least 14% at the top, 35% at the bottom and 6% on each side clear of text and logos.',
+            'Google’s vertical-video safe-zone diagram for Shorts gives pixels on a 1080×1920 frame: 288 px top, 672 px bottom, 48 px left and 192 px right.',
+            'TikTok’s in-feed template marks roughly 240 px at the top, 660 px at the bottom and a 300 px action rail on the right; its width and position vary with the placement and the length of the post caption.',
+            'The apps change their layouts, and a long post caption pushes the bottom block higher. Treat these numbers as a starting guide and preview the upload inside the app before publishing.',
+          ],
+        },
+        {
+          h: 'Where to place vertical captions',
+          list: [
+            'The most reliable band is the centre or slightly below it: above the bottom caption block and to the left of the right-hand buttons.',
+            'Keep a two-line caption within the narrower width left beside the action rail. On Shorts the 192 px right margin leaves about 840 px of usable width at 1080 px wide; 18–24 characters per line fit comfortably there in a bold font.',
+            'If you place a title or caption near the top, stay below the top margin — the app puts its tabs and search icon there.',
+            'Short, one-line phrases read best on a phone; split longer thoughts instead of shrinking the font.',
+          ],
+        },
+        {
           h: 'Before and after reflow example',
           codeLabel: 'Before (16:9 cue — wraps awkwardly on a phone)',
-          code: `1
-00:00:00,000 --> 00:00:03,800
-Most creators leave forty-two character lines intact
-when they repurpose long videos into vertical clips.`,
+          code: `1\n00:00:00,000 --> 00:00:03,800\nMost creators leave forty-two character lines intact\nwhen they repurpose long videos into vertical clips.`,
         },
         {
           h: 'After (reflowed into short vertical beats)',
           codeLabel: 'After (clean 9:16 rhythm)',
-          code: `1
-00:00:00,000 --> 00:00:01,900
-Most creators leave
-42-char lines intact
-
-2
-00:00:01,900 --> 00:00:03,800
-when turning long videos
-into vertical clips.`,
+          code: `1\n00:00:00,000 --> 00:00:01,900\nMost creators leave\n42-char lines intact\n\n2\n00:00:01,900 --> 00:00:03,800\nwhen turning long videos\ninto vertical clips.`,
+        },
+        {
+          h: 'How the reflow tool shares time (and why it is an estimate)',
+          p: [
+            'Shorts Caption Reflow splits each cue into 1–3 word captions, 3–4 word captions or your own word and character limits. It knows when the original cue starts and ends, not when each word is spoken, so it divides the cue’s duration between the pieces in proportion to their text length.',
+            'For example, a 3.8-second cue split into three pieces of 24, 20 and 18 visible characters gets roughly 1.47 s, 1.23 s and 1.10 s in that order. A cue that is too short gets fewer, slightly longer captions, and no caption is given zero or negative duration. Chinese, Japanese and Korean text is split by character rather than by space, and a break at punctuation is preferred.',
+            'The result is usually within a fraction of a second of the speech, but a fast line can land slightly early or late. Check a few captions in your editor, or adjust them there if exact word timing matters.',
+          ],
+        },
+        {
+          h: 'Reading speed: the CPS calculation with examples',
+          p: [
+            'Reading speed is measured in characters per second (CPS): visible characters ÷ on-screen seconds. YouTube publishes no CPS standard; the presets in Subrick come from the ceilings Netflix publishes for its own timed-text deliveries — 20 CPS for adult English, 17 for children’s English, 9 for Simplified Chinese, 12 for Korean and 4 for Japanese. They are a useful reference on any platform.',
+          ],
+          list: [
+            '<strong>Comfortable:</strong> a 42-character captioned line on screen for 3.5 seconds is 12 CPS — well inside every ceiling.',
+            '<strong>Too fast:</strong> two 22-character lines (44 characters) on screen for 1.8 seconds is 24.4 CPS, above the 20 CPS English ceiling. Split the cue into shorter pieces or give each caption more time.',
+            '<strong>CJK:</strong> 12 Chinese characters on screen for 1.5 seconds is 8 CPS, inside the 9 CPS Chinese ceiling.',
+            'The <a href="/subtitle-line-checker/">Line Checker</a> shows characters per line and lines per cue; <a href="/subtitle-preflight/">Subtitle Preflight</a> adds CPS checks against the presets above.',
+          ],
+        },
+        {
+          h: 'Character counting for Chinese, Japanese and Korean',
+          p: [
+            'The first table’s 16–24 character targets are for space-separated Latin scripts. For CJK text, count characters: each Han character, kana or hangul syllable counts as one. On vertical video 8–12 characters per line is a practical target at a bold caption size, broken at punctuation where possible. For horizontal desktop subtitles Chinese is often capped around 16 characters per line (the Line Checker default suggestion); vertical captions need to be shorter because the text is drawn much larger relative to the frame.',
+            'In Shorts Caption Reflow, a limit of 4 means four characters per caption for CJK text, so use a custom limit (for example 10–12) and check the split in the preview.',
+          ],
+        },
+        {
+          h: 'Which caption type are you making?',
+          list: [
+            '<strong>Burned-in captions:</strong> the editor draws them into the video. The line-length and safe-zone rules in this guide apply directly. Most mobile editors import an SRT file and turn each cue into styled text; menu names differ by app and version.',
+            '<strong>Platform caption tracks:</strong> YouTube Studio accepts subtitle files (SRT or VTT) for a Short as it does for any video, and viewers turn them on with the player’s CC button. Auto captions on long-form videos and Shorts are generated by YouTube and can be reviewed and corrected in Studio.',
+            '<strong>Instagram and TikTok captions:</strong> as of late 2026 these apps generate captions inside the app rather than reading an uploaded SRT, so creators usually burn captions into the video for Reels and TikTok. App features change, so check the current upload screen.',
+            '<strong>Karaoke / word-by-word captions:</strong> one to three words timed to each spoken word need word-level timing from an editor or speech tool. A reflowed SRT only shares the original cue’s time and is an estimate.',
+          ],
         },
         {
           h: 'Repurposing workflow for creators',
           list: [
             'Keep your master 16:9 SRT intact for YouTube and generate <a href="/youtube-chapters/">YouTube Chapters</a> from the same script.',
-            'Run a copy through <a href="/shorts-caption-reflow/">Shorts Caption Reflow</a> tuned to 18–24 characters per line.',
-            'Check dense sentences in <a href="/subtitle-line-checker/">Line Checker</a> so viewers can finish reading before the next cut.',
+            'Fix sync on the master first with <a href="/subtitle-timing-fixer/">Subtitle Timing Fixer</a>; reflowing a file with drift just makes the captions move too.',
+            'Run a copy through <a href="/shorts-caption-reflow/">Shorts Caption Reflow</a> tuned to 18–24 characters per line (or 8–12 for CJK).',
+            'Check dense sentences in <a href="/subtitle-line-checker/">Line Checker</a> and test the result on a phone-sized preview before exporting.',
+          ],
+        },
+        {
+          h: 'Common mistakes to avoid',
+          list: [
+            'Keeping 42-character lines because they fit on your editing monitor. Check the vertical preview on a phone-sized canvas.',
+            'Letting captions collide with the right-hand buttons: on a 1080×1920 TikTok template the action rail takes about 300 px on the right, and Shorts reserves 192 px.',
+            'Forgetting that a 16:9 SRT may have three lines in a cue. Run the Line Checker first and fix cues over two lines before you reflow.',
+            'Ignoring reading speed. Ten words crammed into 1.2 seconds reads as a flash, no matter how short it looks.',
+          ],
+        },
+        {
+          h: 'Frequently asked questions',
+          list: [
+            '<strong>Which words-per-caption setting should I use?</strong> 1–3 words suits fast music, dance or meme edits; 3–4 words suits talking-head videos and tutorials. For CJK text use a character limit such as 8–12 instead of words.',
+            '<strong>Do Shorts, Reels and TikTok accept SRT uploads?</strong> YouTube Studio accepts subtitle files for Shorts through the normal Subtitles page. Instagram and TikTok captions are made in their apps or burned into the video; they do not take an SRT upload.',
+            '<strong>How many characters per line for Chinese vertical subtitles?</strong> Aim for 8–12 characters per line, one or two lines. For horizontal subtitles the common suggestion is about 16 characters per line.',
+            '<strong>Are the caption times accurate to each word?</strong> No. Each cue’s time is shared between its captions by text length and is labelled as an estimate. Check the result in your editor.',
+            '<strong>Which output format should I download?</strong> SRT for most video editors and mobile editing apps; VTT for web players and HTML5 video.',
+          ],
+        },
+        {
+          h: 'Related guides',
+          list: [
+            '<a href="/guides/fix-subtitle-out-of-sync-offset-drift/">Subtitles out of sync: offset vs frame-rate drift</a> — repair sync before you split captions for vertical video.',
+            '<a href="/guides/fix-srt-to-vtt-youtube-errors/">How to fix SRT to VTT errors</a> — when you need a .vtt file for an online player instead of SRT.',
           ],
         },
       ],
@@ -367,9 +703,9 @@ into vertical clips.`,
       title: '竖屏短视频字幕行长规范：Shorts、Reels、TikTok 排版指南 – Subrick',
       meta: '竖屏 9:16 字幕每行放几个字不挡脸？汇总横竖屏字数上限、阅读速度与断行示例，教你把横屏 SRT 一键改成紧凑短视频字幕。',
       h1: '竖屏短视频字幕行长规范（Shorts / Reels / TikTok）',
-      summary: '直接把横屏 42 字符的字幕丢进 9:16 视频，很容易变成三行挤在一起还挡按钮。这里给出一份实操字数表和断行对比示例。',
-      readTime: '3 分钟阅读',
-      updated: '2026 年 12 月 20 日',
+      summary: '直接把横屏 42 字符的字幕丢进 9:16 视频，很容易变成三行挤在一起还挡按钮。这里给出一份实操字数表、安全区和断行对比示例。',
+      readTime: '7 分钟阅读',
+      updated: '2026 年 12 月 26 日',
       ctaLabel: '打开短视频字幕重排',
       ctaToolPath: '/shorts-caption-reflow/',
       sections: [
@@ -389,36 +725,118 @@ into vertical clips.`,
               ['YouTube Shorts（9:16）', '18–24', '2 行（推荐 1 行短句）', '16–20 字符/秒'],
               ['Instagram Reels（9:16）', '18–22', '2 行', '16–20 字符/秒'],
               ['TikTok（9:16）', '16–22', '2 行', '16–20 字符/秒'],
+              ['中 / 日 / 韩文（9:16）', '8–12 个汉字', '1–2 行', '见下方阅读速度上限'],
             ],
           },
         },
         {
+          h: 'App 界面会盖住哪里：1080×1920 安全区',
+          p: [
+            '字幕压在画面上，而每个竖屏 App 都会在画面边缘画自己的界面。各家公开的「广告安全区」是能拿到的最具体数字，自然流量帖子的布局也差不多。换算到 1080×1920 画布：',
+          ],
+          table: {
+            headers: ['平台', '顶部留空', '底部留空', '左侧', '右侧'],
+            rows: [
+              ['TikTok（信息流模板）', '约 240 px', '约 660 px', '约 120 px', '约 300 px（右侧按钮栏）'],
+              ['Instagram Reels（Meta 广告指南）', '14% ≈ 269 px', '35% ≈ 672 px', '6% ≈ 65 px', '6% ≈ 65 px，另加按钮列'],
+              ['YouTube Shorts（Google Ads 帮助）', '288 px', '672 px', '48 px', '192 px'],
+            ],
+          },
+          list: [
+            'Meta 给 Reels 的边距是按画面百分比写的：顶部至少留 14%、底部 35%、左右各 6% 不放文字和 logo。',
+            'Google 给 Shorts 的竖屏安全区图按 1080×1920 给出像素：顶部 288 px、底部 672 px、左 48 px、右 192 px。',
+            'TikTok 信息流模板在顶部标了约 240 px、底部约 660 px，右侧按钮栏约 300 px；按钮栏的宽度和位置会随投放位置和文案长度变化。',
+            '各家界面会改版，帖子文案很长时底部区域还会往上长。把上面的数字当起点，发布前一定在 App 里预览一遍。',
+          ],
+        },
+        {
+          h: '竖屏字幕放哪儿最稳',
+          list: [
+            '最稳的位置是画面正中或略偏下：在底部文案区之上、右侧按钮列左边。',
+            '两行字幕要收在按钮列左侧剩下的宽度里。Short 在 1080 px 宽时右侧留掉 192 px，可用宽度约 840 px，字号加粗时每行 18–24 个英文字符放得下。',
+            '标题或字幕放得靠上时，要躲开顶部留空，那里是 App 的标签栏和搜索图标。',
+            '手机上看，一行短句最舒服；句子长就拆开，不要靠缩小字号硬塞。',
+          ],
+        },
+        {
           h: '重排前后对比示例',
           codeLabel: '重排前（横屏长行，竖屏会折成三行）',
-          code: `1
-00:00:00,000 --> 00:00:03,800
-Most creators leave forty-two character lines intact
-when they repurpose long videos into vertical clips.`,
+          code: `1\n00:00:00,000 --> 00:00:03,800\nMost creators leave forty-two character lines intact\nwhen they repurpose long videos into vertical clips.`,
         },
         {
           h: '重排后（紧凑竖屏节奏）',
           codeLabel: '重排后（适合 9:16 安全区）',
-          code: `1
-00:00:00,000 --> 00:00:01,900
-Most creators leave
-42-char lines intact
-
-2
-00:00:01,900 --> 00:00:03,800
-when turning long videos
-into vertical clips.`,
+          code: `1\n00:00:00,000 --> 00:00:01,900\nMost creators leave\n42-char lines intact\n\n2\n00:00:01,900 --> 00:00:03,800\nwhen turning long videos\ninto vertical clips.`,
+        },
+        {
+          h: '重排工具怎么分摊时间（为什么只是估算）',
+          p: [
+            '短视频字幕重排可以把每条字幕拆成「1–3 个词」「3–4 个词」或自定义的字数和字符上限。工具只知道原来那条字幕的开始和结束时间，并不知道每个词什么时候说出来，所以按文字长度比例把这段时间分给各个小字幕。',
+            '举个例子：一条 3.8 秒的字幕拆成 24、20、18 个可见字符的三段，分别大约分到 1.47 秒、1.23 秒、1.10 秒。太短放不下所有小字幕的条目会自动合并成更少、稍长的几条，不会出现零时长或负时长。中文、日文、韩文按字拆而不是按空格拆，优先在标点处断开。',
+            '拆分后的时间通常和实际说话相差不到一秒，但语速快的句子可能略早或略晚。在意逐词卡点的话，导入剪辑软件后再抽查几条微调。',
+          ],
+        },
+        {
+          h: '阅读速度：CPS 怎么算（附算例）',
+          p: [
+            '阅读速度用每秒字符数（CPS）衡量：可见字符数 ÷ 在屏时长（秒）。YouTube 没有公开 CPS 标准；Subrick 里的预设来自 Netflix 对自己交付字幕的上限：英文成人 20 CPS、英文儿童 17、简体中文 9、韩文 12、日文 4。放在任何平台上都可以当参考线。',
+          ],
+          list: [
+            '<strong>舒适：</strong>一行 42 个字符停 3.5 秒，约 12 CPS，远低于各种上限。',
+            '<strong>太快：</strong>两行各 22 个字符（共 44 个）只停 1.8 秒，就是 24.4 CPS，超过英文 20 CPS 上限。把这条拆短，或者让每条多停一会儿。',
+            '<strong>中日韩文：</strong>12 个汉字停 1.5 秒是 8 CPS，在中文 9 CPS 上限之内。',
+            '<a href="/zh/subtitle-line-checker/">行长检查</a> 显示每行字符数和每条行数；<a href="/zh/subtitle-preflight/">上传前预检</a> 会按上面的预设检查 CPS。',
+          ],
+        },
+        {
+          h: '中文、日文、韩文怎么数行长',
+          p: [
+            '第一张表的 16–24 个字符是对空格分词的语言说的。中日韩文按字数算：每个汉字、假名、谚文音节都算 1 个字。竖屏视频用加粗字幕时，每行 8–12 个字比较合适，尽量在标点处断行。横屏桌面字幕一般建议中文每行不超过 16 个字（行长检查的内置提示）；竖屏字幕要更短，因为字相对画面画得更大。',
+            '在短视频字幕重排里，限制填 4 对中日韩文的意思是每条字幕 4 个字，所以要选自定义上限（例如 10–12），然后到预览里检查拆分结果。',
+          ],
+        },
+        {
+          h: '你要做的是哪种字幕？',
+          list: [
+            '<strong>烧进画面的字幕：</strong>由剪辑软件直接画在视频里，本指南的字数规则和安全区都直接用得上。多数手机剪辑 App 支持导入 SRT 文件并把每条字幕变成可调样式，菜单名字因 App 和版本而异。',
+            '<strong>平台字幕轨：</strong>YouTube Studio 可以像给普通视频加字幕一样，给 Short 上传 SRT 或 VTT 字幕文件，观众在播放器里打开 CC 才看到。长视频和 Shorts 的自动字幕由 YouTube 生成，可以在 Studio 里检查修改。',
+            '<strong>Instagram 与 TikTok 字幕：</strong>截至 2026 年底，这两个 App 是在 App 内生成字幕，不读取上传的 SRT，所以创作者通常把字幕烧进视频再发 Reels 和 TikTok。App 功能会变，上传前看一下当前界面。',
+            '<strong>逐词卡点字幕：</strong>每 1–3 个词跟着说话出现的卡拉 OK 式字幕，需要剪辑软件或语音工具的逐词时间轴。重排出来的 SRT 只是按长度分摊原字幕时间，属于估算。',
+          ],
         },
         {
           h: '创作者复用工作流',
           list: [
             '横屏主版保留给 YouTube，并顺手用同一份字幕生成 <a href="/zh/youtube-chapters/">YouTube 章节</a>。',
-            '复制一份丢进 <a href="/zh/shorts-caption-reflow/">短视频字幕重排</a>，目标行长设为 18–24 字符。',
-            '最后用 <a href="/zh/subtitle-line-checker/">行长检查</a> 过一遍过密句子，保证切镜前能看清。',
+            '先在主版上用 <a href="/zh/subtitle-timing-fixer/">时间轴修复</a> 调好同步；带漂移的文件拿去重排，字幕只会越拆越偏。',
+            '复制一份丢进 <a href="/zh/shorts-caption-reflow/">短视频字幕重排</a>，目标行长设为 18–24 字符（中日韩文 8–12 字）。',
+            '最后用 <a href="/zh/subtitle-line-checker/">行长检查</a> 过一遍过密句子，导出前在手机尺寸预览里看效果。',
+          ],
+        },
+        {
+          h: '常见错误',
+          list: [
+            '看着电脑剪辑界面觉得 42 字符一行没问题——一定放到手机尺寸的竖屏预览里看。',
+            '字幕压到右侧按钮：1080×1920 的 TikTok 模板右侧按钮栏约占 300 px，Shorts 右侧留 192 px。',
+            '忘了横屏 SRT 可能有一条三行的字幕。重排前先用行长检查把超过两行的条目修掉。',
+            '不管阅读速度。十个词挤进 1.2 秒，看着再短也是闪一下。',
+          ],
+        },
+        {
+          h: '常见问题（FAQ）',
+          list: [
+            '<strong>每条字幕设几个词合适？</strong>节奏快的音乐、舞蹈、梗图视频用 1–3 个词；口播和教程用 3–4 个词。中日韩文改用字符数上限，例如 8–12 个字。',
+            '<strong>Shorts、Reels、TikTok 能直接上传 SRT 吗？</strong>YouTube Studio 可以在常规的「字幕」页面给 Short 上传字幕文件。Instagram 和 TikTok 的字幕是在 App 里生成或烧进视频的，不接受 SRT 上传。',
+            '<strong>中文竖屏字幕每行几个字？</strong>每行 8–12 个字，一或两行。横屏字幕一般建议每行 16 个字左右。',
+            '<strong>拆分后的时间是逐词精确的吗？</strong>不是。每条字幕的时长按文字长度分给各个小字幕，属于估算，导入剪辑软件后要抽查。',
+            '<strong>下载 SRT 还是 VTT？</strong>多数剪辑软件和手机剪辑 App 用 SRT；网页播放器和 HTML5 视频用 VTT。',
+          ],
+        },
+        {
+          h: '相关指南',
+          list: [
+            '<a href="/zh/guides/fix-subtitle-out-of-sync-offset-drift/">字幕不同步：区分固定偏移与帧率漂移</a>——把字幕拆给竖屏之前，先把同步修好。',
+            '<a href="/zh/guides/fix-srt-to-vtt-youtube-errors/">SRT 转 VTT 常见报错怎么修</a>——网页播放器要 .vtt 而不是 SRT 时看这篇。',
           ],
         },
       ],
@@ -431,7 +849,7 @@ into vertical clips.`,
     relatedTools: ['subtitle-preflight', 'subtitle-cleaner', 'vtt-to-srt'],
     en: {
       title: 'Premiere Pro SRT Import Error: “Generic Error” Fix – Subrick',
-      meta: 'Fix Premiere Pro’s generic error when importing an SRT: dot milliseconds, missing blank lines, zero-length or overlapping cues, legacy encodings and stale media cache, with before/after samples.',
+      meta: 'Fix Premiere Pro’s generic error when importing an SRT: dot milliseconds, missing blank lines, zero-length cues, overlaps, old encodings and stale cache.',
       h1: 'Premiere Pro Won’t Import Your SRT? Fix the Generic Import Error',
       summary: 'Premiere Pro expects strict SubRip: comma milliseconds, a blank line between every cue and valid, non-overlapping times. Here is how to tell a renamed WebVTT file from a broken SRT and repair all of it in one pass.',
       readTime: '5 min read',
@@ -599,7 +1017,7 @@ And this one ends before it starts.`,
     relatedTools: ['subtitle-preflight', 'subtitle-cleaner', 'subtitle-timing-fixer'],
     en: {
       title: 'YouTube SRT Upload “Couldn’t Process File” Fix – Subrick',
-      meta: 'Fix YouTube Studio’s “couldn’t process file” SRT upload error: UTF-8 BOM, broken numbering, dot milliseconds, missing hours, overlaps and empty cue blocks, with a 6-point preflight table.',
+      meta: 'Fix YouTube Studio’s “couldn’t process file” SRT error: UTF-8 BOM, broken numbers, dot milliseconds, missing hours, overlaps, empty cues, plus a checklist.',
       h1: 'YouTube Subtitle Upload Says “Couldn’t Process File”? Fix Your SRT',
       summary: 'YouTube Studio rejects most SRT files for six repeatable reasons. Check the table and examples below, or run Subtitle Preflight once. This guide covers the upload rejection itself, not HTML5 WebVTT playback.',
       readTime: '5 min read',
@@ -784,8 +1202,8 @@ Welcome back to the upload checklist.`,
     published: '2026-12-22',
     relatedTools: ['vtt-to-srt', 'subtitle-cleaner', 'subtitle-line-checker'],
     en: {
-      title: 'Zoom / Teams VTT to SRT: Remove Speaker Tags & Keep Text – Subrick',
-      meta: 'Convert Zoom, Microsoft Teams, Google Meet and yt-dlp WebVTT captions to clean SRT: <v> speaker tags, <c> classes, word timestamps, cue settings and NOTE/STYLE/REGION blocks removed, spoken words kept.',
+      title: 'Zoom / Teams VTT to SRT: Remove Speaker Tags – Subrick',
+      meta: 'Zoom, Teams, Meet and yt-dlp WebVTT to clean SRT: speaker tags, class tags, word timestamps and NOTE/STYLE blocks removed, spoken words kept.',
       h1: 'Convert Zoom, Teams and Meet VTT to SRT and Remove Speaker Tags',
       summary: 'Meeting-platform WebVTT files carry voice tags, word-level timestamps and layout blocks that SRT cannot hold. Here is exactly what Subrick removes, what stays, and a before/after example you can check word for word.',
       readTime: '5 min read',

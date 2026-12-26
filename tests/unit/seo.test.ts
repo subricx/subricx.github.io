@@ -4,6 +4,7 @@ import zh from '../../src/i18n/zh';
 import { TOOLS } from '../../src/lib/tools';
 import { richText, plainText, escapeHtml } from '../../src/lib/richtext';
 import { faqLd, organizationLd, websiteLd, toolListLd, LOGO_URL } from '../../src/lib/seo';
+import { displayDateToIso } from '../../src/lib/dates';
 
 const dicts = { en, zh } as const;
 const words = (s: string) => s.trim().split(/\s+/).length;
@@ -66,6 +67,18 @@ describe('tool page copy (SEO)', () => {
       expect(en.tools[id].about.p.join(' ')).toMatch(/fonts, sizes, colours/);
       expect(zh.tools[id].about.p.join(' ')).toMatch(/字体、字号、颜色/);
     }
+  });
+});
+
+describe('content dates', () => {
+  it('reads ISO, English and Chinese updated dates', () => {
+    expect(displayDateToIso('2026-12-26')).toBe('2026-12-26');
+    expect(displayDateToIso('26 December 2026')).toBe('2026-12-26');
+    expect(displayDateToIso('Updated 5 March 2026')).toBe('2026-03-05');
+    expect(displayDateToIso('2026 年 12 月 26 日')).toBe('2026-12-26');
+    expect(displayDateToIso('最后更新：2026 年 1 月 8 日')).toBe('2026-01-08');
+    expect(displayDateToIso('soon')).toBeUndefined();
+    expect(displayDateToIso(undefined)).toBeUndefined();
   });
 });
 
